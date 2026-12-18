@@ -85,15 +85,17 @@ UIFORGE_SECURITY__COOKIE_SAMESITE=lax
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
-| `UIFORGE_LLM__BASE_URL` | `https://opencode.ai/inference/go/openai/v1` | OpenAI-совместимый endpoint openCode-Go |
+| `UIFORGE_LLM__BASE_URL` | `https://opencode.ai/zen/go/v1` | OpenAI-совместимый endpoint OpenCode Go |
 | `UIFORGE_LLM__API_KEY` | не задан | ключ LLM, `SecretStr` |
 | `UIFORGE_LLM__MODEL` | `deepseek-v4.1-flash` | модель по умолчанию |
+| `UIFORGE_LLM__SESSION_ID` | `uiforge-<uuid4>` | значение заголовка `x-opencode-session`; по умолчанию одно на процесс |
+| `UIFORGE_LLM__MAX_OUTPUT_TOKENS` | `16000` | `max_tokens` генерации спеки и компонентов, не меньше 256 |
 | `UIFORGE_LLM__TRUSTED_HOSTS` | `[]` | JSON-список хостов, для которых пропускается проверка публичности IP (например, `["opencode.ai"]` при fake-IP локального прокси); схемы http/https, запрет учётных данных и loopback/link-local/metadata проверяются всё равно |
 | `UIFORGE_LLM__TIMEOUT_SECONDS` | `120` | таймаут запроса, 1–600 |
 | `UIFORGE_LLM__MAX_ATTEMPTS` | `3` | попыток запроса к LLM, 1–10 |
 | `UIFORGE_LLM__BACKOFF_SECONDS` | `1` | базовая пауза между повторами, 0–30 |
 
-Ключ хранится только в `SecretStr`, не логируется и не возвращается API. Проверка соединения — `POST /api/v1/llm/check` и MCP `llm_check`; вызовы идут через `safe_http`-проверку `base_url`, таймаут и ретраи `tenacity`. `UIFORGE_LLM__TRUSTED_HOSTS` снимает только проверку публичности IP для точно совпадающего хоста `base_url`; редиректы на другие хосты проверяются как обычно.
+Ключ хранится только в `SecretStr`, не логируется и не возвращается API. Проверка соединения — `POST /api/v1/llm/check` и MCP `llm_check` с `max_tokens=256`; генерация использует `max_output_tokens`. Ответ с `finish_reason=length` считается `partial_response`, пустой `content` — ошибкой `llm_empty_response`; `reasoning_content` не используется, не логируется и не сохраняется. Вызовы идут через `safe_http`-проверку `base_url`, таймаут и ретраи `tenacity`. `UIFORGE_LLM__TRUSTED_HOSTS` снимает только проверку публичности IP для точно совпадающего хоста `base_url`; редиректы на другие хосты проверяются как обычно.
 
 ## Хранилище
 

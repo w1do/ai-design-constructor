@@ -30,8 +30,16 @@ def png_bytes(
     return buffer.getvalue()
 
 
-def chat_completion(text: str) -> dict[str, Any]:
-    return {"choices": [{"message": {"content": text}}]}
+def chat_completion(
+    text: str, *, finish_reason: str | None = None, reasoning: str | None = None
+) -> dict[str, Any]:
+    message: dict[str, Any] = {"content": text}
+    if reasoning is not None:
+        message["reasoning_content"] = reasoning
+    choice: dict[str, Any] = {"message": message}
+    if finish_reason is not None:
+        choice["finish_reason"] = finish_reason
+    return {"choices": [choice]}
 
 
 def openspec_payload(

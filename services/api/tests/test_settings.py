@@ -31,8 +31,10 @@ from support import (
 
 def test_settings_defaults_and_llm_configuration() -> None:
     settings = Settings(_env_file=None)
-    assert settings.llm.base_url == "https://opencode.ai/inference/go/openai/v1"
+    assert settings.llm.base_url == "https://opencode.ai/zen/go/v1"
     assert settings.llm.model == "deepseek-v4.1-flash"
+    assert settings.llm.session_id.startswith("uiforge-")
+    assert settings.llm.max_output_tokens == 16000
     assert settings.llm.api_key is None
     assert settings.api.prefix == "/api/v1"
     assert settings.api.mcp_path == "/mcp"
@@ -118,6 +120,10 @@ def test_settings_reject_unknown_env_and_invalid_values() -> None:
         PlategaSettings(merchant_id="merchant", secret=SecretStr("secret"))
     with pytest.raises(ValidationError):
         LlmSettings(base_url="ftp://example.com")
+    with pytest.raises(ValidationError):
+        LlmSettings(max_output_tokens=255)
+    with pytest.raises(ValidationError):
+        LlmSettings(session_id=" ")
     with pytest.raises(ValidationError):
         Settings(_env_file=None, database={"url": "postgresql://user:pass@localhost/db"})
     with pytest.raises(ValidationError):

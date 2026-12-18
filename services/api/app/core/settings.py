@@ -2,11 +2,13 @@ import re
 from functools import lru_cache
 from typing import Any, Literal
 from urllib.parse import urlparse
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DEV_SECRET_KEY = "dev-only-secret-key-change-me-0123456789"
+DEFAULT_LLM_SESSION_ID = f"uiforge-{uuid4().hex}"
 _HOST_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _HOSTNAME_RE = re.compile(rf"^{_HOST_LABEL}(?:\.{_HOST_LABEL})*$")
 
@@ -33,9 +35,11 @@ class NestedSettings(BaseModel):
 
 
 class LlmSettings(NestedSettings):
-    base_url: str = "https://opencode.ai/inference/go/openai/v1"
+    base_url: str = "https://opencode.ai/zen/go/v1"
     api_key: SecretStr | None = None
     model: str = "deepseek-v4.1-flash"
+    session_id: str = DEFAULT_LLM_SESSION_ID
+    max_output_tokens: int = Field(default=16000, ge=256)
     trusted_hosts: list[str] = Field(default_factory=list)
     timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
     max_attempts: int = Field(default=3, ge=1, le=10)
@@ -65,6 +69,14 @@ class LlmSettings(NestedSettings):
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ValueError("LLM base_url должен быть адресом http:// или https://")
         return value.rstrip("/")
+
+    @field_validator("session_id")
+    @classmethod
+    def validate_session_id(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned or any(char.isspace() for char in cleaned):
+            raise ValueError("LLM session_id должен быть непустым и без пробелов")
+        return cleaned
 
 
 class ServicesSettings(NestedSettings):

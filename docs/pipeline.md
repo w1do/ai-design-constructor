@@ -16,10 +16,10 @@
 
 ## LLM
 
-`LlmClient` (`app/modules/pipeline/llm.py`) ходит на `{UIFORGE_LLM__BASE_URL}/chat/completions` через `httpx` с моделью из `Settings.llm.model`. Ключ хранится только в `SecretStr` и не попадает в ответы и логи. Перед каждым запросом `base_url` проверяется `validate_public_url` и `resolve_public_host` из `core/safe_http.py`; редиректы не выполняются. Ретраи — `tenacity` на 5xx/429/таймаут/сетевые ошибки (`max_attempts`, `backoff_seconds`), таймаут — `timeout_seconds`.
+`LlmClient` (`app/modules/pipeline/llm.py`) ходит на `{UIFORGE_LLM__BASE_URL}/chat/completions` (по умолчанию `https://opencode.ai/zen/go/v1`) через `httpx` с моделью из `Settings.llm.model` и заголовком `x-opencode-session` из `Settings.llm.session_id`. Генерация передаёт `max_tokens` из `Settings.llm.max_output_tokens`, проверка соединения — `256`. `finish_reason=length` даёт `partial_response` без сохранения спеки, пустой `content` — `llm_empty_response`; `reasoning_content` не используется, не логируется и не сохраняется. Ключ хранится только в `SecretStr` и не попадает в ответы и логи. Перед каждым запросом `base_url` проверяется `validate_public_url` и `resolve_public_host` из `core/safe_http.py`; редиректы не выполняются. Ретраи — `tenacity` на 5xx/429/таймаут/сетевые ошибки (`max_attempts`, `backoff_seconds`), таймаут — `timeout_seconds`.
 
 - `POST /api/v1/llm/check` и MCP `llm_check` отправляют минимальный запрос и возвращают модель, `base_url`, таймаут. Без ключа — 503 `llm_not_configured`, при сбое — 502 `llm_unavailable`.
-- Ошибки классифицируются: `llm_not_configured`, `llm_unavailable`, `llm_invalid_response`, `partial_response`, `missing_sections`.
+- Ошибки классифицируются: `llm_not_configured`, `llm_unavailable`, `llm_invalid_response`, `llm_empty_response`, `partial_response`, `missing_sections`.
 
 ## Пресеты
 

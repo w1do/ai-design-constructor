@@ -43,8 +43,21 @@ class LlmResponseError(LlmError):
         super().__init__("llm_invalid_response", message)
 
 
+class LlmEmptyResponseError(LlmError):
+    def __init__(self, message: str = "LLM вернула пустой ответ") -> None:
+        super().__init__("llm_empty_response", message)
+
+
+class LlmPartialResponseError(LlmError):
+    def __init__(self, message: str = "LLM вернула неполный ответ") -> None:
+        super().__init__("partial_response", message)
+
+
 class _RetryableLlmError(Exception):
     pass
+
+
+CHECK_MAX_TOKENS = 256
 
 
 class LlmClient:
@@ -60,7 +73,11 @@ class LlmClient:
         self._resolver = resolver
 
     def _headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "x-opencode-session": self._settings.session_id,
+        }
         if self._settings.api_key is not None:
             headers["Authorization"] = f"Bearer {self._settings.api_key.get_secret_value()}"
         return headers
@@ -84,7 +101,7 @@ class LlmClient:
         self,
         messages: Sequence[Mapping[str, str]],
         *,
-        max_tokens: int | None = None,
+        max_tokens: int,
     ) -> str:
         if self._settings.api_key is None:
             raise LlmNotConfiguredError("Не задан ключ LLM")
@@ -93,9 +110,8 @@ class LlmClient:
         payload: dict[str, Any] = {
             "model": self._settings.model,
             "messages": [dict(message) for message in messages],
+            "max_tokens": max_tokens,
         }
-        if max_tokens is not None:
-            payload["max_tokens"] = max_tokens
 
         async def attempt() -> str:
             async with httpx.AsyncClient(
@@ -112,11 +128,15 @@ class LlmClient:
                 raise LlmUnavailableError(f"LLM вернула ошибку {response.status_code}")
             try:
                 body = response.json()
-                content = body["choices"][0]["message"]["content"]
+                choice = body["choices"][0]
+                content = choice["message"]["content"]
+                finish_reason = choice.get("finish_reason")
             except (ValueError, KeyError, IndexError, TypeError) as exc:
                 raise LlmResponseError("LLM вернула ответ без текста") from exc
+            if finish_reason == "length":
+                raise LlmPartialResponseError
             if not isinstance(content, str) or not content.strip():
-                raise LlmResponseError("LLM вернула пустой ответ")
+                raise LlmEmptyResponseError
             return content
 
         retrying = AsyncRetrying(
@@ -142,10 +162,10 @@ class LlmClient:
         raise LlmUnavailableError("LLM недоступна")
 
     async def chat(self, messages: Sequence[Mapping[str, str]]) -> str:
-        return await self._request(messages)
+        return await self._request(messages, max_tokens=self._settings.max_output_tokens)
 
     async def check_connection(self) -> None:
         await self._request(
             [{"role": "user", "content": "ping"}],
-            max_tokens=1,
+            max_tokens=CHECK_MAX_TOKENS,
         )

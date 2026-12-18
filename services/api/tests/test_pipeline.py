@@ -10,7 +10,13 @@ from app.core.errors import AppError, ErrorCode
 from app.core.settings import LlmSettings
 from app.modules.audit.models import AuditLog
 from app.modules.pipeline.code_agent import CodeAgentError, LlmCodeAgent
-from app.modules.pipeline.llm import LlmClient, LlmNotConfiguredError, LlmUnavailableError
+from app.modules.pipeline.llm import (
+    LlmClient,
+    LlmEmptyResponseError,
+    LlmNotConfiguredError,
+    LlmPartialResponseError,
+    LlmUnavailableError,
+)
 from pipeline_support import (
     LLM_BASE_URL,
     chat_completion,
@@ -39,9 +45,10 @@ async def test_llm_check_endpoint(tmp_path: Path) -> None:
         captured.append(request)
         return httpx.Response(200, json=chat_completion("pong"))
 
-    async with pipeline_app(tmp_path, handler) as (app, _):
+    async with pipeline_app(tmp_path, handler) as (app, settings):
         account = await new_account(app)
         response = await account.client.post("/api/v1/llm/check", headers=account.headers())
+        session_id = settings.llm.session_id
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["ok"] is True
@@ -50,7 +57,10 @@ async def test_llm_check_endpoint(tmp_path: Path) -> None:
     assert captured[0].url.path.endswith("/chat/completions")
     body = json.loads(captured[0].content)
     assert body["model"] == "deepseek-v4.1-flash"
+    assert body["max_tokens"] >= 256
     assert captured[0].headers["authorization"] == "Bearer test-key"
+    assert captured[0].headers["x-opencode-session"] == session_id
+    assert session_id.startswith("uiforge-")
 
 
 async def test_llm_check_unavailable_and_not_configured(tmp_path: Path) -> None:
@@ -105,6 +115,105 @@ async def test_llm_client_trusted_host_accepts_private_resolution() -> None:
     await client(["opencode.ai"]).check_connection()
     with pytest.raises(LlmNotConfiguredError):
         await client([]).check_connection()
+
+
+async def test_llm_client_sends_session_header_to_any_host() -> None:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(200, json=chat_completion("pong"))
+
+    settings = LlmSettings(
+        api_key=SecretStr("test-key"),
+        base_url="https://gateway.example.test/v1",
+        session_id="uiforge-test-session",
+        max_attempts=1,
+        backoff_seconds=0.0,
+    )
+    llm = LlmClient(settings, transport=httpx.MockTransport(handler), resolver=fake_resolver)
+    await llm.check_connection()
+    assert captured[0].headers["x-opencode-session"] == "uiforge-test-session"
+
+
+def llm_client(handler: httpx.MockTransport) -> LlmClient:
+    settings = LlmSettings(
+        api_key=SecretStr("test-key"),
+        base_url=LLM_BASE_URL,
+        max_attempts=1,
+        backoff_seconds=0.0,
+    )
+    return LlmClient(settings, transport=handler, resolver=fake_resolver)
+
+
+async def test_llm_client_length_finish_is_partial_response() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_completion("обрезанный ответ", finish_reason="length"))
+
+    llm = llm_client(httpx.MockTransport(handler))
+    with pytest.raises(LlmPartialResponseError) as error:
+        await llm.chat([{"role": "user", "content": "ping"}])
+    assert error.value.code == "partial_response"
+
+
+async def test_llm_client_empty_content_rejects_reasoning_only() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_completion("", reasoning="скрытое рассуждение модели"))
+
+    llm = llm_client(httpx.MockTransport(handler))
+    with pytest.raises(LlmEmptyResponseError) as error:
+        await llm.chat([{"role": "user", "content": "ping"}])
+    assert error.value.code == "llm_empty_response"
+    assert "скрытое рассуждение" not in error.value.message
+
+
+async def test_generation_length_finish_is_partial_without_spec(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_completion(valid_payload(), finish_reason="length"))
+
+    async with pipeline_app(tmp_path, handler) as (app, _):
+        account = await new_account(app)
+        project = await create_project(account)
+        project_id = project["id"]
+        started = await account.client.post(
+            f"/api/v1/projects/{project_id}/generations",
+            data={"prompt": "Сделай SaaS"},
+            headers=account.headers(),
+        )
+        run_id = started.json()["data"]["id"]
+        done = await wait_run(account, project_id, run_id, {"succeeded", "partial", "failed"})
+        assert done["status"] == "partial"
+        assert done["error_code"] == "partial_response"
+        spec = await account.client.get(
+            f"/api/v1/projects/{project_id}/spec", headers=account.headers()
+        )
+        assert spec.status_code == 404
+
+
+async def test_generation_empty_content_fails_without_reasoning_leak(tmp_path: Path) -> None:
+    marker = "секретное рассуждение модели"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_completion("", reasoning=marker))
+
+    async with pipeline_app(tmp_path, handler) as (app, _):
+        account = await new_account(app)
+        project = await create_project(account)
+        project_id = project["id"]
+        started = await account.client.post(
+            f"/api/v1/projects/{project_id}/generations",
+            data={"prompt": "Сделай SaaS"},
+            headers=account.headers(),
+        )
+        run_id = started.json()["data"]["id"]
+        done = await wait_run(account, project_id, run_id, {"succeeded", "partial", "failed"})
+        assert done["status"] == "failed"
+        assert done["error_code"] == "llm_empty_response"
+        assert marker not in json.dumps(done, ensure_ascii=False)
+        spec = await account.client.get(
+            f"/api/v1/projects/{project_id}/spec", headers=account.headers()
+        )
+        assert spec.status_code == 404
 
 
 async def test_generation_end_to_end_then_spec_patch(tmp_path: Path) -> None:
@@ -334,6 +443,7 @@ async def test_fifty_references_success_and_51_rejected(tmp_path: Path) -> None:
 
 async def test_reference_wins_visual_over_prompt(tmp_path: Path) -> None:
     captured: list[httpx.Request] = []
+    reasoning_marker = "скрытые рассуждения"
     conflicts = [
         {
             "field": "visual.colors",
@@ -347,7 +457,7 @@ async def test_reference_wins_visual_over_prompt(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         captured.append(request)
         text = json.dumps(openspec_payload(conflicts=conflicts), ensure_ascii=False)
-        return httpx.Response(200, json=chat_completion(text))
+        return httpx.Response(200, json=chat_completion(text, reasoning=reasoning_marker))
 
     async with pipeline_app(tmp_path, handler) as (app, _):
         account = await new_account(app)
@@ -371,7 +481,9 @@ async def test_reference_wins_visual_over_prompt(tmp_path: Path) -> None:
         saved_conflicts = content["references_summary"]["conflicts"]
         assert saved_conflicts[0]["resolution"] == "reference_wins"
         assert any(component["name"] == "Button" for component in content["components"])
+        assert reasoning_marker not in spec.text
 
+    assert json.loads(captured[0].content)["max_tokens"] == 16000
     messages = json.loads(captured[0].content)["messages"]
     assert "Референс определяет визуал" in messages[0]["content"]
     assert "Сделай светлый SaaS для финансов" in messages[1]["content"]

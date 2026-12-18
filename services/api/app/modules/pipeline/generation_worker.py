@@ -169,7 +169,8 @@ class GenerationProcessor:
         try:
             await self._process(workspace_id, run_id)
         except LlmError as exc:
-            await self._fail(workspace_id, run_id, "failed", exc.code, exc.message)
+            status = "partial" if exc.code in PARTIAL_CODES else "failed"
+            await self._fail(workspace_id, run_id, status, exc.code, exc.message)
         except CodeAgentError as exc:
             await self._fail(workspace_id, run_id, "failed", exc.code, exc.message)
         except ReferenceValidationError as exc:
