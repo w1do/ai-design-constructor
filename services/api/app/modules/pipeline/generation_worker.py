@@ -1,0 +1,379 @@
+import asyncio
+import hashlib
+from collections.abc import Mapping, Sequence
+from uuid import UUID, uuid4
+
+import structlog
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from uiforge_design_system import (
+    DesignSystemSpec,
+    ReferenceAnalysis,
+    ReferenceValidationError,
+    aggregate_reference_analyses,
+    analyze_reference_image,
+    parse_openspec_response,
+    render_openspec_prompt,
+    validate_reference_batch,
+    validate_spec,
+)
+
+from app.core.background import BackgroundJob
+from app.core.container import Container
+from app.core.contracts import (
+    ActorKind,
+    AuditEvent,
+    CodeAgentPort,
+    LlmPort,
+    StoragePort,
+)
+from app.core.db import utc_now
+from app.core.errors import AppError, ErrorCode
+from app.core.settings import Settings
+from app.modules.pipeline.code_agent import CodeAgentError
+from app.modules.pipeline.llm import LlmError
+from app.modules.pipeline.repository import (
+    ArtifactRepository,
+    ProjectRepository,
+    QueuedRunRepository,
+    ReferenceAssetRepository,
+    RunRepository,
+    SpecRepository,
+)
+
+STAGE_ANALYZE_REQUEST = "analyze_request"
+STAGE_BUILD_DESIGN_SYSTEM = "build_design_system"
+STAGE_GENERATE_COMPONENTS = "generate_components"
+PARTIAL_CODES = frozenset({"partial_response", "missing_sections"})
+
+
+def _analyze_references(data: Sequence[bytes]) -> ReferenceAnalysis:
+    validate_reference_batch(data)
+    analyses = [analyze_reference_image(item) for item in data]
+    return aggregate_reference_analyses(analyses)
+
+
+def _artifact_content_type(path: str) -> str:
+    if path.endswith(".json"):
+        return "application/json"
+    if path.endswith(".md"):
+        return "text/markdown"
+    if path.endswith(".css"):
+        return "text/css"
+    if path.endswith((".ts", ".tsx", ".mjs", ".js")):
+        return "text/plain; charset=utf-8"
+    if path.endswith(".astro"):
+        return "text/plain; charset=utf-8"
+    return "text/plain; charset=utf-8"
+
+
+class GenerationProcessor:
+    def __init__(
+        self,
+        settings: Settings,
+        session_factory: async_sessionmaker[AsyncSession],
+        container: Container,
+    ) -> None:
+        self._settings = settings
+        self._session_factory = session_factory
+        self._container = container
+
+    async def _fail(
+        self,
+        workspace_id: UUID,
+        run_id: UUID,
+        status: str,
+        error_code: str,
+        error_message: str,
+    ) -> None:
+        async with self._session_factory() as session, session.begin():
+            run = await RunRepository(session, workspace_id).get(run_id)
+            if run is None:
+                return
+            run.status = status
+            run.error_code = error_code[:64]
+            run.error_message = error_message[:2000]
+            run.finished_at = utc_now()
+            await session.flush()
+            await self._container.audit.record(
+                session,
+                AuditEvent(
+                    workspace_id=workspace_id,
+                    actor=ActorKind.SYSTEM,
+                    user_id=run.created_by_user_id,
+                    action="generation.partial" if status == "partial" else "generation.failed",
+                    entity="generation_run",
+                    entity_id=str(run.id),
+                    details={"project_id": str(run.project_id), "error_code": error_code},
+                ),
+            )
+
+    async def fail_internal(self, workspace_id: UUID, run_id: UUID) -> None:
+        await self._fail(
+            workspace_id,
+            run_id,
+            "failed",
+            "internal_error",
+            "Внутренняя ошибка генерации",
+        )
+
+    async def _set_stage(
+        self,
+        workspace_id: UUID,
+        run_id: UUID,
+        stage: str,
+        references_analysis: dict[str, object] | None = None,
+    ) -> None:
+        async with self._session_factory() as session, session.begin():
+            run = await RunRepository(session, workspace_id).get(run_id)
+            if run is None or run.status != "running":
+                return
+            run.stage = stage
+            if references_analysis is not None:
+                run.references_analysis = references_analysis
+            await session.flush()
+
+    async def _load_run(
+        self, workspace_id: UUID, run_id: UUID
+    ) -> tuple[UUID, str, list[UUID], DesignSystemSpec | None]:
+        async with self._session_factory() as session, session.begin():
+            run = await RunRepository(session, workspace_id).get(run_id)
+            if run is None:
+                raise AppError(ErrorCode.NOT_FOUND, "Генерация не найдена")
+            project_id = run.project_id
+            if await ProjectRepository(session, workspace_id).get(project_id) is None:
+                raise AppError(ErrorCode.NOT_FOUND, "Проект не найден")
+            reference_ids = [UUID(str(item)) for item in (run.reference_ids or [])]
+            latest = await SpecRepository(session, workspace_id).latest(project_id)
+            preset = None
+            if latest is not None:
+                validated = validate_spec(latest.content)
+                preset = validated.spec
+            return project_id, run.prompt or "", reference_ids, preset
+
+    async def _load_references(
+        self, workspace_id: UUID, project_id: UUID, reference_ids: list[UUID]
+    ) -> list[bytes]:
+        if not reference_ids:
+            return []
+        async with self._session_factory() as session, session.begin():
+            assets = await ReferenceAssetRepository(session, workspace_id).get_many(
+                project_id, reference_ids
+            )
+            if len(assets) != len(reference_ids):
+                raise AppError(ErrorCode.NOT_FOUND, "Референс не найден")
+            keys = [assets[asset_id].storage_key for asset_id in reference_ids]
+        storage: StoragePort = self._container.resolve(StoragePort)
+        return [await storage.load(workspace_id, key) for key in keys]
+
+    async def process(self, workspace_id: UUID, run_id: UUID) -> None:
+        try:
+            await self._process(workspace_id, run_id)
+        except LlmError as exc:
+            await self._fail(workspace_id, run_id, "failed", exc.code, exc.message)
+        except CodeAgentError as exc:
+            await self._fail(workspace_id, run_id, "failed", exc.code, exc.message)
+        except ReferenceValidationError as exc:
+            await self._fail(workspace_id, run_id, "failed", exc.code, str(exc))
+        except AppError as exc:
+            await self._fail(workspace_id, run_id, "failed", exc.code.value, exc.message)
+        except Exception:
+            structlog.get_logger("pipeline.worker").exception(
+                "generation_processing_failed",
+                run_id=str(run_id),
+                workspace_id=str(workspace_id),
+            )
+            await self.fail_internal(workspace_id, run_id)
+
+    async def _process(self, workspace_id: UUID, run_id: UUID) -> None:
+        project_id, prompt, reference_ids, preset = await self._load_run(workspace_id, run_id)
+        reference_data = await self._load_references(workspace_id, project_id, reference_ids)
+        analysis = None
+        analysis_payload: dict[str, object] | None = None
+        if reference_data:
+            analysis = await asyncio.to_thread(_analyze_references, reference_data)
+            analysis_payload = analysis.model_dump(mode="json")
+        await self._set_stage(
+            workspace_id,
+            run_id,
+            STAGE_BUILD_DESIGN_SYSTEM,
+            analysis_payload,
+        )
+        project_type_hint = preset.meta.project_type if preset is not None else None
+        messages = render_openspec_prompt(
+            prompt,
+            references_analysis=analysis,
+            project_type_hint=project_type_hint,
+            preset=preset,
+        )
+        llm: LlmPort = self._container.resolve(LlmPort)
+        text = await llm.chat(
+            [{"role": message.role, "content": message.content} for message in messages]
+        )
+        parsed = parse_openspec_response(text)
+        if not parsed.ok:
+            codes = {issue.code for issue in parsed.errors}
+            status = "partial" if codes & PARTIAL_CODES else "failed"
+            first_code = parsed.errors[0].code if parsed.errors else "invalid_spec"
+            message = "; ".join(
+                f"{issue.path}: {issue.message}" if issue.path else issue.message
+                for issue in parsed.errors[:20]
+            )
+            await self._fail(workspace_id, run_id, status, first_code, message)
+            return
+        if parsed.openspec is None or parsed.spec is None:
+            await self._fail(
+                workspace_id,
+                run_id,
+                "failed",
+                "partial_response",
+                "Ответ LLM не содержит OpenSpec и JSON-спеку",
+            )
+            return
+        spec_payload = parsed.spec.model_dump(mode="json")
+        openspec_payload = parsed.openspec.model_dump(mode="json")
+        summary = spec_payload.get("references_summary")
+        if isinstance(summary, dict):
+            summary["count"] = len(reference_ids)
+            summary["analysis"] = analysis_payload
+            conflicts = openspec_payload.get("conflicts")
+            if isinstance(conflicts, list) and conflicts:
+                summary["conflicts"] = conflicts
+        validated = validate_spec(spec_payload)
+        if validated.spec is None:
+            first_code = validated.errors[0].code if validated.errors else "invalid_spec"
+            message = "; ".join(
+                f"{issue.path}: {issue.message}" if issue.path else issue.message
+                for issue in validated.errors[:20]
+            )
+            await self._fail(workspace_id, run_id, "failed", first_code, message)
+            return
+        spec_payload = validated.spec.model_dump(mode="json")
+        openspec_payload["json_spec"] = spec_payload
+        await self._set_stage(workspace_id, run_id, STAGE_GENERATE_COMPONENTS)
+        code_agent: CodeAgentPort = self._container.resolve(CodeAgentPort)
+        code_result = await code_agent.generate(
+            openspec=openspec_payload,
+            spec=spec_payload,
+            targets=("react", "astro"),
+        )
+        if code_result.issues:
+            await self._fail(
+                workspace_id,
+                run_id,
+                "failed",
+                "component_build_failed",
+                "; ".join(code_result.issues[:20]),
+            )
+            return
+        await self._persist(
+            workspace_id,
+            run_id,
+            project_id,
+            spec_payload,
+            openspec_payload,
+            code_result.files,
+            code_result.incomplete,
+            code_result.missing_components,
+        )
+
+    async def _persist(
+        self,
+        workspace_id: UUID,
+        run_id: UUID,
+        project_id: UUID,
+        spec_payload: dict[str, object],
+        openspec_payload: dict[str, object],
+        files: Mapping[str, str],
+        incomplete: bool,
+        missing_components: tuple[str, ...],
+    ) -> None:
+        storage: StoragePort = self._container.resolve(StoragePort)
+        file_map = dict(files)
+        prepared: list[tuple[str, bytes, str]] = []
+        for path in sorted(file_map):
+            data = str(file_map[path]).encode("utf-8")
+            artifact_id = uuid4()
+            storage_key = await storage.save(
+                workspace_id,
+                f"runs/{run_id}/artifacts/{artifact_id}",
+                data,
+            )
+            prepared.append((path, data, storage_key))
+        async with self._session_factory() as session, session.begin():
+            run = await RunRepository(session, workspace_id).get(run_id)
+            if run is None or run.status != "running":
+                return
+            latest = await SpecRepository(session, workspace_id).latest(project_id)
+            version = latest.version + 1 if latest is not None else 1
+            await SpecRepository(session, workspace_id).create(
+                project_id=project_id,
+                version=version,
+                content=dict(spec_payload),
+                openspec=dict(openspec_payload),
+            )
+            artifacts = ArtifactRepository(session, workspace_id)
+            for path, data, storage_key in prepared:
+                await artifacts.create(
+                    run_id=run_id,
+                    path=path,
+                    content_type=_artifact_content_type(path),
+                    size_bytes=len(data),
+                    sha256=hashlib.sha256(data).hexdigest(),
+                    storage_key=storage_key,
+                )
+            run.status = "partial" if incomplete else "succeeded"
+            run.stage = STAGE_GENERATE_COMPONENTS
+            run.spec_version = version
+            run.error_code = "incomplete_components" if incomplete else None
+            run.error_message = (
+                f"Не сгенерированы компоненты: {', '.join(missing_components)}"
+                if incomplete
+                else None
+            )
+            run.finished_at = utc_now()
+            await session.flush()
+            await self._container.audit.record(
+                session,
+                AuditEvent(
+                    workspace_id=workspace_id,
+                    actor=ActorKind.SYSTEM,
+                    user_id=run.created_by_user_id,
+                    action="generation.partial" if incomplete else "generation.succeeded",
+                    entity="generation_run",
+                    entity_id=str(run.id),
+                    details={
+                        "project_id": str(project_id),
+                        "spec_version": version,
+                        "artifacts": len(prepared),
+                        "missing_components": list(missing_components),
+                    },
+                ),
+            )
+
+
+class GenerationWorker(BackgroundJob):
+    name = "pipeline_generation"
+
+    def __init__(
+        self,
+        settings: Settings,
+        session_factory: async_sessionmaker[AsyncSession],
+        container: Container,
+    ) -> None:
+        self.interval_seconds = settings.pipeline.worker_interval_seconds
+        self._settings = settings
+        self._session_factory = session_factory
+        self._container = container
+        self._processor = GenerationProcessor(settings, session_factory, container)
+
+    async def run(self) -> None:
+        async with self._session_factory() as session, session.begin():
+            queued = await QueuedRunRepository(session).list_queued(
+                self._settings.pipeline.worker_batch_size
+            )
+        for workspace_id, run_id in queued:
+            claimed = False
+            async with self._session_factory() as session, session.begin():
+                claimed = await RunRepository(session, workspace_id).claim(run_id) is not None
+            if claimed:
+                await self._processor.process(workspace_id, run_id)
