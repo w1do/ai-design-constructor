@@ -12,11 +12,28 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "ai-design-constructor",
     "uiforge-api",
     "uiforge-design-system",
 ]
 
-[manifest.dependency-groups]
+[[package]]
+name = "ai-design-constructor"
+version = "0.0.0"
+source = { virtual = "." }
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff" },
+    { name = "types-defusedxml" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
 dev = [
     { name = "mypy", specifier = ">=2.5" },
     { name = "pytest", specifier = ">=9.0" },

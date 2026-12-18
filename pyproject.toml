@@ -1,3 +1,8 @@
+[project]
+name = "ai-design-constructor"
+version = "0.0.0"
+license = { text = "Proprietary" }
+
 [tool.uv.workspace]
 members = ["services/*", "packages/*"]
 

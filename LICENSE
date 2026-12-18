@@ -1,0 +1,61 @@
+Copyright (c) 2026 w1do (Denis)
+Все права защищены / All Rights Reserved
+
+Настоящая лицензия действует в отношении исходного кода и всех иных материалов
+проекта ai-design-constructor (далее — «ПО»), если иное прямо не указано в
+письменном соглашении с правообладателем.
+
+1. Запрет использования. Любое использование ПО, включая копирование, изменение,
+   распространение, сублицензирование, запуск, а также коммерческое и
+   некоммерческое использование, обучение моделей машинного обучения на коде ПО
+   и создание производных работ, ЗАПРЕЩЕНЫ без предварительного письменного
+   разрешения правообладателя.
+
+2. Публичная доступность исходного кода. Публичная доступность исходного кода на
+   GitHub не является лицензией и не предоставляет никаких прав, кроме просмотра
+   на платформе GitHub в рамках её собственных условий. Просмотр и форк
+   средствами GitHub допускаются только в той мере, в какой это неизбежно по
+   условиям платформы, и не дают права использовать ПО.
+
+3. Отказ от гарантий. ПО предоставляется «как есть» (AS IS), без каких-либо
+   гарантий, явных или подразумеваемых, включая, помимо прочего, гарантии
+   товарной пригодности, пригодности для конкретной цели и ненарушения прав.
+
+4. Ограничение ответственности. Правообладатель не несёт ответственности по каким-
+   либо искам, убыткам или иным обязательствам, возникшим из ПО или в связи с ним,
+   в максимально допустимой законом степени.
+
+5. Контакт для получения разрешения. Запрос на получение письменного разрешения
+   направляется через профиль правообладателя: https://github.com/w1do.
+
+---
+
+Copyright (c) 2026 w1do (Denis)
+All Rights Reserved
+
+This license applies to the source code and all other materials of the
+ai-design-constructor project (the "Software"), unless expressly stated otherwise
+in a written agreement with the copyright holder.
+
+1. Prohibition of use. Any use of the Software, including copying, modification,
+   distribution, sublicensing, running, as well as commercial and non-commercial
+   use, training machine learning models on the code of the Software and creating
+   derivative works, is PROHIBITED without the prior written permission of the
+   copyright holder.
+
+2. Public availability of source code. The public availability of the source code
+   on GitHub is not a license and grants no rights other than viewing on the
+   GitHub platform under its own terms. Viewing and forking through GitHub are
+   permitted only to the extent unavoidable under the platform's terms and grant
+   no right to use the Software.
+
+3. Disclaimer of warranties. The Software is provided "AS IS", without warranties
+   of any kind, express or implied, including but not limited to warranties of
+   merchantability, fitness for a particular purpose and non-infringement.
+
+4. Limitation of liability. The copyright holder shall not be liable for any
+   claims, damages or other liabilities arising from the Software or in connection
+   with it, to the maximum extent permitted by law.
+
+5. Permission contact. Requests for written permission shall be sent through the
+   copyright holder's profile: https://github.com/w1do.
