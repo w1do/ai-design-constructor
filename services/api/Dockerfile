@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13-python3.12-bookworm-slim AS builder
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -28,10 +28,10 @@ RUN useradd --create-home --uid 10001 app
 
 WORKDIR /srv/services/api
 
-COPY --from=builder /srv/.venv /srv/.venv
-COPY --from=builder /srv/pyproject.toml /srv/pyproject.toml
-COPY --from=builder /srv/uv.lock /srv/uv.lock
-COPY --from=builder /srv/services/api /srv/services/api
+COPY --chown=app:app --from=builder /srv/.venv /srv/.venv
+COPY --chown=app:app --from=builder /srv/pyproject.toml /srv/pyproject.toml
+COPY --chown=app:app --from=builder /srv/uv.lock /srv/uv.lock
+COPY --chown=app:app --from=builder /srv/services/api /srv/services/api
 
 USER app
 

@@ -14,6 +14,7 @@
 ├── .gitignore
 ├── .python-version           Python 3.12
 ├── docker-compose.yml        PostgreSQL 16 и API
+├── .dockerignore             что не попадает в контекст сборки образа
 ├── .github/workflows/ci.yml  lint, mypy, pytest, миграции
 ├── docs/
 │   ├── api.md                REST-контракт и коды ошибок
