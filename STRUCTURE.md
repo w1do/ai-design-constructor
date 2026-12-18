@@ -15,7 +15,6 @@
 ├── .python-version           Python 3.12
 ├── docker-compose.yml        PostgreSQL 16 и API
 ├── .dockerignore             что не попадает в контекст сборки образа
-├── .github/workflows/ci.yml  lint, mypy, pytest, миграции
 ├── docs/
 │   ├── api.md                REST-контракт и коды ошибок
 │   ├── env.md                переменные окружения
@@ -24,6 +23,7 @@
 │   ├── mcp.md                протокол и авторизация MCP
 │   ├── pipeline.md           генерация, LLM, референсы, пресеты, экспорт
 │   ├── billing.md            тарифы, лимиты, оплата Platega и White Label
+│   ├── ci.yml.example        пример CI-конфигурации (вынесен из .github)
 │   └── deploy.md             Docker, compose, миграции, CI
 ├── openspec/                 спецификация изменений
 ├── packages/                 общие пакеты uv workspace (design-system и др. этапы)

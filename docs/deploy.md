@@ -39,7 +39,7 @@ uv run alembic -c services/api/alembic.ini check
 
 ## CI
 
-`.github/workflows/ci.yml`, job `api`, timeout 10 минут, PostgreSQL 16 как service:
+Пример CI-конфигурации — [docs/ci.yml.example](ci.yml.example), job `api`, timeout 10 минут, PostgreSQL 16 как service:
 
 1. `uv sync --frozen`;
 2. `uv run ruff check .`;
