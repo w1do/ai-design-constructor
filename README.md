@@ -1,0 +1,69 @@
+# UI Forge
+
+Бэкенд SaaS-конструктора дизайн-систем UI Forge. Сервис ведёт пользователей, workspace, роли и приглашения, White Label-брендирование, API-ключи и MCP-сервер для агентов. Пайплайн генерации, пресеты, экспорт и биллинг подключаются следующими этапами через реестр модулей.
+
+## Быстрый старт
+
+Требования: Python 3.12+, uv, Docker.
+
+```bash
+cp .env.example .env
+make install
+make up
+```
+
+`make up` поднимает PostgreSQL 16 и API: миграции выполняются при старте контейнера. API доступен на `http://127.0.0.1:8000`, OpenAPI — на `http://127.0.0.1:8000/api/v1/openapi.json`, MCP — на `http://127.0.0.1:8000/mcp`.
+
+Локальный запуск без контейнера API:
+
+```bash
+make migrate
+make run
+```
+
+## Команды
+
+| Команда | Что делает |
+| --- | --- |
+| `make install` | `uv sync`, ставит зависимости и editable-пакет API |
+| `make lint` | `ruff check .` и `ruff format --check .` |
+| `make typecheck` | `mypy --strict services` |
+| `make test` | `pytest -q` |
+| `make check` | lint, типы, тесты |
+| `make migrate` | Alembic `upgrade head` по `UIFORGE_DATABASE__URL` |
+| `make migrate-sqlite` | миграции на файл SQLite для локальной проверки |
+| `make run` | uvicorn на `0.0.0.0:8000` с autoreload |
+| `make up` / `make down` | docker compose: PostgreSQL и API |
+
+Проверки из CI:
+
+```bash
+uv sync --frozen
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy --strict services
+uv run pytest -q
+```
+
+## REST и MCP
+
+REST живёт под `/api/v1`, контракт описан в [docs/api.md](docs/api.md) и в OpenAPI (`/api/v1/openapi.json`), по нему фронтенд генерирует типы. Ошибки всегда приходят в конверте `{"error": {"code", "message", "details", "trace_id"}}`.
+
+MCP работает по Streamable HTTP на `/mcp` с ключом агента в заголовке `Authorization: Bearer <ключ>`. Ключ выпускает администратор workspace через `POST /api/v1/api-keys`, им выдаются scope-ы. Полный перечень инструментов — в [MCP.md](MCP.md), протокол и подключение — в [docs/mcp.md](docs/mcp.md).
+
+## Документация
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — сервисы, потоки данных, модель, окружение, деплой.
+- [STRUCTURE.md](STRUCTURE.md) — дерево папок и назначение файлов.
+- [MAP.md](MAP.md) — фича → модуль → файлы, ручки и инструменты.
+- [MCP.md](MCP.md) — каталог MCP-инструментов.
+- [docs/api.md](docs/api.md) — REST-контракт, форматы, коды ошибок.
+- [docs/env.md](docs/env.md) — все переменные окружения и валидация настроек.
+- [docs/security.md](docs/security.md) — аутентификация, CSRF, RBAC, защита от атак.
+- [docs/tenancy.md](docs/tenancy.md) — workspace, роли, приглашения, брендирование.
+- [docs/mcp.md](docs/mcp.md) — MCP: транспорт, авторизация, scope-ы, ошибки.
+- [docs/deploy.md](docs/deploy.md) — Docker, compose, миграции, CI.
+
+## Границы этапа
+
+Сейчас включены модули `identity`, `workspaces`, `audit`. Таблицы и точки расширения для `pipeline`, `presets`, `export` и `billing` заведены в модели и миграции, но их роутеры и сервисы появятся позже. `EntitlementsPort` пока отвечает заглушкой Free: White Label недоступен (`GET /api/v1/workspaces/current/white-label` отвечает 402 `plan_required`), при этом брендирование сохраняется всегда.

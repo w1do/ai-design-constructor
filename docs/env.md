@@ -1,0 +1,96 @@
+# Окружение
+
+Все настройки читает `Settings` (`services/api/app/core/settings.py`) из переменных с префиксом `UIFORGE_`, вложенные поля — через `__`. Неизвестные поля и лишние аргументы запрещены (`extra="forbid"`), значения проверяются при старте. `os.getenv` в коде нет. Секреты объявлены `SecretStr`, в `repr` и `safe_dump()` маскируются (`**********`), в логи не попадают.
+
+Пример — в `.env.example`. Файл `.env` в git не хранится.
+
+## Основные
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_ENVIRONMENT` | `development` | `development`, `test`, `production`; в production запрещены dev-секрет и `cookie_secure=false` |
+| `UIFORGE_ENABLED_MODULES` | `["identity","workspaces","audit"]` | JSON-список включаемых модулей |
+
+## База данных
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_DATABASE__URL` | `postgresql+asyncpg://uiforge:uiforge@localhost:5432/uiforge` | только `postgresql+asyncpg://` или `sqlite+aiosqlite://` |
+| `UIFORGE_DATABASE__ECHO` | `false` | логи SQL |
+| `UIFORGE_DATABASE__POOL_SIZE` | `5` | размер пула PostgreSQL |
+| `UIFORGE_DATABASE__MAX_OVERFLOW` | `10` | переполнение пула |
+| `UIFORGE_DATABASE__POOL_TIMEOUT_SECONDS` | `30` | ожидание соединения |
+| `UIFORGE_DATABASE__POOL_RECYCLE_SECONDS` | `1800` | пересоздание соединения |
+
+В `docker-compose.yml` API ходит на `postgres:5432`; для запуска с хоста PostgreSQL проброшен на `127.0.0.1:55432`.
+
+## API
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_API__TITLE` | `UI Forge API` | заголовок OpenAPI |
+| `UIFORGE_API__VERSION` | `0.1.0` | версия OpenAPI |
+| `UIFORGE_API__PREFIX` | `/api/v1` | префикс REST |
+| `UIFORGE_API__MCP_PATH` | `/mcp` | путь Streamable HTTP |
+| `UIFORGE_API__DOCS_ENABLED` | `true` | Swagger UI на `<prefix>/docs`; OpenAPI доступен всегда |
+| `UIFORGE_API__MAX_BODY_BYTES` | `2097152` | лимит тела запроса, не меньше 4096 |
+
+## Безопасность
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_SECURITY__SECRET_KEY` | dev-заглушка (запрещена в production) | подпись access JWT, не короче 32 символов |
+| `UIFORGE_SECURITY__JWT_ISSUER` | `uiforge` | `iss` access-токена |
+| `UIFORGE_SECURITY__JWT_AUDIENCE` | `uiforge-api` | `aud` access-токена |
+| `UIFORGE_SECURITY__ACCESS_TOKEN_TTL_SECONDS` | `900` | срок access JWT, 60–86400 |
+| `UIFORGE_SECURITY__REFRESH_TOKEN_TTL_SECONDS` | `2592000` | срок refresh-сессии, 300–31536000 |
+| `UIFORGE_SECURITY__COOKIE_SECURE` | `true` | флаг Secure у cookie |
+| `UIFORGE_SECURITY__COOKIE_SAMESITE` | `lax` | `lax`, `strict`, `none`; `none` требует Secure |
+| `UIFORGE_SECURITY__COOKIE_DOMAIN` | не задан | домен cookie |
+| `UIFORGE_SECURITY__SESSION_COOKIE_NAME` | `uiforge_refresh` | имя refresh-cookie |
+| `UIFORGE_SECURITY__CSRF_COOKIE_NAME` | `uiforge_csrf` | имя CSRF-cookie |
+| `UIFORGE_SECURITY__CSRF_HEADER_NAME` | `X-CSRF-Token` | заголовок CSRF |
+| `UIFORGE_SECURITY__INVITATION_TTL_HOURS` | `168` | срок приглашения, 1–720 |
+| `UIFORGE_SECURITY__CORS_ORIGINS` | `["http://localhost:3000"]` | JSON-список origin; `*` и `null` запрещены |
+| `UIFORGE_SECURITY__HSTS_ENABLED` | `true` | заголовок Strict-Transport-Security |
+| `UIFORGE_SECURITY__RATE_LIMIT__ENABLED` | `true` | включить лимиты |
+| `UIFORGE_SECURITY__RATE_LIMIT__API_PER_MINUTE` | `600` | лимит запросов к `/api/v1/*` на IP |
+| `UIFORGE_SECURITY__RATE_LIMIT__AUTH_ATTEMPTS_PER_MINUTE` | `10` | лимит попыток register/login/refresh на IP |
+| `UIFORGE_SECURITY__RATE_LIMIT__WINDOW_SECONDS` | `60` | окно лимитов |
+
+## Сервисы
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_SERVICES__FRONTEND_URL` | `http://localhost:3000` | база ссылок приглашений |
+| `UIFORGE_SERVICES__BACKGROUND_JOBS_ENABLED` | `true` | запускать фоновые задачи модулей в lifespan |
+
+## LLM
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_LLM__BASE_URL` | `https://opencode.ai/inference/go/openai/v1` | OpenAI-совместимый endpoint openCode-Go |
+| `UIFORGE_LLM__API_KEY` | не задан | ключ LLM, `SecretStr` |
+| `UIFORGE_LLM__MODEL` | `deepseek-v4.1-flash` | модель по умолчанию |
+| `UIFORGE_LLM__TIMEOUT_SECONDS` | `120` | таймаут запроса, 1–600 |
+
+Проверка соединения и вызов LLM появятся в модуле пайплайна; здесь зафиксированы модель настроек и хранение ключа.
+
+## Platega
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_PLATEGA__MERCHANT_ID` | не задан | идентификатор продавца |
+| `UIFORGE_PLATEGA__SECRET` | не задан | секрет API, `SecretStr` |
+| `UIFORGE_PLATEGA__BASE_URL` | `https://api.platega.io` | адрес API |
+| `UIFORGE_PLATEGA__WEBHOOK_SECRET` | не задан | секрет проверки вебхуков, `SecretStr` |
+
+Если задан `MERCHANT_ID`, обязательны и `SECRET`, и `WEBHOOK_SECRET`; пустые строки из `.env` трактуются как «не задано». Интеграция — в модуле `billing`.
+
+## Подстановка без `.env`
+
+```bash
+UIFORGE_SECURITY__SECRET_KEY="$(openssl rand -hex 32)" \
+UIFORGE_DATABASE__URL=postgresql+asyncpg://uiforge:uiforge@127.0.0.1:55432/uiforge \
+uv run alembic -c services/api/alembic.ini upgrade head
+```
