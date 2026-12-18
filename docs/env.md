@@ -34,6 +34,7 @@
 | `UIFORGE_API__MCP_PATH` | `/mcp` | путь Streamable HTTP |
 | `UIFORGE_API__DOCS_ENABLED` | `true` | Swagger UI на `<prefix>/docs`; OpenAPI доступен всегда |
 | `UIFORGE_API__MAX_BODY_BYTES` | `2097152` | лимит тела запроса, не меньше 4096 |
+| `UIFORGE_API__MULTIPART_MAX_BODY_BYTES` | `67108864` | лимит multipart-запроса загрузки референсов |
 
 ## Безопасность
 
@@ -73,8 +74,28 @@
 | `UIFORGE_LLM__API_KEY` | не задан | ключ LLM, `SecretStr` |
 | `UIFORGE_LLM__MODEL` | `deepseek-v4.1-flash` | модель по умолчанию |
 | `UIFORGE_LLM__TIMEOUT_SECONDS` | `120` | таймаут запроса, 1–600 |
+| `UIFORGE_LLM__MAX_ATTEMPTS` | `3` | попыток запроса к LLM, 1–10 |
+| `UIFORGE_LLM__BACKOFF_SECONDS` | `1` | базовая пауза между повторами, 0–30 |
 
-Проверка соединения и вызов LLM появятся в модуле пайплайна; здесь зафиксированы модель настроек и хранение ключа.
+Ключ хранится только в `SecretStr`, не логируется и не возвращается API. Проверка соединения — `POST /api/v1/llm/check` и MCP `llm_check`; вызовы идут через `safe_http`-проверку `base_url`, таймаут и ретраи `tenacity`.
+
+## Хранилище
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_STORAGE__ROOT` | `var/storage` | корень файлового хранилища `StoragePort`; внутри пути `workspaces/<workspace_id>/...` |
+
+## Пайплайн
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_PIPELINE__MAX_REFERENCES` | `50` | максимум референсов в проекте и на генерацию, 1–50 |
+| `UIFORGE_PIPELINE__MAX_REFERENCE_BYTES` | `10485760` | максимум байт на референс |
+| `UIFORGE_PIPELINE__MAX_PROMPT_CHARS` | `4000` | максимум символов промта |
+| `UIFORGE_PIPELINE__GENERATIONS_PER_MINUTE` | `20` | лимит запусков генерации на workspace в минуту |
+| `UIFORGE_PIPELINE__WORKER_INTERVAL_SECONDS` | `1` | интервал фонового воркера генераций |
+| `UIFORGE_PIPELINE__WORKER_BATCH_SIZE` | `2` | сколько queued-прогонов забирать за тик |
+| `UIFORGE_PIPELINE__CODE_AGENT` | `deterministic` | `deterministic` — шаблоны `build_export_package`, `llm` — `LlmCodeAgent` |
 
 ## Platega
 

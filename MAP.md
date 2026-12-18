@@ -20,13 +20,18 @@
 | Участники и роли | workspaces | `modules/workspaces/{membership_service,routes}.py`, `core/rbac.py` | `GET /api/v1/workspaces/current/members`, `PATCH/DELETE .../members/{user_id}` | `members_list`, `members_change_role`, `members_remove` |
 | Приглашения | workspaces | `modules/workspaces/{invitation_service,routes}.py` | `POST/GET /api/v1/workspaces/current/invitations`, `POST /api/v1/invitations/accept` | `members_invite` |
 | Брендирование | workspaces | `modules/workspaces/{branding_service,logo,routes}.py` | `GET/PATCH /api/v1/workspaces/current/branding`, `GET/PUT .../branding/logo`, `GET .../white-label` | `branding_show`, `branding_update` |
+| Проекты и референсы | pipeline | `modules/pipeline/{project_service,reference_service,routes,tools,repository}.py`, `core/storage.py` | `GET/POST /api/v1/projects`, `GET/PATCH/DELETE /api/v1/projects/{project_id}`, `POST/GET .../references` | `projects_list`, `projects_show`, `projects_create`, `projects_update`, `projects_delete`, `projects_reference_upload`, `projects_references_list` |
+| Генерация | pipeline | `modules/pipeline/{generation_service,generation_worker,llm,code_agent,routes,tools}.py` | `POST/GET /api/v1/projects/{project_id}/generations`, `GET .../generations/{run_id}`, `POST .../generations/{run_id}/retry`, `POST /api/v1/llm/check` | `generation_start`, `generation_status`, `generation_retry`, `generations_list`, `llm_check` |
+| JSON-спека | pipeline | `modules/pipeline/{spec_service,ports,routes,tools}.py` | `GET/PATCH /api/v1/projects/{project_id}/spec` | `specs_show`, `specs_patch` |
+| Пресеты | presets | `modules/presets/{service,repository,routes,tools,serializers}.py` | `GET/POST /api/v1/presets`, `GET /api/v1/presets/{preset_id}`, `POST /api/v1/projects/{project_id}/preset` | `presets_list`, `presets_show`, `presets_create`, `presets_apply` |
+| Экспорт | export | `modules/export/{service,repository,routes,tools,models}.py` | `POST /api/v1/projects/{project_id}/exports`, `GET .../exports/{export_id}`, `GET .../exports/{export_id}/download` | `export_build`, `export_download_info` |
 | Аудит | audit | `modules/audit/{models,repository,service,ports,module}.py` | — | — |
 | Capabilities | core | `core/mcp/{capabilities,server,tools}.py` | — | `capabilities` |
 | Идемпотентность | core | `core/idempotency.py` | — | `workspaces_create`, `members_invite` |
 | Ошибки и трассировка | core | `core/{errors,middleware,trace}.py` | все | все |
 | Безопасность | core | `core/{middleware,rate_limit,rbac,csrf,tokens,passwords,safe_http}.py` | все | все |
-| Модель и миграция | core + modules | `app/models.py`, `migrations/versions/0001_initial.py` | — | — |
-| Заготовки pipeline/presets/billing/export | — | `modules/{pipeline,presets,billing,export}/` | — | — |
+| Модель и миграция | core + modules | `app/models.py`, `migrations/versions/{0001_initial,0002_pipeline}.py` | — | — |
+| Пайплайн и порты | core + pipeline | `core/{contracts,storage,background,settings}.py`, `modules/pipeline/` | — | — |
 
 ## Слои
 
@@ -38,12 +43,13 @@
 ## Ядро
 
 - `core/registry.py` — контракт модуля и загрузка по `enabled_modules`.
-- `core/contracts.py` — `MembershipRole`, `ActorKind`, `AuditPort`, `UsersPort`, `MembershipsPort`, `EntitlementsPort`, `ApiKeyAuthPort` и заглушки.
+- `core/contracts.py` — `MembershipRole`, `ActorKind`, `AuditPort`, `UsersPort`, `MembershipsPort`, `EntitlementsPort` (`can_use_white_label`, `check_limit`), `StoragePort`, `LlmPort`, `CodeAgentPort`, `DesignSystemsPort`, `ApiKeyAuthPort` и заглушки.
 - `core/container.py` — собранные зависимости запроса.
 - `core/dependencies.py` — `get_session`, `get_current_user`, `get_workspace_access`, `require_role`, `auth_rate_limit`.
 - `core/middleware.py` — `RequestContextMiddleware`, `BodyLimitMiddleware`, `ApiRateLimitMiddleware`, `McpAuthMiddleware`.
 - `core/mcp/server.py` — `UiForgeMcpServer`, маршрут `/mcp` регистрируется в `application.py`.
-- `core/safe_http.py` — `validate_public_url`, `resolve_public_host`, `safe_http_request`; обязателен для любых исходящих URL.
+- `core/safe_http.py` — `validate_public_url`, `resolve_public_host`, `safe_http_request`; обязателен для любых исходящих URL, включая `base_url` LLM.
+- `core/storage.py` — `LocalFileStorage` за `StoragePort`; тенантный путь `workspaces/<workspace_id>/...`.
 
 ## Куда смотреть дальше
 

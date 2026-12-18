@@ -14,10 +14,11 @@ Workspace — корень тенанта (`workspace.id`). Пользовате
 
 ## Изоляция данных
 
-- `workspace_id` есть во всех тенантных таблицах: `membership`, `invitation`, `branding`, `api_key`, `project`, `design_system_spec`, `generation_run`, `reference_asset`, `preset`, `subscription`, `idempotency_key`, `audit_log`.
+- `workspace_id` есть во всех тенантных таблицах: `membership`, `invitation`, `branding`, `api_key`, `project`, `design_system_spec`, `generation_run`, `reference_asset`, `generation_artifact`, `preset`, `export_package`, `subscription`, `idempotency_key`, `audit_log`.
 - Репозитории тенантных сущностей создаются как `Repository(session, workspace_id)` и во всех запросах фильтруют по `workspace_id`; получить сущность по `id` без workspace нельзя. Исключения — служебные lookup-и по секрету/хешу: refresh-токен, ключ агента по хешу, приглашение по хешу токена.
 - Для чужого или несуществующего workspace ответ 404: факт существования не раскрывается.
-- Тест изоляции: `test_workspace_isolation_between_users` — 11 типов запросов от пользователя A к workspace B дают 404, включая смену роли и удаление участника.
+- Тест изоляции: `test_workspace_isolation_between_users` — 11 типов запросов от пользователя A к workspace B дают 404, включая смену роли и удаление участника. Для пайплайна `test_tenant_isolation_and_roles` проверяет проекты, референсы, генерации, спеки, экспорты и пользовательские пресеты; фоновый воркер забирает queued-прогоны системным запросом, но обработка идёт тенантными репозиториями с `workspace_id`.
+- Лимиты тарифов вызываются через `EntitlementsPort.check_limit(workspace_id, resource)`: `projects`, `generations`, `presets`; заглушка `FreeEntitlements` не ограничивает, реальные лимиты подключает модуль `billing`.
 
 ## Приглашения
 

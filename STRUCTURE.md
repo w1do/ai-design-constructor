@@ -22,6 +22,7 @@
 │   ├── security.md           безопасность и RBAC
 │   ├── tenancy.md            workspace, роли, приглашения, брендирование
 │   ├── mcp.md                протокол и авторизация MCP
+│   ├── pipeline.md           генерация, LLM, референсы, пресеты, экспорт
 │   └── deploy.md             Docker, compose, миграции, CI
 ├── openspec/                 спецификация изменений
 ├── packages/                 общие пакеты uv workspace (design-system и др. этапы)
@@ -53,6 +54,7 @@
     │   │   ├── pagination.py курсоры
     │   │   ├── idempotency.py модель idempotency_key и IdempotencyService
     │   │   ├── safe_http.py  SSRF-защита исходящих запросов
+    │   │   ├── storage.py    LocalFileStorage за StoragePort
     │   │   ├── schemas.py    DataResponse, ListResponse
     │   │   └── mcp/
     │   │       ├── server.py       UiForgeMcpServer (list_tools/call_tool по scope)
@@ -91,14 +93,30 @@
     │       │   ├── service.py
     │       │   ├── ports.py        AuditPort
     │       │   └── module.py
-    │       ├── pipeline/           модели project, design_system_spec, generation_run, reference_asset
-    │       ├── presets/            модель preset
-    │       ├── billing/            модель subscription
-    │       └── export/             пустая точка расширения
+    │       ├── pipeline/
+    │       │   ├── models.py       project, design_system_spec, generation_run, reference_asset, generation_artifact
+    │       │   ├── repository.py   тенантные репозитории и системная очередь
+    │       │   ├── project_service.py, reference_service.py, spec_service.py
+    │       │   ├── generation_service.py  запуск, повтор, история
+    │       │   ├── generation_worker.py   фоновый воркер и этапы генерации
+    │       │   ├── llm.py, llm_service.py клиент LLM и проверка соединения
+    │       │   ├── code_agent.py   детерминированный и LLM кодовый агент
+    │       │   ├── schemas.py, serializers.py
+    │       │   ├── routes.py, tools.py, ports.py, module.py
+    │       ├── presets/
+    │       │   ├── models.py, repository.py, service.py
+    │       │   ├── schemas.py, serializers.py, routes.py, tools.py, module.py
+    │       ├── billing/            тарифы, лимиты и платежи (отдельный этап)
+    │       └── export/
+    │           ├── models.py       export_package
+    │           ├── repository.py, service.py
+    │           ├── schemas.py, serializers.py, routes.py, tools.py, module.py
     ├── migrations/
     │   ├── env.py                async-окружение Alembic
     │   ├── script.py.mako        шаблон ревизии
-    │   └── versions/0001_initial.py  начальная схема
+    │   └── versions/
+    │       ├── 0001_initial.py    начальная схема
+    │       └── 0002_pipeline.py   генерации, артефакты, экспорт
     └── tests/
         ├── conftest.py           app, client, account_factory
         ├── support.py            тестовые настройки, аккаунты, API-ключи, сессии
@@ -110,5 +128,10 @@
         ├── test_injections.py    SQL-инъекции и некорректные идентификаторы
         ├── test_health_security.py  health, заголовки, CORS, лимиты, ошибки
         ├── test_settings.py      Settings, маскирование, логи, RBAC, реестр модулей
+        ├── test_pipeline.py      генерация, LLM, референсы, спеки, лимиты, изоляция
+        ├── test_pipeline_mcp.py  MCP пайплайна, scope-ы, аудит
+        ├── test_presets.py       пресеты и применение
+        ├── test_export.py        zip, манифест, неполная сборка
+        ├── pipeline_support.py   фейковый LLM, приложение пайплайна
         └── test_safe_http.py     SSRF-валидация
 ```

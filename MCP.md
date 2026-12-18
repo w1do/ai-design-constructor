@@ -17,13 +17,33 @@
 | `members_remove` | `members.manage` | Удаляет участника | нужен `confirm=true`; последнего admin удалить нельзя; аудит `membership.removed` | `test_members_remove_requires_confirm` |
 | `branding_show` | `workspaces.view` | Название, тема, логотип, флаг `white_label_available` | — | `test_branding_show_and_update_with_logo` |
 | `branding_update` | `branding.manage` | Обновляет название, тему и/или логотип base64 | запись всегда сохраняется; невалидные hex-цвета и файлы дают `validation_failed`; аудит `branding.updated` / `branding.logo_updated` | `test_branding_show_and_update_with_logo` |
+| `projects_list` | `projects.view` | Проекты workspace с курсорной пагинацией | — | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_show` | `projects.view` | Карточка проекта | чужой проект — `not_found` | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_create` | `projects.manage` | Создаёт проект | `idempotency_key` обязателен; аудит `project.created` | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_update` | `projects.manage` | Меняет название или описание | аудит `project.updated` | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_delete` | `projects.manage` | Удаляет проект | `confirm=true`, иначе `confirmation_required`; аудит `project.deleted` | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_reference_upload` | `projects.manage` | До 50 референсов PNG/JPEG/WebP в base64 | magic bytes, лимиты; `idempotency_key`; аудит `reference.uploaded` | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_references_list` | `projects.view` | Референсы проекта | курсорная пагинация | `test_pipeline_mcp_tools_end_to_end` |
+| `generation_start` | `generation.run` | Запускает генерацию по промту и `reference_ids` | `idempotency_key`; rate limit; лимит `generations`; аудит `generation.started` | `test_pipeline_mcp_tools_end_to_end` |
+| `generation_status` | `projects.view` | Статус, этап, ошибка, версия спеки | статусы `queued/running/succeeded/partial/failed` | `test_pipeline_mcp_tools_end_to_end` |
+| `generation_retry` | `generation.run` | Повторяет генерацию новым прогоном | `attempt + 1`, `parent_run_id`; аудит `generation.retried` | `test_pipeline_mcp_tools_end_to_end` |
+| `generations_list` | `projects.view` | История генераций проекта | курсорная пагинация | `test_pipeline_mcp_tools_end_to_end` |
+| `specs_show` | `projects.view` | Текущая или указанная версия JSON-спеки | `version` необязателен | `test_pipeline_mcp_tools_end_to_end` |
+| `specs_patch` | `specs.manage` | JSON Patch с проверкой версии и схемы | устаревшая версия `conflict`, ошибки `details.errors`; аудит `spec.patched` | `test_pipeline_mcp_tools_end_to_end` |
+| `llm_check` | `llm.check` | Проверка соединения с LLM | без ключа `llm_not_configured`, сбой `llm_unavailable` | `test_pipeline_mcp_tools_end_to_end` |
+| `presets_list` | `presets.view` | Встроенные и пользовательские пресеты | поиск по имени/тегам, `match=any/all`, курсор | `test_pipeline_mcp_tools_end_to_end` |
+| `presets_show` | `presets.view` | Пресет с JSON-спекой | встроенный `builtin:<slug>` или UUID workspace | `test_pipeline_mcp_tools_end_to_end` |
+| `presets_create` | `presets.manage` | Пользовательский пресет workspace | валидация спеки, теги; `idempotency_key`; аудит `preset.created` | `test_pipeline_mcp_tools_end_to_end` |
+| `presets_apply` | `presets.manage` | Применяет пресет к проекту | новая версия спеки; аудит `preset.applied` | `test_pipeline_mcp_tools_end_to_end` |
+| `export_build` | `exports.build` | Собирает zip-пакет React/Astro/README | `idempotency_key`; `incomplete` и `missing_components`; аудит `export.built` | `test_pipeline_mcp_tools_end_to_end` |
+| `export_download_info` | `projects.view` | Манифест пакета и `download_url` | чужой экспорт — `not_found` | `test_pipeline_mcp_tools_end_to_end` |
 | `api_keys_list` | `workspaces.manage` | Ключи workspace: префикс, scope-ы, `last_used_at` | секрет ключа не отдаётся; курсорная пагинация | `test_api_keys_list_via_mcp` |
 
 ## Контракт
 
 - Аргументы описаны Pydantic-схемами с русскими `description`; неизвестные поля и неверные типы дают `{"error": {"code": "validation_failed", "message", "details": {"errors": [...]}, "trace_id"}}` с `isError: true`.
 - Успешный ответ — JSON в `content[0].text`: `{"data": ...}` или `{"data": [...], "next_cursor": "..."}`.
-- Коды ошибок: `validation_failed`, `not_found`, `confirmation_required`, `forbidden`, `idempotency_conflict`, `last_admin`, `already_member`, `invitation_expired`, `invitation_invalid`, `plan_required`, `internal_error`.
+- Коды ошибок: `validation_failed`, `not_found`, `confirmation_required`, `forbidden`, `idempotency_conflict`, `last_admin`, `already_member`, `invitation_expired`, `invitation_invalid`, `plan_required`, `limit_exceeded`, `llm_not_configured`, `llm_unavailable`, `build_failed`, `internal_error`.
 - Создающие инструменты требуют `idempotency_key` (8–128 символов). Повтор с теми же аргументами возвращает сохранённый ответ; тот же ключ с другими аргументами — `idempotency_conflict`. У `members_invite` повтор не содержит токен: он показывается только в первом ответе.
 - Каждое изменение пишет `audit_log` с `actor=agent`, `user_id` владельца ключа и `workspace_id` ключа.
 

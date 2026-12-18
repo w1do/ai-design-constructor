@@ -17,7 +17,8 @@
 - `Settings.enabled_modules` перечисляет модули; `load_modules` импортирует `app.modules.<name>.module` и вызывает `create_module(context)`.
 - `collect_ports` собирает реализации портов, `validate_requirements` проверяет зависимости модулей. Порты по умолчанию: `FreeEntitlements` (White Label выключен), `NullAudit`, `NoUsers`, `NoMemberships`, `NoApiKeys` — чтобы отключение модуля не ломало ядро.
 - `Container` (`app/core/container.py`) хранит настройки, сервис токенов, лимитер, порты и `IdempotencyService`; доступен из зависимостей FastAPI как `ContainerDep`.
-- Фоновые задачи: протокол `BackgroundJob` (`app/core/background.py`), супервизор запускает задачи модулей в lifespan при `UIFORGE_SERVICES__BACKGROUND_JOBS_ENABLED=true`. Сейчас задач нет.
+- Фоновые задачи: протокол `BackgroundJob` (`app/core/background.py`), супервизор запускает задачи модулей в lifespan при `UIFORGE_SERVICES__BACKGROUND_JOBS_ENABLED=true`. Модуль `pipeline` регистрирует `GenerationWorker`: он забирает queued-прогоны по одному системному запросу и обрабатывает каждый через тенантные репозитории.
+- Порты пайплайна в `app/core/contracts.py`: `StoragePort` (по умолчанию `LocalFileStorage`), `LlmPort` (клиент OpenAI-совместимого `/chat/completions`), `CodeAgentPort` (детерминированная генерация через `build_export_package` или опциональный `LlmCodeAgent`), `DesignSystemsPort` (чтение последней спеки и версионирование для `presets`/`export`).
 
 Модули:
 
@@ -26,10 +27,10 @@
 | `identity` | пользователи, регистрация/вход, refresh-сессии, ключи агента | `UsersPort`, `ApiKeyAuthPort` |
 | `workspaces` | workspace, membership, приглашения, брендирование | `MembershipsPort` |
 | `audit` | запись `audit_log` | `AuditPort` |
-| `pipeline` | модели проекта, спеки, генераций, референсов; роутеров пока нет | — |
-| `presets` | модель пресета; роутеров пока нет | — |
-| `billing` | модель подписки; роутеров пока нет | — |
-| `export` | пустая точка расширения | — |
+| `pipeline` | проекты, референсы, генерации, спеки, артефакты, LLM-проверка, фоновый воркер | `DesignSystemsPort`, `CodeAgentPort`, `LlmPort` |
+| `presets` | встроенные и пользовательские пресеты, поиск, применение к проекту | — |
+| `export` | сборка zip-пакета, манифест полноты, скачивание | — |
+| `billing` | тарифы, лимиты, платежи (отдельный этап) | `EntitlementsPort` |
 
 ## Аутентификация и доступ
 
@@ -49,13 +50,17 @@
 - `user`, `refresh_token`, `api_key` (identity);
 - `workspace`, `membership`, `invitation`, `branding` (workspaces);
 - `audit_log` (audit);
-- `project`, `design_system_spec`, `generation_run`, `reference_asset` (pipeline);
-- `preset` (presets), `subscription` (billing);
+- `project`, `design_system_spec`, `generation_run`, `reference_asset`, `generation_artifact` (pipeline);
+- `preset` (presets), `subscription` (billing), `export_package` (export);
 - `idempotency_key` (ядро).
 
 `workspace_id` есть во всех тенантных таблицах; репозитории тенантных сущностей создаются с `workspace_id` и фильтруют по нему в каждом запросе. `audit_log.workspace_id` допускает NULL для платформенных событий (регистрация и вход). Подробнее — [docs/tenancy.md](docs/tenancy.md).
 
-Миграции: `services/api/migrations/env.py` (async, `compare_type=True`, naming convention из `Base.metadata`) и начальная `versions/0001_initial.py`. `app/models.py` импортирует все модели для Alembic и тестов.
+Миграции: `services/api/migrations/env.py` (async, `compare_type=True`, naming convention из `Base.metadata`), `versions/0001_initial.py` и `versions/0002_pipeline.py` (поля генераций, `generation_artifact`, `export_package`). `app/models.py` импортирует все модели для Alembic и тестов.
+
+## Пайплайн, пресеты и экспорт
+
+Поток: `POST /api/v1/projects/{id}/generations` (multipart: промт, до 50 референсов) → `generation_run` queued → фоновый `GenerationWorker` → `analyze_request` (анализ референсов пакетом `uiforge-design-system`) → `build_design_system` (LLM через `LlmPort`, OpenSpec и JSON-спека, приоритет референса по визуалу) → `generate_components` (`CodeAgentPort`, артефакты) → сохранение версии `design_system_spec`. Статусы: `queued/running/succeeded/partial/failed`; ошибка LLM, `partial_response`/`missing_sections` и ошибка сборки спеку не сохраняют. Правка спеки — `PATCH /api/v1/projects/{id}/spec` с `apply_patch`, версией и optimistic concurrency. Пресеты — встроенные из `PresetCatalog` и пользовательские из `preset` с поиском по имени/тегам. Экспорт — zip с `design-system.json`, React/Astro, README и `manifest.json` (`incomplete`, `missing_components`), пути в архиве проверяются на traversal. Подробности — [docs/pipeline.md](docs/pipeline.md).
 
 ## Ошибки, логи, наблюдаемость
 
@@ -66,7 +71,7 @@
 
 ## Safety-модули ядра
 
-- `app/core/safe_http.py` — SSRF-защита для исходящих запросов: только http/https, без учётных данных в URL, блокировка localhost, приватных, loopback, link-local, multicast и reserved адресов, ручные редиректы с повторной проверкой, лимит размера ответа. Использовать для любых исходящих URL (загрузка референсов, вебхуки, внешние картинки).
+- `app/core/safe_http.py` — SSRF-защита для исходящих запросов: только http/https, без учётных данных в URL, блокировка localhost, приватных, loopback, link-local, multicast и reserved адресов, ручные редиректы с повторной проверкой, лимит размера ответа. Использовать для любых исходящих URL (загрузка референсов, вебхуки, внешние картинки); клиент LLM проверяет `base_url` через `validate_public_url` и `resolve_public_host` перед каждым запросом.
 - `app/core/rate_limit.py` — фиксированное окно; backend за протоколом `RateLimitBackend` (сейчас in-memory). Глобальный лимит API — `ApiRateLimitMiddleware`, лимит аутентификации — зависимость `auth_rate_limit`.
 - `app/core/rbac.py` — матрица `ROLE_PERMISSIONS` для ролей admin/editor/viewer, включая будущие project/preset/export.
 - `app/core/middleware.py` — trace/access-лог, security-заголовки (CSP, HSTS, nosniff, X-Frame-Options, Referrer-Policy), лимит тела запроса, лимит API, авторизация MCP.

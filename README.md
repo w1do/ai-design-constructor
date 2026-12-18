@@ -1,6 +1,6 @@
 # UI Forge
 
-Бэкенд SaaS-конструктора дизайн-систем UI Forge. Сервис ведёт пользователей, workspace, роли и приглашения, White Label-брендирование, API-ключи и MCP-сервер для агентов. Пайплайн генерации, пресеты, экспорт и биллинг подключаются следующими этапами через реестр модулей.
+Бэкенд SaaS-конструктора дизайн-систем UI Forge. Сервис ведёт пользователей, workspace, роли и приглашения, White Label-брендирование, API-ключи, MCP-сервер для агентов, пайплайн генерации OpenSpec и JSON-спеки, библиотеку пресетов и экспорт React/Astro на Tailwind.
 
 ## Быстрый старт
 
@@ -63,7 +63,8 @@ MCP работает по Streamable HTTP на `/mcp` с ключом агент
 - [docs/tenancy.md](docs/tenancy.md) — workspace, роли, приглашения, брендирование.
 - [docs/mcp.md](docs/mcp.md) — MCP: транспорт, авторизация, scope-ы, ошибки.
 - [docs/deploy.md](docs/deploy.md) — Docker, compose, миграции, CI.
+- [docs/pipeline.md](docs/pipeline.md) — генерация, LLM, референсы, пресеты, экспорт и артефакты.
 
 ## Границы этапа
 
-Сейчас включены модули `identity`, `workspaces`, `audit`. Таблицы и точки расширения для `pipeline`, `presets`, `export` и `billing` заведены в модели и миграции, но их роутеры и сервисы появятся позже. `EntitlementsPort` пока отвечает заглушкой Free: White Label недоступен (`GET /api/v1/workspaces/current/white-label` отвечает 402 `plan_required`), при этом брендирование сохраняется всегда.
+Модули включаются через `UIFORGE_ENABLED_MODULES`; в `.env.example` перечислены `identity`, `workspaces`, `audit`, `pipeline`, `presets`, `export`. Модули `pipeline`, `presets`, `export` работают через порты ядра и пакет `packages/design-system`: загрузка до 50 референсов, анализ, OpenSpec и JSON-спека по LLM, правка спеки JSON Patch с версиями, пресеты, сборка и скачивание экспорт-пакета. `EntitlementsPort.check_limit` пока заглушка `FreeEntitlements`; реальные лимиты тарифов подключает модуль `billing`. `EntitlementsPort` также отвечает за доступность White Label (`GET /api/v1/workspaces/current/white-label`).

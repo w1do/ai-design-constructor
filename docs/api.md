@@ -35,6 +35,10 @@
 | `invitation_invalid` | 400 | приглашение не найдено, отозвано или уже использовано |
 | `invitation_expired` | 410 | срок приглашения истёк |
 | `plan_required` | 402 | White Label недоступен на текущем тарифе |
+| `limit_exceeded` | 402 | исчерпан лимит тарифа (`details.resource`, `details.required_plan`) |
+| `llm_not_configured` | 503 | не задан ключ LLM или `base_url` отклонён SSRF-проверкой |
+| `llm_unavailable` | 502 | LLM недоступна, 5xx/429/таймаут после ретраев |
+| `build_failed` | 422 | сборка экспорт-пакета не прошла проверку или путь небезопасен |
 | `rate_limited` | 429 | превышен лимит запросов |
 | `payload_too_large` | 413 | тело запроса больше лимита или логотип больше 1 МБ |
 | `method_not_allowed` | 405 | метод не поддерживается |
@@ -130,7 +134,7 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 ### `POST /api/v1/api-keys`
 
-Только admin. Запрос: `{"name", "scopes": ["workspaces.view", ...]}`; scope-ы: `workspaces.view`, `workspaces.manage`, `members.manage`, `branding.manage`. Ответ 201: `{"id", "name", "prefix", "scopes", "created_at", "last_used_at": null, "revoked_at": null, "key"}`. Значение `key` (начинается с `uifk_`) показывается один раз; в БД хранятся SHA-256 и префикс.
+Только admin. Запрос: `{"name", "scopes": ["workspaces.view", ...]}`; scope-ы: `workspaces.view`, `workspaces.manage`, `members.manage`, `branding.manage`, `projects.view`, `projects.manage`, `presets.view`, `presets.manage`, `generation.run`, `specs.manage`, `exports.build`, `llm.check`. Ответ 201: `{"id", "name", "prefix", "scopes", "created_at", "last_used_at": null, "revoked_at": null, "key"}`. Значение `key` (начинается с `uifk_`) показывается один раз; в БД хранятся SHA-256 и префикс.
 
 ### `GET /api/v1/api-keys`
 
@@ -140,6 +144,88 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 Только admin. Отзывает ключ (повторный отзыв идемпотентен). Ответ 200: ключ с `revoked_at`. Неизвестный ключ — 404, невалидный UUID — 422.
 
+## Проекты
+
+Тенантный контекст: `X-Workspace-Id`. Чтение — любая роль, запись — admin/editor; viewer на запись получает 403. Чужой проект — 404.
+
+- `GET /api/v1/projects` — список проектов, курсор `cursor`/`limit` (1–100). Ответ: `{"data": {"data": [...], "next_cursor": "..."}}`.
+- `POST /api/v1/projects` — запрос `{"name": "...", "description": "..." | null}`. Проверяет `EntitlementsPort.check_limit(workspace_id, "projects")`; ответ 201, проект, аудит `project.created`.
+- `GET /api/v1/projects/{project_id}` — проект.
+- `PATCH /api/v1/projects/{project_id}` — `{"name"?, "description"?}`; аудит `project.updated`.
+- `DELETE /api/v1/projects/{project_id}` — 204; аудит `project.deleted`.
+
+### `POST /api/v1/projects/{project_id}/references`
+
+Только editor/admin, `multipart/form-data`, повторяемое поле `files` до 50 файлов PNG/JPEG/WebP до 10 МБ, тип по magic bytes. Имя файла очищается и в путь хранения не входит. Ответ 201: `{"data": {"data": [{"id", "project_id", "filename", "content_type", "size_bytes", "sha256", "created_at"}], "next_cursor": null}}`. Ошибки: 422 `validation_failed` (формат, лимит), 413 `payload_too_large`. Аудит `reference.uploaded`.
+
+### `GET /api/v1/projects/{project_id}/references`
+
+Любая роль, курсорная пагинация, ответ с метаданными референсов.
+
+## Генерация
+
+### `POST /api/v1/projects/{project_id}/generations`
+
+Только editor/admin, `multipart/form-data`: `prompt` (обязателен), повторяемые `files` (до 50 референсов всего с `reference_ids`), повторяемые `reference_ids` (UUID ранее загруженных референсов). Проверяет лимит `generations`, rate limit по workspace и сохраняет референсы. Ответ 202: прогон `{"id", "project_id", "status": "queued", "stage": null, ...}`; аудит `generation.started`. При превышении лимита — 402 `limit_exceeded`, частоты — 429 `rate_limited`.
+
+### `GET /api/v1/projects/{project_id}/generations`
+
+История прогонов, курсорная пагинация.
+
+### `GET /api/v1/projects/{project_id}/generations/{run_id}`
+
+Статус: `status` (`queued/running/succeeded/partial/failed`), `stage` (`analyze_request/build_design_system/generate_components`), `spec_version`, `references_count`, `references_analysis`, `error_code`, `error_message`, `attempt`, `parent_run_id`, времена.
+
+### `POST /api/v1/projects/{project_id}/generations/{run_id}/retry`
+
+Только editor/admin. Создаёт новый queued-прогон с тем же промтом и референсами, `attempt + 1`, `parent_run_id`; ответ 202. Пока прогон `queued/running` — 409 `conflict`. Аудит `generation.retried`.
+
+### `POST /api/v1/llm/check`
+
+Только editor/admin. Проверяет соединение с LLM минимальным `/chat/completions`; ответ 200: `{"ok": true, "model", "base_url", "timeout_seconds"}`. Ключ не возвращается. Ошибки: 503 `llm_not_configured`, 502 `llm_unavailable`.
+
+## JSON-спека
+
+### `GET /api/v1/projects/{project_id}/spec`
+
+Любая роль. Последняя версия или `?version=N`. Ответ: `{"id", "workspace_id", "project_id", "version", "content", "openspec", "created_at", "updated_at"}`; если спеки нет — 404 `not_found`.
+
+### `PATCH /api/v1/projects/{project_id}/spec`
+
+Только editor/admin. Запрос: `{"version": N, "patch": [операции JSON Patch]}`. Патч применяется пакетом `apply_patch`; некорректные операция или значения — 422 `validation_failed`, `details.errors` — `[{"path", "code", "message"}]`; версия спеки не меняется. Если `version` не равна последней — 409 `conflict` с `details.current_version`. Успех: новая версия `N + 1`, ответ 200; аудит `spec.patched`.
+
+## Пресеты
+
+### `GET /api/v1/presets`
+
+Любая роль. Встроенные (`id` вида `builtin:<slug>`) и пользовательские пресеты workspace. Параметры: `search` (имя и теги), `tags` (можно несколько), `match=any|all`, `project_type`, `cursor`, `limit`. Ответ: `{"data": {"data": [{"id", "source", "name", "description", "project_type", "tags", "created_at"}], "next_cursor": "..."}}`.
+
+### `GET /api/v1/presets/{preset_id}`
+
+Любая роль. Пресет целиком с `content`. Чужой пользовательский пресет — 404.
+
+### `POST /api/v1/presets`
+
+Только editor/admin. Запрос `{"name", "description"?, "tags": [...], "content": <JSON-спека>}`. Спека валидируется, `meta.name` приводится к `name`, теги — `^[a-z][a-z0-9-]{0,30}$`, до 20. Проверяет лимит `presets`; ответ 201, аудит `preset.created`.
+
+### `POST /api/v1/projects/{project_id}/preset`
+
+Только editor/admin. Запрос `{"preset_id": "builtin:saas-modern" | "<uuid>"}`. Создаёт новую версию спеки проекта из пресета; ответ 200 с полями спеки; аудит `preset.applied`. Неизвестный пресет или проект — 404.
+
+## Экспорт
+
+### `POST /api/v1/projects/{project_id}/exports`
+
+Только editor/admin. Собирает пакет из последней спеки через `CodeAgentPort` (React, Astro, README, `design-system.json`, `manifest.json`) и складывает zip в хранилище. Ответ 201: `{"id", "project_id", "spec_id", "spec_version", "incomplete", "missing_components", "issues", "manifest", "size_bytes", "sha256", "created_at", "download_url"}`. Неполная сборка сохраняется с `incomplete: true`; ошибка проверки сборки — 422 `build_failed`; нет спеки — 404. Аудит `export.built`.
+
+### `GET /api/v1/projects/{project_id}/exports/{export_id}`
+
+Любая роль. Метаданные экспорта и манифест.
+
+### `GET /api/v1/projects/{project_id}/exports/{export_id}/download`
+
+Любая роль. Возвращает `application/zip` с `Content-Disposition: attachment; filename="export-<id>.zip"` и `Content-Security-Policy: sandbox`. Пути в архиве проверяются на `..`, абсолютные пути и обратные слэши.
+
 ## Служебные
 
 - `GET /health` — 200 `{"status": "ok"}`.
@@ -147,4 +233,4 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 ## Чего пока нет
 
-Эндпоинтов проектов, пресетов, дизайн-спек и экспорта в этом этапе нет: их добавят модули `pipeline`, `presets`, `export`. Права на них уже зафиксированы в матрице `ROLE_PERMISSIONS` (`project.read/write`, `preset.read/write`, `export.create`), новые роутеры используют `require_role(...)` из `app/core/dependencies.py`.
+Эндпоинтов биллинга в этом документе нет: их добавляет модуль `billing`. Права `project.*`, `preset.*`, `export.create` из матрицы `ROLE_PERMISSIONS` используются новыми роутерами через `require_role(...)`.
