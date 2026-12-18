@@ -21,6 +21,10 @@ class ErrorCode(StrEnum):
     IDEMPOTENCY_CONFLICT = "idempotency_conflict"
     WORKSPACE_REQUIRED = "workspace_required"
     PLAN_REQUIRED = "plan_required"
+    LIMIT_EXCEEDED = "limit_exceeded"
+    LLM_NOT_CONFIGURED = "llm_not_configured"
+    LLM_UNAVAILABLE = "llm_unavailable"
+    BUILD_FAILED = "build_failed"
     RATE_LIMITED = "rate_limited"
     PAYLOAD_TOO_LARGE = "payload_too_large"
     METHOD_NOT_ALLOWED = "method_not_allowed"
@@ -45,6 +49,10 @@ ERROR_STATUS: dict[ErrorCode, int] = {
     ErrorCode.IDEMPOTENCY_CONFLICT: 409,
     ErrorCode.WORKSPACE_REQUIRED: 400,
     ErrorCode.PLAN_REQUIRED: 402,
+    ErrorCode.LIMIT_EXCEEDED: 402,
+    ErrorCode.LLM_NOT_CONFIGURED: 503,
+    ErrorCode.LLM_UNAVAILABLE: 502,
+    ErrorCode.BUILD_FAILED: 422,
     ErrorCode.RATE_LIMITED: 429,
     ErrorCode.PAYLOAD_TOO_LARGE: 413,
     ErrorCode.METHOD_NOT_ALLOWED: 405,

@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, TypeVar, cast
+from typing import Any
 
 from app.core.contracts import (
     ApiKeyAuthPort,
@@ -14,8 +14,6 @@ from app.core.passwords import PasswordService
 from app.core.rate_limit import RateLimiter
 from app.core.settings import Settings
 from app.core.tokens import TokenService
-
-PortT = TypeVar("PortT")
 
 
 @dataclass(frozen=True)
@@ -32,8 +30,8 @@ class Container:
     passwords: PasswordService
     ports: Mapping[type[Any], object]
 
-    def resolve(self, port_type: type[PortT]) -> PortT:
+    def resolve(self, port_type: type[Any]) -> Any:
         implementation = self.ports.get(port_type)
         if implementation is None:
             raise KeyError(f"Порт {port_type.__name__} не зарегистрирован")
-        return cast(PortT, implementation)
+        return implementation

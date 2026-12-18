@@ -1,6 +1,9 @@
 [tool.uv.workspace]
 members = ["services/*", "packages/*"]
 
+[tool.uv.sources]
+uiforge-design-system = { workspace = true }
+
 [tool.uv]
 package = false
 
@@ -30,7 +33,7 @@ ignore = ["S324", "RUF001", "RUF002", "RUF003"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-exclude = ["services/api/migrations/versions/"]
+exclude = ["services/api/migrations/versions/", "packages/design-system/tests"]
 mypy_path = "services/api/tests"
 
 [[tool.mypy.overrides]]

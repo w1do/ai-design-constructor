@@ -1,5 +1,6 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 from uuid import UUID
@@ -96,6 +97,70 @@ class MembershipsPort(Protocol):
 class EntitlementsPort(Protocol):
     async def can_use_white_label(self, workspace_id: UUID) -> bool: ...
 
+    async def check_limit(self, workspace_id: UUID, resource: str) -> None: ...
+
+
+class StoragePort(Protocol):
+    async def save(self, workspace_id: UUID, key: str, data: bytes) -> str: ...
+
+    async def load(self, workspace_id: UUID, storage_key: str) -> bytes: ...
+
+    async def delete(self, workspace_id: UUID, storage_key: str) -> None: ...
+
+
+class LlmPort(Protocol):
+    async def chat(self, messages: Sequence[Mapping[str, str]]) -> str: ...
+
+    async def check_connection(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class CodeAgentResult:
+    files: Mapping[str, str]
+    targets: tuple[str, ...]
+    manifest: Mapping[str, Any]
+    incomplete: bool
+    missing_components: tuple[str, ...]
+    issues: tuple[str, ...]
+
+
+class CodeAgentPort(Protocol):
+    async def generate(
+        self,
+        *,
+        openspec: Mapping[str, Any] | None,
+        spec: Mapping[str, Any],
+        targets: Sequence[str],
+    ) -> CodeAgentResult: ...
+
+
+@dataclass(frozen=True)
+class SpecRecord:
+    id: UUID
+    workspace_id: UUID
+    project_id: UUID
+    version: int
+    content: Mapping[str, Any]
+    openspec: Mapping[str, Any] | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class DesignSystemsPort(Protocol):
+    async def latest_spec(
+        self, session: AsyncSession, workspace_id: UUID, project_id: UUID
+    ) -> SpecRecord | None: ...
+
+    async def apply_spec(
+        self,
+        session: AsyncSession,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        content: Mapping[str, Any],
+        openspec: Mapping[str, Any] | None,
+    ) -> SpecRecord: ...
+
 
 class ApiKeyAuthPort(Protocol):
     async def authenticate(self, session: AsyncSession, raw_key: str) -> ApiKeyPrincipal | None: ...
@@ -104,6 +169,9 @@ class ApiKeyAuthPort(Protocol):
 class FreeEntitlements:
     async def can_use_white_label(self, workspace_id: UUID) -> bool:
         return False
+
+    async def check_limit(self, workspace_id: UUID, resource: str) -> None:
+        return None
 
 
 class NullAudit:

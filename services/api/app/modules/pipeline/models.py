@@ -42,6 +42,7 @@ class DesignSystemSpec(Base):
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     content: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    openspec: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=utc_now, onupdate=utc_now
@@ -59,10 +60,23 @@ class GenerationRun(Base):
     project_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("project.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
+    stage: Mapped[str | None] = mapped_column(String(32), nullable=True)
     prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reference_ids: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    references_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    references_analysis: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    spec_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    parent_run_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("generation_run.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("user.id", ondelete="SET NULL"), nullable=True
+    )
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -83,6 +97,27 @@ class ReferenceAsset(Base):
     )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
+
+
+class GenerationArtifact(Base):
+    __tablename__ = "generation_artifact"
+    __table_args__ = (
+        Index("ix_generation_artifact_workspace_run", "workspace_id", "generation_run_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    workspace_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("workspace.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    generation_run_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("generation_run.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    path: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(100), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)

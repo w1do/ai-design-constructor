@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.background import BackgroundJob
+from app.core.container import Container
 from app.core.mcp.tools import McpTool
 from app.core.settings import Settings
 
@@ -38,7 +39,7 @@ class AppModule(ABC):
     def ports(self) -> Mapping[type[Any], object]:
         return {}
 
-    def background_jobs(self) -> Sequence[BackgroundJob]:
+    def background_jobs(self, container: Container) -> Sequence[BackgroundJob]:
         return ()
 
 

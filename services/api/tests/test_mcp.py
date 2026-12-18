@@ -30,6 +30,14 @@ ALL_SCOPES = [
     "workspaces.manage",
     "members.manage",
     "branding.manage",
+    "projects.view",
+    "projects.manage",
+    "presets.view",
+    "presets.manage",
+    "generation.run",
+    "specs.manage",
+    "exports.build",
+    "llm.check",
 ]
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
 

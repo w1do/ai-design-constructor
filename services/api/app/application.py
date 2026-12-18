@@ -1,6 +1,7 @@
 import contextlib
 import importlib
 from collections.abc import AsyncIterator
+from collections.abc import Mapping as MappingCollection
 from typing import Any, cast
 
 from fastapi import FastAPI, Request
@@ -23,6 +24,7 @@ from app.core.contracts import (
     NoMemberships,
     NoUsers,
     NullAudit,
+    StoragePort,
     UsersPort,
 )
 from app.core.db import build_engine, build_session_factory
@@ -48,6 +50,7 @@ from app.core.registry import (
     validate_requirements,
 )
 from app.core.settings import Settings, get_settings
+from app.core.storage import LocalFileStorage
 from app.core.tokens import TokenService
 from app.health import health_router
 
@@ -124,7 +127,11 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    port_overrides: MappingCollection[type[Any], object] | None = None,
+) -> FastAPI:
     effective_settings = settings or get_settings()
     configure_logging()
     importlib.import_module("app.models")
@@ -135,8 +142,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     module_context = ModuleContext(settings=effective_settings, session_factory=session_factory)
     modules = load_modules(module_context)
     ports = collect_ports(modules)
+    if port_overrides:
+        ports.update(port_overrides)
     ports.setdefault(EntitlementsPort, FreeEntitlements())
     ports.setdefault(AuditPort, NullAudit())
+    ports.setdefault(StoragePort, LocalFileStorage(effective_settings.storage.root))
     validate_requirements(modules, ports)
     ports.setdefault(UsersPort, NoUsers())
     ports.setdefault(MembershipsPort, NoMemberships())
@@ -155,7 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     mcp_server.streamable_http_app()
     mcp_http_app = StreamableHTTPASGIApp(mcp_server.session_manager)
     background_jobs: list[BackgroundJob] = [
-        job for module in modules for job in module.background_jobs()
+        job for module in modules for job in module.background_jobs(container)
     ]
 
     @contextlib.asynccontextmanager
@@ -223,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_middleware(
         BodyLimitMiddleware,
         max_bytes=effective_settings.api.max_body_bytes,
+        multipart_max_bytes=effective_settings.api.multipart_max_body_bytes,
     )
     application.add_middleware(
         McpAuthMiddleware,

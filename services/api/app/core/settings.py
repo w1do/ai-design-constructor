@@ -17,6 +17,8 @@ class LlmSettings(NestedSettings):
     api_key: SecretStr | None = None
     model: str = "deepseek-v4.1-flash"
     timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
+    max_attempts: int = Field(default=3, ge=1, le=10)
+    backoff_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
 
     @field_validator("api_key", mode="before")
     @classmethod
@@ -54,6 +56,7 @@ class ApiSettings(NestedSettings):
     mcp_path: str = "/mcp"
     docs_enabled: bool = True
     max_body_bytes: int = Field(default=2 * 1024 * 1024, ge=4096)
+    multipart_max_body_bytes: int = Field(default=64 * 1024 * 1024, ge=4096)
 
     @field_validator("prefix")
     @classmethod
@@ -77,6 +80,28 @@ class RateLimitSettings(NestedSettings):
     api_per_minute: int = Field(default=600, ge=1)
     auth_attempts_per_minute: int = Field(default=10, ge=1)
     window_seconds: int = Field(default=60, ge=1, le=3600)
+
+
+class StorageSettings(NestedSettings):
+    root: str = "var/storage"
+
+    @field_validator("root")
+    @classmethod
+    def validate_root(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned or "\x00" in cleaned:
+            raise ValueError("storage.root должен быть непустым путём")
+        return cleaned
+
+
+class PipelineSettings(NestedSettings):
+    max_references: int = Field(default=50, ge=1, le=50)
+    max_reference_bytes: int = Field(default=10 * 1024 * 1024, ge=1, le=10 * 1024 * 1024)
+    max_prompt_chars: int = Field(default=4000, ge=1, le=20000)
+    generations_per_minute: int = Field(default=20, ge=1)
+    worker_interval_seconds: float = Field(default=1.0, ge=0.05, le=60.0)
+    worker_batch_size: int = Field(default=2, ge=1, le=20)
+    code_agent: Literal["deterministic", "llm"] = "deterministic"
 
 
 class SecuritySettings(NestedSettings):
@@ -204,6 +229,8 @@ class Settings(BaseSettings):
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     platega: PlategaSettings = Field(default_factory=PlategaSettings)
+    storage: StorageSettings = Field(default_factory=StorageSettings)
+    pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
 
     @field_validator("enabled_modules")
     @classmethod
