@@ -64,6 +64,7 @@ MCP работает по Streamable HTTP на `/mcp` с ключом агент
 - [docs/mcp.md](docs/mcp.md) — MCP: транспорт, авторизация, scope-ы, ошибки.
 - [docs/deploy.md](docs/deploy.md) — Docker, compose, миграции, CI.
 - [docs/pipeline.md](docs/pipeline.md) — генерация, LLM, референсы, пресеты, экспорт и артефакты.
+- [docs/export-package.md](docs/export-package.md) — инструкция для кодового агента: как получить экспорт-пакет и собрать по нему страницы.
 - [docs/billing.md](docs/billing.md) — тарифы, лимиты, платежи, вебхук Platega и White Label.
 
 ## Границы этапа

@@ -62,4 +62,5 @@
 - Тарифы, лимиты, Platega и White Label — [docs/billing.md](docs/billing.md).
 - Защита и матрица прав — [docs/security.md](docs/security.md).
 - MCP и каталог инструментов — [docs/mcp.md](docs/mcp.md) и [MCP.md](MCP.md).
+- Экспорт-пакет для кодового агента — [docs/export-package.md](docs/export-package.md).
 - Docker, миграции, CI — [docs/deploy.md](docs/deploy.md).
