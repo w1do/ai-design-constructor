@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'slide-up' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set accents = {
   "info": "border-l-primary",
   "success": "border-l-success",
@@ -33,9 +36,23 @@ const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visi
   role={variant === "danger" ? "alert" : "status"}
   aria-live={variant === "danger" ? "assertive" : "polite"}
   aria-atomic="true"
-  class:list={["flex w-full items-start gap-md rounded-lg border border-l-4 border-border bg-surface-elevated p-md text-foreground shadow-lg", accentClasses[variant], className]}
+  style={visualStyle}
+  data-animation={visualAnimation}
+  data-blur={visualBlur ? "true" : "false"}
+  class:list={["relative flex w-full items-start gap-md overflow-hidden rounded-lg border border-l-4 border-border bg-surface-elevated p-md text-foreground uiforge-surface uiforge-shadow transition-transform duration-normal ease-standard hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", accentClasses[variant], className]}
 >
-  <div class="flex flex-1 flex-col gap-xs">
+  <span aria-hidden="true" class="uiforge-blur-layer -right-10 -top-10 h-28 w-28 bg-primary/25"></span>
+  <span class="relative z-10 mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-foreground uiforge-shadow">
+    {visualIconUrl ? (
+      <img src={visualIconUrl} alt="" aria-hidden="true" class="h-4 w-4" />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4 text-primary">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+        <path d="M12 8v5M12 16v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+    )}
+  </span>
+  <div class="relative z-10 flex flex-1 flex-col gap-xs">
     <p class="text-sm font-semibold text-foreground">{title}</p>
     {message ? <p class="text-sm text-muted">{message}</p> : null}
   </div>
@@ -44,10 +61,10 @@ const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visi
       type="button"
       data-toast-close
       aria-label={dismissLabel}
-      class:list={["inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-fast ease-standard hover:bg-surface hover:text-foreground motion-reduce:transition-none", focusVisible]}
+      class:list={["relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition-transform duration-fast ease-standard hover:-translate-y-0.5 hover:bg-surface hover:text-foreground active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible]}
     >
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4">
-        <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4">
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
     </button>
   ) : null}

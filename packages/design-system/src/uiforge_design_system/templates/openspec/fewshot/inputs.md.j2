@@ -1,0 +1,42 @@
+
+#### Inputs
+Плотная категория. Уместно: поверхность #121525, тонкая граница, один «вау»-приём — градиентное кольцо фокуса или мягкое свечение, иконка слева, быстрый transition. Неуместно: backdrop-blur, conic sweep, 3D-press, градиентный текст, тяжёлая тень, несколько эффектов сразу.
+```json
+{
+  "name": "Input",
+  "description": "Поле ввода с иконкой и градиентным фокусом.",
+  "variants": ["default", "filled", "invalid"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-search",
+      "url": "https://media.uiforge.app/icons/search.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Поиск"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-search",
+      "url": "https://media.uiforge.app/icons/search.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Поиск"
+    },
+    "background": "surface #121525 с границей colors.dark.border",
+    "shadow": "0 0 0 3px rgba(113,60,255,.35) только в focus, одна мягкая тень",
+    "blur": false,
+    "animation": "fade-in",
+    "typography_accent": "Inter 400 базовый текст, label 500"
+  },
+  "tokens": [
+    "colors.dark.surface",
+    "colors.dark.border",
+    "colors.dark.focus_ring",
+    "radii.md",
+    "motion.durations.fast",
+    "typography.sizes.base"
+  ]
+}
+```

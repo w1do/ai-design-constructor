@@ -1,3 +1,210 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Компоненты используют Tailwind-утилиты motion-safe:/motion-reduce: и @media (prefers-reduced-motion: reduce). */
+
+@layer components {
+  .uiforge-surface {
+    position: relative;
+    isolation: isolate;
+    background-image:
+      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 58%),
+      radial-gradient(100% 80% at 100% 100%, color-mix(in srgb, var(--color-secondary) 16%, transparent), transparent 55%);
+  }
+
+  .uiforge-shadow {
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--color-text-primary) 12%, transparent),
+      0 10px 24px -10px color-mix(in srgb, var(--color-text-primary) 32%, transparent),
+      0 24px 48px -24px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  }
+
+  .uiforge-glow {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent),
+      0 12px 40px -12px color-mix(in srgb, var(--color-primary) 60%, transparent);
+  }
+
+  .uiforge-3d-button {
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--color-primary-foreground) 25%, transparent) inset,
+      0 4px 0 var(--color-primary-hover),
+      0 12px 24px -8px color-mix(in srgb, var(--color-primary) 55%, transparent);
+    transition: transform var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard), opacity var(--duration-fast) var(--easing-standard);
+  }
+
+  .uiforge-3d-button:hover {
+    transform: translateY(-2px);
+  }
+
+  .uiforge-3d-button:active {
+    transform: translateY(1px);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--color-primary-foreground) 25%, transparent) inset,
+      0 1px 0 var(--color-primary-hover),
+      0 6px 16px -8px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  }
+
+  .uiforge-blur-layer {
+    pointer-events: none;
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(48px);
+    opacity: 0.6;
+    animation: uiforge-blur-drift 14s ease-in-out infinite alternate;
+  }
+
+  .uiforge-blur-backdrop {
+    backdrop-filter: blur(12px);
+  }
+
+  .uiforge-hover-lift {
+    transition: transform var(--duration-normal) var(--easing-standard), box-shadow var(--duration-normal) var(--easing-standard);
+  }
+
+  .uiforge-hover-lift:hover,
+  .uiforge-hover-lift:focus-visible {
+    transform: translateY(-2px);
+  }
+
+  .uiforge-border-sweep {
+    position: relative;
+  }
+
+  .uiforge-border-sweep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(110deg, transparent 25%, var(--color-primary) 50%, transparent 75%);
+    background-size: 200% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-normal) var(--easing-standard);
+  }
+
+  .uiforge-border-sweep:hover::after,
+  .uiforge-border-sweep:focus-visible::after {
+    opacity: 1;
+    animation: uiforge-border-sweep 2.4s linear infinite;
+  }
+}
+
+@keyframes uiforge-blur-drift {
+  from {
+    transform: translate3d(-8%, -4%, 0) scale(1);
+    opacity: 0.45;
+  }
+  to {
+    transform: translate3d(8%, 4%, 0) scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes uiforge-border-sweep {
+  0% {
+    transform: translateX(-50%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(50%);
+    opacity: 0;
+  }
+}
+
+@keyframes uiforge-shimmer {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0.9;
+  }
+}
+
+[data-animation="hover-lift"] {
+  transition: transform var(--duration-normal) var(--easing-standard), box-shadow var(--duration-normal) var(--easing-standard);
+}
+
+[data-animation="hover-lift"]:hover,
+[data-animation="hover-lift"]:focus-visible {
+  transform: translateY(-2px);
+}
+
+[data-animation="hover-glow"] {
+  transition: box-shadow var(--duration-normal) var(--easing-standard), transform var(--duration-normal) var(--easing-standard);
+}
+
+[data-animation="hover-glow"]:hover,
+[data-animation="hover-glow"]:focus-visible {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-primary) 40%, transparent),
+    0 12px 40px -12px color-mix(in srgb, var(--color-primary) 65%, transparent);
+}
+
+[data-animation="scale-pop"] {
+  transition: transform var(--duration-fast) var(--easing-emphasized);
+}
+
+[data-animation="scale-pop"]:hover,
+[data-animation="scale-pop"]:focus-visible {
+  transform: scale(1.03);
+}
+
+[data-animation="scale-pop"]:active {
+  transform: scale(0.98);
+}
+
+[data-animation="3d-press"] {
+  transition: transform var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard);
+}
+
+[data-animation="3d-press"]:active {
+  transform: translateY(1px);
+}
+
+[data-animation="shimmer"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--color-primary-foreground) 22%, transparent), transparent);
+  animation: uiforge-shimmer 2s linear infinite;
+}
+
+[data-blur="true"] .uiforge-blur-backdrop,
+[data-blur="true"].uiforge-blur-backdrop {
+  backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uiforge-blur-layer,
+  .uiforge-border-sweep::after,
+  [data-animation]::before,
+  [data-animation]::after {
+    animation: none !important;
+  }
+
+  .uiforge-blur-layer {
+    filter: blur(24px);
+    opacity: 0.35;
+  }
+
+  [data-animation="hover-lift"]:hover,
+  [data-animation="scale-pop"]:hover,
+  [data-animation="3d-press"]:active,
+  .uiforge-3d-button:hover,
+  .uiforge-3d-button:active {
+    transform: none;
+  }
+}

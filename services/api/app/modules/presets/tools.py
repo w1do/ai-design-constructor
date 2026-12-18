@@ -7,7 +7,12 @@ from app.core.contracts import ActorContext
 from app.core.mcp.context import ToolContext
 from app.core.mcp.scopes import ApiKeyScope
 from app.core.mcp.tools import McpTool, build_tool
-from app.modules.presets.serializers import applied_spec, preset_detail, preset_summary
+from app.modules.presets.serializers import (
+    applied_spec,
+    preset_detail,
+    preset_revision,
+    preset_summary,
+)
 from app.modules.presets.service import PresetService
 
 
@@ -47,6 +52,29 @@ class PresetsApplyInput(BaseModel):
 
     project_id: UUID = Field(description="Идентификатор проекта")
     preset_id: str = Field(min_length=1, max_length=64, description="Идентификатор пресета")
+
+
+class PresetsRevisionsListInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    preset_key: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Ключ пресета: builtin:<slug> или UUID пользовательского пресета",
+    )
+    cursor: str | None = Field(default=None, description="Курсор следующей страницы")
+    limit: int = Field(default=30, ge=1, le=100, description="Сколько ревизий вернуть")
+
+
+class PresetsRollbackInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    preset_key: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Ключ пресета: builtin:<slug> или UUID пользовательского пресета",
+    )
+    revision: int = Field(ge=1, description="Номер ревизии, к которой откатить пресет")
 
 
 def _agent(context: ToolContext) -> ActorContext:
@@ -117,6 +145,31 @@ def build_tools() -> list[McpTool]:
         )
         return {"data": applied_spec(record).model_dump(mode="json")}
 
+    async def list_preset_revisions(
+        context: ToolContext, params: PresetsRevisionsListInput
+    ) -> dict[str, Any]:
+        views, next_cursor = await PresetService(
+            context.session, context.container, context.principal.workspace_id
+        ).list_revisions(
+            params.preset_key,
+            cursor=params.cursor,
+            limit=params.limit,
+        )
+        return {
+            "data": [preset_revision(view).model_dump(mode="json") for view in views],
+            "next_cursor": next_cursor,
+        }
+
+    async def rollback_preset(context: ToolContext, params: PresetsRollbackInput) -> dict[str, Any]:
+        view = await PresetService(
+            context.session, context.container, context.principal.workspace_id
+        ).rollback(
+            actor=_agent(context),
+            preset_key=params.preset_key,
+            revision=params.revision,
+        )
+        return {"data": preset_detail(view).model_dump(mode="json")}
+
     return [
         build_tool(
             name="presets_list",
@@ -145,5 +198,19 @@ def build_tools() -> list[McpTool]:
             scope=ApiKeyScope.PRESETS_MANAGE,
             input_model=PresetsApplyInput,
             handler=apply_preset,
+        ),
+        build_tool(
+            name="presets_revisions_list",
+            description="История ревизий встроенного или пользовательского пресета",
+            scope=ApiKeyScope.PRESETS_VIEW,
+            input_model=PresetsRevisionsListInput,
+            handler=list_preset_revisions,
+        ),
+        build_tool(
+            name="presets_rollback",
+            description="Откатить пресет к прошлой ревизии, сохранив историю и проекты",
+            scope=ApiKeyScope.PRESETS_MANAGE,
+            input_model=PresetsRollbackInput,
+            handler=rollback_preset,
         ),
     ]

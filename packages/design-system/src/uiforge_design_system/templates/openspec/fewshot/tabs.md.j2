@@ -1,0 +1,42 @@
+
+#### Tabs
+Уместно: анимированный индикатор active через transform/layoutId, градиентная подложка активного pill, иконка у вкладки, мягкая тень. Неуместно: backdrop-blur, 3D-press, conic sweep, тяжёлые цветные свечения на каждой вкладке.
+```json
+{
+  "name": "Tabs",
+  "description": "Вкладки с градиентным индикатором и плавным переключением.",
+  "variants": ["underline", "pills", "contained"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-layout-grid",
+      "url": "https://media.uiforge.app/icons/layout-grid.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Обзор"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-layout-grid",
+      "url": "https://media.uiforge.app/icons/layout-grid.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Обзор"
+    },
+    "background": "активный pill: linear-gradient(135deg, rgba(113,60,255,.24), rgba(168,85,247,.12)); трек #121525",
+    "shadow": "0 1px 0 rgba(255,255,255,.08) inset + одна мягкая тень индикатора",
+    "blur": false,
+    "animation": "fade-in",
+    "typography_accent": "Inter 600 активная вкладка, 400 остальные"
+  },
+  "tokens": [
+    "colors.dark.primary",
+    "colors.dark.surface",
+    "colors.dark.text_secondary",
+    "radii.full",
+    "shadows.md",
+    "motion.easings.standard"
+  ]
+}
+```

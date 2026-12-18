@@ -1,3 +1,10 @@
+import { Sparkles } from "lucide-react";
+
+{% set default_animation = 'fade-in' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
+
 export type NavbarVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
 export interface NavItem {
@@ -26,7 +33,7 @@ const headerClasses: Record<NavbarVariant, string> = {
 };
 
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const ctaClasses = "min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
+const ctaClasses = "min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground uiforge-3d-button hover:bg-primary-hover active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 
 export function Navbar({
   brand,
@@ -37,17 +44,20 @@ export function Navbar({
   className = "",
 }: NavbarProps) {
   return (
-    <header className={["w-full border-b", headerClasses[variant], className].filter(Boolean).join(" ")}>
-      <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-md px-md py-sm tablet:px-xl">
-        <a href="/" className={["flex w-fit items-center gap-sm rounded-md text-lg font-bold tracking-tight text-foreground", focusVisible].join(" ")}>
-          <span aria-hidden="true" className="inline-block h-6 w-6 rounded-md bg-primary" />
+    <header style={visualStyle} {...visualState} className={["relative z-20 w-full overflow-hidden border-b uiforge-surface uiforge-shadow", headerClasses[variant], className].filter(Boolean).join(" ")}>
+      <span aria-hidden="true" className="uiforge-blur-layer -left-10 -top-10 h-32 w-32 bg-primary/25" />
+      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] items-center justify-between gap-md px-md py-sm tablet:px-xl">
+        <a href="/" className={["flex w-fit items-center gap-sm rounded-md text-lg font-bold tracking-tight text-foreground transition-transform duration-fast ease-standard hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible].join(" ")}>
+          <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-primary to-secondary text-primary-foreground uiforge-shadow">
+            {visualIconUrl ? <img src={visualIconUrl} alt="" className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+          </span>
           {brand}
         </a>
         <nav aria-label="Основная навигация" className="hidden tablet:block">
           <ul role="list" className="flex items-center gap-lg">
             {items.map((item) => (
               <li key={item.href}>
-                <a href={item.href} className={["rounded-sm text-sm font-medium text-muted transition-colors duration-fast ease-standard hover:text-foreground", focusVisible].join(" ")}>
+                <a href={item.href} className={["rounded-sm text-sm font-medium text-muted transition-all duration-fast ease-standard hover:-translate-y-0.5 hover:text-foreground active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible].join(" ")}>
                   {item.label}
                 </a>
               </li>
@@ -59,13 +69,13 @@ export function Navbar({
             <a href={ctaHref} className={["hidden tablet:inline-flex", ctaClasses, focusVisible].join(" ")}>{ctaLabel}</a>
           ) : null}
           <details className="relative tablet:hidden">
-            <summary className={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-center rounded-md border border-border px-md py-sm text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden", focusVisible].join(" ")}>
+            <summary className={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-center rounded-md border border-border px-md py-sm text-sm font-medium text-foreground transition-transform duration-fast ease-standard hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 [&::-webkit-details-marker]:hidden motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible].join(" ")}>
               Меню
             </summary>
-            <ul role="list" className="absolute right-0 z-30 mt-sm flex w-60 flex-col gap-xs rounded-lg border border-border bg-surface-elevated p-md shadow-lg">
+            <ul role="list" className="absolute right-0 z-30 mt-sm flex w-60 flex-col gap-xs rounded-lg border border-border bg-surface-elevated p-md uiforge-surface uiforge-shadow">
               {items.map((item) => (
                 <li key={item.href}>
-                  <a href={item.href} className={["flex min-h-[{{ touch_target }}] items-center rounded-md px-sm py-xs text-sm text-foreground hover:bg-surface", focusVisible].join(" ")}>
+                  <a href={item.href} className={["flex min-h-[{{ touch_target }}] items-center rounded-md px-sm py-xs text-sm text-foreground hover:bg-surface active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none", focusVisible].join(" ")}>
                     {item.label}
                   </a>
                 </li>

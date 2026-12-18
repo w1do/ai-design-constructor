@@ -1,0 +1,49 @@
+
+#### Cards
+Уместно: фоновая иллюстрация или mesh-градиент, многослойная тень с фиолетовым свечением, один слой backdrop-blur на стеклянной карточке, hover-подъём transform, gradient border на активной. Неуместно: одновременно blur, 3D-press и conic sweep, шумные иллюстрации под текстом без оверлея.
+```json
+{
+  "name": "Card",
+  "description": "Карточка с фоновым градиентом, стеклом и подъёмом на hover через framer-motion; motion-reduce:transform-none.",
+  "variants": ["default", "elevated", "interactive"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-sparkles",
+      "url": "https://media.uiforge.app/icons/sparkles.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Искры"
+    },
+    {
+      "id": "bg-card-mesh-violet",
+      "url": "https://media.uiforge.app/backgrounds/card-mesh-violet.png",
+      "source": "media-assets",
+      "type": "background",
+      "alt": "Фиолетовый mesh-фон карточки"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-sparkles",
+      "url": "https://media.uiforge.app/icons/sparkles.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Искры"
+    },
+    "background": "radial-gradient(120% 80% at 100% 0%, rgba(113,60,255,.28), transparent 60%), #121525",
+    "shadow": "0 1px 0 rgba(255,255,255,.06) inset, 0 16px 40px -20px rgba(113,60,255,.55)",
+    "blur": true,
+    "animation": "hover-lift",
+    "typography_accent": "заголовок 600 с градиентом #713CFF → #A855F7 через background-clip:text"
+  },
+  "tokens": [
+    "colors.dark.surface_elevated",
+    "colors.dark.primary",
+    "radii.lg",
+    "shadows.xl",
+    "motion.durations.normal",
+    "typography.weights.semibold"
+  ]
+}
+```

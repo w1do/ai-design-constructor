@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'scale-pop' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set variant_classes = {
   "default": "border border-border bg-surface text-foreground",
   "primary": "border border-transparent bg-primary text-primary-foreground",
@@ -18,6 +21,16 @@ const variantClasses = {
 {% endfor %}
 } as const;
 ---
-<span role="status" class:list={["inline-flex w-fit items-center rounded-full px-sm py-xs text-xs font-medium", variantClasses[variant], className]}>
-  <slot />
+<span role="status" tabindex="0" style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative inline-flex w-fit items-center gap-xs overflow-hidden rounded-full px-sm py-xs text-xs font-medium uiforge-surface uiforge-shadow uiforge-border-sweep transition-transform duration-fast ease-standard hover:-translate-y-0.5 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", variantClasses[variant], className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -right-4 -top-4 h-10 w-10 bg-primary/30"></span>
+  <span class="relative z-10 inline-flex items-center gap-xs">
+    {visualIconUrl ? (
+      <img src={visualIconUrl} alt="" aria-hidden="true" class="h-3 w-3" />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-3 w-3">
+        <path d="M3 10l4 4 10-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    )}
+    <slot />
+  </span>
 </span>

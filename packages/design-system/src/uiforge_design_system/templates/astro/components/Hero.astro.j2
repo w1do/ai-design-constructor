@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'slide-up' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set layouts = {
   "split": "grid items-center gap-xl tablet:grid-cols-2",
   "centered": "mx-auto flex max-w-3xl flex-col items-center text-center",
@@ -32,19 +35,34 @@ const layoutClasses = {
 {% endfor %}
 } as const;
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
-const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-colors duration-fast ease-standard hover:bg-surface motion-reduce:transition-none";
+const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center gap-sm rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground uiforge-3d-button hover:bg-primary-hover active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
+const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-all duration-fast ease-standard hover:-translate-y-0.5 hover:bg-surface active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 ---
-<section class:list={["relative overflow-hidden px-md py-xxl tablet:px-xl", className]}>
-  <div class:list={[layoutClasses[variant], "mx-auto w-full max-w-[1280px]"]}>
+<section style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative overflow-hidden rounded-2xl px-md py-xxl uiforge-surface uiforge-shadow uiforge-blur-backdrop tablet:px-xl", className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -right-20 -top-20 h-64 w-64 bg-primary/30"></span>
+  <div class:list={[layoutClasses[variant], "relative z-10 mx-auto w-full max-w-[1280px]"]}>
     <div class="flex flex-col gap-md">
       {badge ? (
-        <span class="inline-flex w-fit items-center rounded-full border border-border bg-surface px-md py-xs text-xs font-medium text-muted">{badge}</span>
+        <span class="inline-flex w-fit items-center gap-xs rounded-full border border-border bg-surface px-md py-xs text-xs font-medium text-muted uiforge-shadow">
+        {visualIconUrl ? (
+          <img src={visualIconUrl} alt="" aria-hidden="true" class="h-3.5 w-3.5" />
+        ) : (
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-3.5 w-3.5 text-primary">
+            <path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+        )}
+        {badge}
+      </span>
       ) : null}
-      <h1 class="text-3xl font-bold tracking-tight text-foreground tablet:text-4xl">{title}</h1>
+      <h1 class:list={["text-3xl font-bold tracking-tight text-foreground tablet:text-4xl", accentClass]}>{title}</h1>
       <p class="text-lg text-muted">{description}</p>
       <div class="flex flex-col gap-sm tablet:flex-row tablet:flex-wrap">
-        <a href={primaryHref} class:list={[primaryCta, focusVisible]}>{primaryLabel}</a>
+        <a href={primaryHref} class:list={[primaryCta, focusVisible]}>
+          {primaryLabel}
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4">
+            <path d="M4 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
         {secondaryLabel && secondaryHref ? (
           <a href={secondaryHref} class:list={[secondaryCta, focusVisible]}>{secondaryLabel}</a>
         ) : null}

@@ -34,6 +34,8 @@ const g = ru.studio.generation;
 const stageOrder = [
   { backend: "analyze_request", label: g.stageAnalyze },
   { backend: "build_design_system", label: g.stageDesignSystem },
+  { backend: "fetch_assets", label: g.stageAssets },
+  { backend: "checklist", label: g.stageChecklist },
   { backend: "generate_components", label: g.stageComponents },
 ] as const;
 

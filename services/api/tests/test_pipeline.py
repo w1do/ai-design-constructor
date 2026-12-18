@@ -636,7 +636,9 @@ async def test_generation_repair_loop_fixes_invalid_response(tmp_path: Path) -> 
             return httpx.Response(200, json=chat_completion(text))
         return httpx.Response(200, json=chat_completion(valid_payload()))
 
-    async with pipeline_app(tmp_path, handler) as (app, _):
+    async with pipeline_app(
+        tmp_path, handler, pipeline_settings={"checklist_max_iterations": 0}
+    ) as (app, _):
         account = await new_account(app)
         project = await create_project(account)
         project_id = project["id"]

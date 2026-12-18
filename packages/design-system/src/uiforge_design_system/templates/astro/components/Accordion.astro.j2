@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'hover-lift' %}
+{% set default_blur = false %}
+{% include "base/astro_visual.ts.j2" %}
 {% set containers = {
   "default": "flex flex-col divide-y divide-border border-y border-border",
   "contained": "flex flex-col gap-sm rounded-lg border border-border bg-surface p-md",
@@ -27,12 +30,13 @@ const itemClasses = {
 } as const;
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 ---
-<div class:list={[containerClasses[variant], className]}>
+<div style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative overflow-hidden rounded-xl uiforge-surface uiforge-shadow", containerClasses[variant], className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -right-12 -top-12 h-32 w-32 bg-primary/25"></span>
   {items.map((item) => (
     <details class:list={["group", itemClasses[variant]]}>
-      <summary class:list={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-between gap-md rounded-md text-left text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden", focusVisible]}>
+      <summary class:list={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-between gap-md rounded-md text-left text-base font-semibold text-foreground transition-transform duration-fast ease-standard hover:text-primary active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&::-webkit-details-marker]:hidden motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible]}>
         <span>{item.question}</span>
-        <span aria-hidden="true" class="text-xl font-normal text-muted transition-transform duration-fast ease-standard group-open:rotate-45 motion-reduce:transition-none">+</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4 shrink-0 text-muted transition-transform duration-fast ease-standard group-open:rotate-45 motion-reduce:transition-none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </summary>
       <div class="pb-md text-sm text-muted">{item.answer}</div>
     </details>

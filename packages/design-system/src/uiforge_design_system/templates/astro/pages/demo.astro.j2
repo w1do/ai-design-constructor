@@ -1,0 +1,25 @@
+---
+import "../styles.css";
+import "../tokens.css";
+{% for name in component_names %}
+import {{ name }} from "../components/{{ name }}.astro";
+{% endfor %}
+
+const brandName = {{ brand_name | tojson }};
+---
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{brandName} — демо-страница компонентов</title>
+  </head>
+  <body data-theme="{{ theme }}" class="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-md focus:top-md focus:z-50 focus:rounded-md focus:bg-primary focus:px-md focus:py-sm focus:text-primary-foreground">
+      Перейти к содержимому
+    </a>
+    <main id="main" tabindex="-1">
+{% include "astro/demo/sections/catalog.astro.j2" %}
+    </main>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+
+#### Tooltips
+Уместно: небольшая панель #171B2D с мягкой тенью, fade/scale-анимация открытия, иконка-подсказка, закрытие по Escape и клику вне, role="tooltip" и aria-describedby, доступ по фокусу и наведению. Неуместно: backdrop-blur, 3D-press, conic sweep, градиентный текст, длинные задержки, тултип только по hover без фокуса.
+```json
+{
+  "name": "Tooltip",
+  "description": "Всплывающая подсказка с анимацией, клавиатурной доступностью и закрытием по Escape и клику вне; motion-reduce:instant.",
+  "variants": ["dark", "light", "accent"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-info",
+      "url": "https://media.uiforge.app/icons/info.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Подсказка"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-info",
+      "url": "https://media.uiforge.app/icons/info.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Подсказка"
+    },
+    "background": "surface #171B2D с тонкой границей colors.dark.border",
+    "shadow": "0 8px 24px -12px rgba(0,0,0,.7), одна тень без свечения",
+    "blur": false,
+    "animation": "fade-in",
+    "typography_accent": "Inter 400 12–13px, высокий контраст к поверхности"
+  },
+  "tokens": [
+    "colors.dark.surface_elevated",
+    "colors.dark.border",
+    "colors.dark.text_primary",
+    "radii.md",
+    "shadows.md",
+    "motion.durations.fast"
+  ]
+}
+```

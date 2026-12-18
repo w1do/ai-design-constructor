@@ -1,0 +1,68 @@
+## Правила премиального визуала (MUST)
+
+Правила обязательны для компонентов всех 12 категорий: Buttons, Inputs, Forms, Cards, Badges, Navigation, Modals, Dropdowns, Tabs, Tables, Tooltips, Avatars. Соблюдай их при описании behavior, компонентов в json_spec и в каждом поле visual.
+
+Визуальный язык по умолчанию: фон #0B0D17, поверхности #121525 и #171B2D, акценты #713CFF и #A855F7, скругления 10–16px, шрифт Inter, мягкие фиолетовые свечения. Это дефолт для новых компонентов: если референс задаёт другую палитру, формы, плотность, тени или типографику, визуал берётся из референса.
+
+### Обязательный состав состояний компонента
+У каждого компонента проекта обязательны состояния default, hover, focus, active, disabled, а также loading и error по назначению компонента (загрузка и ошибка запроса, формы или асинхронного действия). Не сокращай набор до hover/focus/disabled: active обязателен для каждого компонента наравне с hover, focus и disabled. В поле states JSON-спеки перечисляй состояния из допустимого перечня hover, active, focus, disabled, loading, error; default — базовое состояние и в массив states не записывается. В behavior для каждого компонента опиши, как проявляются эти состояния.
+
+### Приоритет референса и промта
+1. Визуал определяет референс: палитра, типографика, формы, радиусы, тени, плотность, анимации и приёмы ниже применяются как замена отсутствующим в референсе деталям, а не поверх него.
+2. Тип проекта и состав компонентов определяет промт: meta.project_type, набор компонентов, их варианты и page_composition.
+3. При расхождении референса и промта визуальные поля (visual.*, tokens, colors, typography, shapes, density, animations, spacing, radii, shadows, motion, breakpoints, default_theme, accessibility) получают resolution = "reference_wins" и берутся из референса; project_type, components, components.*, page_composition, page_composition.* получают resolution = "prompt_wins" и берутся из промта. Каждое расхождение фиксируй в conflicts с полями field, reference_value, prompt_value, resolution, note.
+
+### 1. Иконки
+У каждого компонента есть иконка из одного набора: lucide-react или другой сторонний набор иконок (один набор на весь кит, без смешивания стилей и без эмодзи). Смысловые иконки подбирай через MCP media assets и фиксируй в поле assets с id, url, source, type, alt; при недоступности MCP используй встроенную SVG-иконку (source = "builtin").
+
+### 2. Фоновые слои и градиенты
+У компонента есть фоновый слой или градиент: градиентная подложка, mesh, паттерн, свечение или поверхность #121525/#171B2D с тонкой границей. Плоская заливка без слоя не допускается. Текст поверх градиента держит контраст не ниже accessibility.min_contrast.
+
+### 3. Блюры
+Стеклянные поверхности делаются через backdrop-blur (Tailwind backdrop-blur-* или CSS backdrop-filter). Ограничение: не больше 2 слоёв backdrop-blur на экран и не больше 1 слоя на компонент. Блюр не ставится на плотные категории Tables, Inputs, Forms.
+
+### 4. Тени
+Тени многослойные (2–4 слоя: контактная + рассеянная + цветное свечение #713CFF/#A855F7), а не одна чёрная box-shadow. Для плотных категорий — одна мягкая тень. Цветное свечение уместно на CTA, активных карточках, модалках и бейджах; в таблицах и полях ввода — без свечения.
+
+### 5. Анимационные ховеры и бордеры
+Ховер меняет transform и opacity: подъём, масштаб, свечение. Градиентная рамка — conic-gradient или gradient border sweep через @property/background-position или псевдоэлемент, только на transform/opacity. Анимируются только transform и opacity, не layout-свойства.
+
+### 6. Попапы, дропдауны, тултипы
+Попап, дропдаун и тултип открываются с анимацией (fade/scale/translate, transform и opacity), закрываются по Escape и клику вне области, имеют aria-expanded/aria-haspopup/role="tooltip"/aria-describedby и полную клавиатурную доступность (стрелки, Enter, Space, Tab, возврат фокуса). Тултип доступен по фокусу.
+
+### 7. 3D-кнопки
+Кнопки получают press-эффект: translateZ/translateY и scale при нажатии, объёмную тень или градиентный кант. Используй transform и opacity; в плотных категориях (Inputs, Forms, Tables) 3D-приём не применяется.
+
+### 8. Вариативная типографика и игра цветов
+Вариативная типографика: контраст весов (400/600/700), разные размеры и межстрочные интервалы, градиентный акцент в заголовках через background-clip: text. Не превращай весь текст в градиент: акцент только в заголовке или ключевой цифре.
+
+### 9. Анимации и prefers-reduced-motion
+Анимации — framer-motion, GSAP или CSS/Tailwind-анимации. ВСЕ анимации и блюры оборачиваются в проверку prefers-reduced-motion: Tailwind motion-reduce:*, CSS @media (prefers-reduced-motion: reduce), useReducedMotion в framer-motion. При reduced motion — статичное состояние без потери читаемости и функциональности. Анимируй только transform и opacity.
+
+### 10. Поля assets и visual в JSON-спеке компонента
+- assets: список объектов `{"id": "string", "url": "https://...", "source": "media-assets" | "fallback" | "builtin", "type": "icon" | "illustration" | "gradient" | "background" | "decor", "alt": "string"}`; у фолбэка можно добавить `fallback_reason`.
+- visual: объект `{"icon": AssetRef | null, "background": "CSS-градиент или поверхность" | AssetRef | null, "shadow": "string" | null, "blur": true | false, "animation": "none" | "hover-lift" | "hover-glow" | "border-sweep" | "fade-in" | "scale-pop" | "3d-press" | "slide-up" | "scale-in" | "pulse" | "shimmer" | "spin", "typography_accent": "string" | null}`. Заполняй все шесть ключей осмысленно: `blur` — булево, `animation` — одно значение из перечня, отсутствие эффекта — `null` или `"none"`.
+- icon в visual совпадает с иконкой из assets: тот же объект `{"id", "url", "source", "type", "alt"}`.
+- tokens: только существующие пути токенов из json_spec (colors.*, typography.*, spacing.*, radii.*, shadows.*, motion.*, breakpoints.*); не выдумывай новые токены.
+
+### Правила композиции против перегруженности
+1. Не более одного «вау»-приёма на компонент в плотных категориях Tables, Inputs, Forms (например, только градиентная рамка фокуса или только свечение, но не всё сразу).
+2. Не применяй все приёмы одновременно: базовые иконка, фон/градиент, мягкая тень и hover-переход обязательны, но блюр, 3D-press, conic border sweep, цветное свечение и gradient text выбирай по категории.
+3. Лимит блюров: ≤ 2 слоя backdrop-blur на экран, ≤ 1 на компонент. Лимит теней: одна многослойная тень на компонент, в плотных категориях — одна мягкая.
+4. В плотных категориях Tables, Inputs, Forms запрещены backdrop-blur, градиентный текст, 3D-press и conic border sweep; допустимы тонкая граница, лёгкая тень и быстрый transition transform/opacity.
+5. Категорийные ограничения из few-shot эталонов ниже важнее общей щедрости правил.
+
+### Few-shot эталоны по 12 категориям
+Фрагменты ниже — валидные JSON-примеры поля компонента json_spec. Используй их как эталон структуры assets/visual/tokens, а не как готовый текст для копирования.
+{% include "openspec/fewshot/buttons.md.j2" %}
+{% include "openspec/fewshot/inputs.md.j2" %}
+{% include "openspec/fewshot/forms.md.j2" %}
+{% include "openspec/fewshot/cards.md.j2" %}
+{% include "openspec/fewshot/badges.md.j2" %}
+{% include "openspec/fewshot/navigation.md.j2" %}
+{% include "openspec/fewshot/modals.md.j2" %}
+{% include "openspec/fewshot/dropdowns.md.j2" %}
+{% include "openspec/fewshot/tabs.md.j2" %}
+{% include "openspec/fewshot/tables.md.j2" %}
+{% include "openspec/fewshot/tooltips.md.j2" %}
+{% include "openspec/fewshot/avatars.md.j2" %}

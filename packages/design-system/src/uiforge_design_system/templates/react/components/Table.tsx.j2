@@ -1,3 +1,10 @@
+import { Table2 } from "lucide-react";
+
+{% set default_animation = 'fade-in' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
+
 export type TableVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
 export interface TableColumn {
@@ -47,9 +54,13 @@ export function Table({
   className = "",
 }: TableProps) {
   return (
-    <section className={["flex flex-col gap-md", className].filter(Boolean).join(" ")}>
-      {title ? <h2 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h2> : null}
-      <div className="hidden overflow-hidden rounded-lg border border-border tablet:block">
+    <section style={visualStyle} {...visualState} className={["relative flex flex-col gap-md overflow-hidden rounded-xl p-md uiforge-surface uiforge-shadow animate-fade-in motion-reduce:animate-none", className].filter(Boolean).join(" ")}>
+      <span aria-hidden="true" className="uiforge-blur-layer -right-12 -top-12 h-40 w-40 bg-primary/25" />
+      <div className="relative z-10 flex items-center gap-sm">
+        {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-5 w-5" /> : <Table2 aria-hidden="true" className="h-5 w-5 text-primary" />}
+        {title ? <h2 className={["text-2xl font-semibold tracking-tight text-foreground", accentClass].join(" ")}>{title}</h2> : null}
+      </div>
+      <div className="relative z-10 hidden overflow-hidden rounded-lg border border-border tablet:block">
         <table aria-label={ariaLabel ?? title} className="w-full border-collapse text-left text-sm">
           <thead className="bg-surface-elevated text-xs font-semibold uppercase tracking-wide text-muted">
             <tr>
@@ -62,7 +73,7 @@ export function Table({
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className={rowClasses[variant]}>
+              <tr key={rowIndex} tabIndex={0} className={[rowClasses[variant], "transition-colors duration-fast ease-standard hover:bg-surface active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none"].join(" ")}>
                 {columns.map((column) => (
                   <td
                     key={column.key}
@@ -76,9 +87,9 @@ export function Table({
           </tbody>
         </table>
       </div>
-      <ul role="list" className="flex flex-col gap-sm tablet:hidden">
+      <ul role="list" className="relative z-10 flex flex-col gap-sm tablet:hidden">
         {rows.map((row, rowIndex) => (
-          <li key={rowIndex} className="rounded-lg border border-border bg-surface p-md">
+          <li key={rowIndex} className="rounded-lg border border-border bg-surface p-md uiforge-surface uiforge-shadow transition-colors duration-fast ease-standard hover:bg-surface-elevated active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none">
             <dl className="flex flex-col gap-xs">
               {columns.map((column) => (
                 <div key={column.key} className="flex items-start justify-between gap-md">

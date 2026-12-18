@@ -66,6 +66,8 @@ class GenerationRun(Base):
     reference_ids: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     references_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     references_analysis: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    assets_report: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    checklist_report: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     spec_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     parent_run_id: Mapped[UUID | None] = mapped_column(

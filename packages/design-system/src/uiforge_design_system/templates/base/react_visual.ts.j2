@@ -1,0 +1,27 @@
+{% from "base/premium.j2" import icon_url as resolve_icon_url, background as resolve_background, shadow as resolve_shadow, animation as resolve_animation, blur as resolve_blur, typography_accent as resolve_accent %}
+{% set resolved_visual = visual if visual is defined else none %}
+{% set resolved_assets = assets if assets is defined else [] %}
+{% set resolved_animation = default_animation if default_animation is defined else "hover-lift" %}
+{% set resolved_blur = default_blur if default_blur is defined else false %}
+const visualIconUrl = {{ resolve_icon_url(resolved_visual, resolved_assets) | tojson }};
+const visualBackground = {{ resolve_background(resolved_visual, resolved_assets) | tojson }};
+const visualShadow = {{ resolve_shadow(resolved_visual) | tojson }};
+const visualAnimation = {{ resolve_animation(resolved_visual, resolved_animation) | tojson }};
+const visualBlur = {{ resolve_blur(resolved_visual, resolved_blur) }};
+const typographyAccent = {{ resolve_accent(resolved_visual) | tojson }};
+const accentClasses: Record<string, string> = {
+  primary: "text-primary",
+  secondary: "text-secondary",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+};
+const accentClass = accentClasses[typographyAccent] ?? "";
+const visualStyle = {
+  background: visualBackground || undefined,
+  boxShadow: visualShadow || undefined,
+};
+const visualState = {
+  "data-animation": visualAnimation,
+  "data-blur": visualBlur ? "true" : "false",
+};

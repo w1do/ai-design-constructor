@@ -1,0 +1,49 @@
+{% macro icon_url(visual, assets) -%}
+{%- set ns = namespace(url="") -%}
+{%- if visual and visual.icon is defined and visual.icon and visual.icon.url -%}
+{%- set ns.url = visual.icon.url -%}
+{%- endif -%}
+{%- if not ns.url -%}
+{%- for asset in assets -%}
+{%- if not ns.url and asset.type == "icon" and asset.url -%}
+{%- set ns.url = asset.url -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{{ ns.url }}
+{%- endmacro %}
+
+{% macro background(visual, assets) -%}
+{%- set ns = namespace(value="") -%}
+{%- if visual and visual.background is defined and visual.background -%}
+{%- if visual.background is string -%}
+{%- set ns.value = visual.background -%}
+{%- elif visual.background.url -%}
+{%- set ns.value = 'url("' ~ visual.background.url ~ '")' -%}
+{%- endif -%}
+{%- endif -%}
+{%- if not ns.value -%}
+{%- for asset in assets -%}
+{%- if not ns.value and asset.type in ["background", "gradient"] and asset.url -%}
+{%- set ns.value = 'url("' ~ asset.url ~ '")' -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{{ ns.value }}
+{%- endmacro %}
+
+{% macro shadow(visual) -%}
+{%- if visual and visual.shadow is defined and visual.shadow -%}{{ visual.shadow }}{%- endif -%}
+{%- endmacro %}
+
+{% macro animation(visual, default) -%}
+{%- if visual and visual.animation is defined and visual.animation and visual.animation != "none" -%}{{ visual.animation }}{%- else -%}{{ default }}{%- endif -%}
+{%- endmacro %}
+
+{% macro blur(visual, default=false) -%}
+{%- if visual and visual.blur is defined -%}{{ "true" if visual.blur else "false" }}{%- else -%}{{ "true" if default else "false" }}{%- endif -%}
+{%- endmacro %}
+
+{% macro typography_accent(visual) -%}
+{%- if visual and visual.typography_accent is defined and visual.typography_accent -%}{{ visual.typography_accent }}{%- endif -%}
+{%- endmacro %}

@@ -181,6 +181,8 @@ class CodeAgentPort(Protocol):
         openspec: Mapping[str, Any] | None,
         spec: Mapping[str, Any],
         targets: Sequence[str],
+        checklist_report: Mapping[str, Any] | None = None,
+        assets_report: Mapping[str, Any] | None = None,
     ) -> CodeAgentResult: ...
 
 

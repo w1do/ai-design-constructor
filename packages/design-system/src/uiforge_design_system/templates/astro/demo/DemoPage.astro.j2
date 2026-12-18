@@ -1,7 +1,7 @@
 ---
 import "../styles.css";
 import "../tokens.css";
-{% for name in demo_component_names %}
+{% for name in component_names %}
 import {{ name }} from "../components/{{ name }}.astro";
 {% endfor %}
 
@@ -29,6 +29,7 @@ const brandName = {{ brand_name | tojson }};
 {% include "astro/demo/sections/" ~ section.file ~ ".astro.j2" %}
 {% endif %}
 {% endfor %}
+{% include "astro/demo/sections/catalog.astro.j2" %}
     </main>
 {% for section in sections %}
 {% if section.component == "Footer" %}

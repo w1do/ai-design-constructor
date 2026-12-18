@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'fade-in' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set layouts = {
   "simple": "flex flex-col gap-lg",
   "columns": "flex flex-col gap-lg desktop:flex-row desktop:justify-between",
@@ -37,11 +40,21 @@ const columnLayoutClasses = {
 } as const;
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 ---
-<footer class:list={["border-t border-border bg-surface", className]}>
-  <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+<footer style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative overflow-hidden border-t border-border bg-surface uiforge-surface uiforge-shadow", className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -left-16 -top-16 h-48 w-48 bg-primary/25"></span>
+  <div class="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
     <div class:list={[layoutClasses[variant], "gap-lg"]}>
       <div class="flex max-w-md flex-col gap-sm">
-        <p class="text-lg font-bold tracking-tight text-foreground">{brand}</p>
+        <p class="inline-flex items-center gap-sm text-lg font-bold tracking-tight text-foreground">
+    {visualIconUrl ? (
+      <img src={visualIconUrl} alt="" aria-hidden="true" class="h-5 w-5" />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-primary">
+        <path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+      </svg>
+    )}
+    {brand}
+  </p>
         {description ? <p class="text-sm text-muted">{description}</p> : null}
       </div>
       <div class={columnLayoutClasses[variant]}>
@@ -51,7 +64,7 @@ const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visi
             <ul role="list" class="flex flex-col gap-xs">
               {column.links.map((link) => (
                 <li>
-                  <a href={link.href} class:list={["w-fit rounded-sm text-sm text-muted transition-colors duration-fast ease-standard hover:text-foreground motion-reduce:transition-none", focusVisible]}>{link.label}</a>
+                  <a href={link.href} class:list={["w-fit rounded-sm text-sm text-muted transition-all duration-fast ease-standard hover:translate-x-0.5 hover:text-foreground active:translate-x-0 disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible]}>{link.label}</a>
                 </li>
               ))}
             </ul>

@@ -324,3 +324,21 @@ def test_build_revalidates_mutated_spec(base_spec: DesignSystemSpec) -> None:
     spec.tokens.colors.dark.primary = "bad"
     with pytest.raises(SpecValidationError):
         build_export_package(spec)
+
+
+def test_export_contains_valid_tsconfig(base_spec: DesignSystemSpec) -> None:
+    package = build_export_package(base_spec)
+    for path in ("tsconfig.json", "react/tsconfig.json"):
+        assert path in package.files
+        payload = json.loads(package.files[path])
+        options = payload["compilerOptions"]
+        assert options["jsx"] == "react-jsx"
+        assert options["strict"] is True
+        assert options["moduleResolution"] == "bundler"
+        assert "DOM" in options["lib"]
+    react_include = json.loads(package.files["react/tsconfig.json"])["include"]
+    assert {"components", "demo", "lib"} <= set(react_include)
+    assert "react/vite-env.d.ts" in package.files
+    package.files["react/tsconfig.json"] = "{ broken"
+    report = check_export(package)
+    assert any("tsconfig.json" in issue for issue in report.issues)

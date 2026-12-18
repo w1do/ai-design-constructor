@@ -20,6 +20,12 @@ class PresetApplyRequest(BaseModel):
     preset_id: str = Field(min_length=1, max_length=64, description="Идентификатор пресета")
 
 
+class PresetRollbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revision: int = Field(ge=1, description="Номер ревизии, к которой откатить пресет")
+
+
 class PresetSummaryResponse(BaseModel):
     id: str
     source: str
@@ -32,6 +38,16 @@ class PresetSummaryResponse(BaseModel):
 
 class PresetResponse(PresetSummaryResponse):
     content: dict[str, Any]
+
+
+class PresetRevisionResponse(BaseModel):
+    preset_key: str
+    revision: int
+    content: dict[str, Any]
+    checklist_report: dict[str, Any] | None
+    created_at: datetime
+    reason: str
+    is_active: bool
 
 
 class PresetApplyResponse(BaseModel):

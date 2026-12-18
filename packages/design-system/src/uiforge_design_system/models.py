@@ -83,14 +83,59 @@ ComponentName = Literal[
     "Table",
     "Toast",
     "Footer",
+    "Form",
+    "Dropdown",
+    "Tooltip",
+    "Avatar",
 ]
 
-StateName = Literal["hover", "focus", "disabled", "loading", "error"]
-ALL_STATES: tuple[StateName, ...] = ("hover", "focus", "disabled", "loading", "error")
+StateName = Literal["hover", "active", "focus", "disabled", "loading", "error"]
+REQUIRED_STATES: tuple[StateName, ...] = ("hover", "focus", "disabled", "loading", "error")
+ALL_STATES: tuple[StateName, ...] = (
+    "hover",
+    "active",
+    "focus",
+    "disabled",
+    "loading",
+    "error",
+)
 
 AnimationName = Literal["fade-in", "slide-up", "scale-in", "pulse", "shimmer", "spin"]
 ANIMATION_NAMES: tuple[AnimationName, ...] = (
     "fade-in",
+    "slide-up",
+    "scale-in",
+    "pulse",
+    "shimmer",
+    "spin",
+)
+
+AssetSource = Literal["media-assets", "fallback", "builtin"]
+ASSET_SOURCES: tuple[AssetSource, ...] = ("media-assets", "fallback", "builtin")
+AssetType = Literal["icon", "illustration", "gradient", "background", "decor"]
+ASSET_TYPES: tuple[AssetType, ...] = ("icon", "illustration", "gradient", "background", "decor")
+VisualAnimation = Literal[
+    "none",
+    "hover-lift",
+    "hover-glow",
+    "border-sweep",
+    "fade-in",
+    "scale-pop",
+    "3d-press",
+    "slide-up",
+    "scale-in",
+    "pulse",
+    "shimmer",
+    "spin",
+]
+VISUAL_ANIMATIONS: tuple[VisualAnimation, ...] = (
+    "none",
+    "hover-lift",
+    "hover-glow",
+    "border-sweep",
+    "fade-in",
+    "scale-pop",
+    "3d-press",
     "slide-up",
     "scale-in",
     "pulse",
@@ -131,6 +176,10 @@ COMPONENT_VARIANTS: dict[ComponentName, tuple[str, ...]] = {
     "Table": ("default", "striped", "compact"),
     "Toast": ("info", "success", "warning", "danger"),
     "Footer": ("simple", "columns", "compact"),
+    "Form": ("stacked", "inline", "grid"),
+    "Dropdown": ("default", "mega", "context"),
+    "Tooltip": ("dark", "light", "accent"),
+    "Avatar": ("image", "initials", "group"),
 }
 
 MIN_COMPONENTS = 12
@@ -380,14 +429,37 @@ class ResponsiveRules(StrictModel):
     wide: Annotated[PlainText, Field(min_length=1, max_length=300)]
 
 
+class AssetRef(StrictModel):
+    id: Annotated[PlainText, Field(min_length=1, max_length=200)]
+    url: Annotated[PlainText, Field(max_length=2000)] | None = None
+    source: AssetSource
+    type: AssetType
+    alt: Annotated[PlainText, Field(max_length=500)] | None = None
+    fallback_reason: Annotated[PlainText, Field(max_length=500)] | None = None
+
+
+BackgroundValue = AssetRef | Annotated[PlainText, Field(min_length=1, max_length=1000)]
+
+
+class ComponentVisual(StrictModel):
+    icon: AssetRef | None = None
+    background: BackgroundValue | None = None
+    shadow: Annotated[PlainText, Field(min_length=1, max_length=500)] | None = None
+    blur: bool = False
+    animation: VisualAnimation = "none"
+    typography_accent: Annotated[PlainText, Field(min_length=1, max_length=200)] | None = None
+
+
 class ComponentSpec(StrictModel):
     name: ComponentName
     description: Annotated[PlainText, Field(min_length=1, max_length=500)]
     variants: Annotated[list[VariantName], Field(min_length=1, max_length=20)]
-    states: Annotated[list[StateName], Field(min_length=5, max_length=5)]
+    states: Annotated[list[StateName], Field(min_length=5, max_length=6)]
     a11y: ComponentA11y
     responsive: ResponsiveRules
     tokens: Annotated[list[TokenPath], Field(min_length=1, max_length=30)]
+    assets: list[AssetRef] = Field(default_factory=list)
+    visual: ComponentVisual | None = None
 
     @field_validator("variants")
     @classmethod
@@ -409,11 +481,11 @@ class ComponentSpec(StrictModel):
     @field_validator("states")
     @classmethod
     def _check_states(cls, value: list[StateName]) -> list[StateName]:
-        if set(value) != set(ALL_STATES) or len(value) != len(ALL_STATES):
-            raise ValueError(
-                "Состояния должны быть перечислены ровно по одному разу: "
-                "hover, focus, disabled, loading, error"
-            )
+        if len(set(value)) != len(value):
+            raise ValueError("Состояния не должны повторяться")
+        missing = [state for state in REQUIRED_STATES if state not in value]
+        if missing:
+            raise ValueError("Не заданы обязательные состояния: " + ", ".join(missing))
         return value
 
 

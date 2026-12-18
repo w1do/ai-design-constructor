@@ -1,0 +1,106 @@
+---
+{% set default_animation = "hover-lift" %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  src?: string;
+  alt?: string;
+  name?: string;
+  initials?: string;
+  size?: "sm" | "md" | "lg";
+  status?: "online" | "offline" | "busy";
+  items?: { id: string; src?: string; alt?: string; name?: string; initials?: string }[];
+  disabled?: boolean;
+  class?: string;
+}
+const {
+  variant = {{ variants[0] | tojson }},
+  src,
+  alt,
+  name,
+  initials,
+  size = "md",
+  status,
+  items = [],
+  disabled = false,
+  class: className,
+} = Astro.props;
+const sizeClasses = {
+  sm: "h-8 w-8 text-xs",
+  md: "h-10 w-10 text-sm",
+  lg: "h-14 w-14 text-base",
+} as const;
+const statusClasses = {
+  online: "bg-success",
+  offline: "bg-faint",
+  busy: "bg-danger",
+} as const;
+const resolvedAlt = alt ?? name ?? "";
+const initialsOf = (value: { name?: string; alt?: string; initials?: string }): string => {
+  if (value.initials) return value.initials;
+  const source = value.name ?? value.alt ?? "";
+  return source
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part.slice(0, 1))
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+};
+const displayInitials = initialsOf({ name, alt, initials });
+const circle = "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/30 bg-gradient-to-br from-primary to-secondary font-semibold text-primary-foreground uiforge-surface uiforge-shadow uiforge-border-sweep transition-transform duration-fast ease-standard hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
+---
+{variant === "group" ? (
+  <span
+    data-animation={visualAnimation}
+    data-blur={visualBlur ? "true" : "false"}
+    style={visualStyle}
+    aria-disabled={disabled ? "true" : "undefined"}
+    class:list={["relative inline-flex items-center", className]}
+  >
+    <span aria-hidden="true" class="uiforge-blur-layer -left-6 -top-6 h-20 w-20 bg-primary/25"></span>
+    <span class="relative z-10 flex items-center">
+      {items.slice(0, 5).map((item, index) => (
+        <span class:list={[circle, sizeClasses[size], index > 0 ? "-ml-sm" : ""]}>
+          {item.src ? (
+            <img src={item.src} alt={item.alt ?? item.name ?? ""} class="h-full w-full object-cover" />
+          ) : (
+            <span>{initialsOf(item) || "?"}</span>
+          )}
+        </span>
+      ))}
+      {items.length === 0 ? (
+        <span class:list={[circle, sizeClasses[size]]}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4">
+            <path d="M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      ) : null}
+    </span>
+  </span>
+) : (
+  <span
+    data-animation={visualAnimation}
+    data-blur={visualBlur ? "true" : "false"}
+    style={visualStyle}
+    aria-disabled={disabled ? "true" : "undefined"}
+    class:list={["relative inline-flex w-fit items-center", className]}
+  >
+    <span aria-hidden="true" class="uiforge-blur-layer -left-4 -top-4 h-14 w-14 bg-primary/25"></span>
+    <span class:list={[circle, sizeClasses[size]]}>
+      {variant === "image" && src ? (
+        <img src={src} alt={resolvedAlt} class="h-full w-full object-cover" />
+      ) : variant === "image" && visualIconUrl ? (
+        <img src={visualIconUrl} alt={resolvedAlt} class="h-full w-full object-cover" />
+      ) : variant === "initials" && displayInitials ? (
+        <span aria-hidden="true">{displayInitials}</span>
+      ) : (
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      )}
+    </span>
+    {status ? <span aria-hidden="true" class:list={["absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface", statusClasses[status]]}></span> : null}
+  </span>
+)}

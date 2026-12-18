@@ -1,4 +1,7 @@
 ---
+{% set default_animation = '3d-press' %}
+{% set default_blur = false %}
+{% include "base/astro_visual.ts.j2" %}
 {% set variant_classes = {
   "primary": "bg-primary text-primary-foreground hover:bg-primary-hover",
   "secondary": "bg-secondary text-secondary-foreground hover:opacity-90",
@@ -26,7 +29,7 @@ const variantClasses = {
 {% endfor %}
 } as const;
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const base = "inline-flex min-h-[{{ touch_target }}] items-center justify-center gap-2 rounded-lg px-md py-sm text-sm font-semibold transition-colors duration-fast ease-standard disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none";
+const base = "relative inline-flex min-h-[{{ touch_target }}] items-center justify-center gap-2 overflow-hidden rounded-lg px-md py-sm text-sm font-semibold uiforge-surface uiforge-shadow uiforge-3d-button hover:-translate-y-0.5 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 const isDisabled = disabled || loading;
 ---
 <button
@@ -34,13 +37,23 @@ const isDisabled = disabled || loading;
   disabled={isDisabled}
   aria-busy={loading ? "true" : undefined}
   aria-disabled={isDisabled ? "true" : undefined}
+  style={visualStyle}
+  data-animation={visualAnimation}
+  data-blur={visualBlur ? "true" : "false"}
   class:list={[base, focusVisible, variantClasses[variant], className]}
 >
+  <span aria-hidden="true" class="uiforge-blur-layer -right-6 -top-6 h-16 w-16 bg-primary-foreground/25"></span>
   {loading ? (
-    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 animate-spin" fill="none">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 animate-spin motion-reduce:animate-none" fill="none">
       <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity="0.3" />
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
     </svg>
-  ) : null}
-  <slot />
+  ) : visualIconUrl ? (
+    <img src={visualIconUrl} alt="" aria-hidden="true" class="h-4 w-4" />
+  ) : (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="relative z-10 h-4 w-4">
+      <path d="M4 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  )}
+  <span class="relative z-10"><slot /></span>
 </button>

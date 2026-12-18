@@ -144,6 +144,22 @@ class RunRepository:
         ).limit(limit)
         return list((await self._session.execute(statement)).scalars().all())
 
+    async def latest_with_reports(self, project_id: UUID) -> GenerationRun | None:
+        statement = (
+            select(GenerationRun)
+            .where(
+                GenerationRun.workspace_id == self._workspace_id,
+                GenerationRun.project_id == project_id,
+                or_(
+                    GenerationRun.checklist_report.is_not(None),
+                    GenerationRun.assets_report.is_not(None),
+                ),
+            )
+            .order_by(GenerationRun.created_at.desc(), GenerationRun.id.desc())
+            .limit(1)
+        )
+        return (await self._session.execute(statement)).scalar_one_or_none()
+
     async def create(
         self,
         *,

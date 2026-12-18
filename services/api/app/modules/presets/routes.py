@@ -11,9 +11,16 @@ from app.modules.presets.schemas import (
     PresetApplyResponse,
     PresetCreateRequest,
     PresetResponse,
+    PresetRevisionResponse,
+    PresetRollbackRequest,
     PresetSummaryResponse,
 )
-from app.modules.presets.serializers import applied_spec, preset_detail, preset_summary
+from app.modules.presets.serializers import (
+    applied_spec,
+    preset_detail,
+    preset_revision,
+    preset_summary,
+)
 from app.modules.presets.service import PresetService
 
 presets_router = APIRouter(prefix="/presets", tags=["presets"])
@@ -90,6 +97,52 @@ async def show_preset(
     container: ContainerDep,
 ) -> DataResponse[PresetResponse]:
     view = await PresetService(session, container, access.workspace_id).show(preset_id)
+    return DataResponse(data=preset_detail(view))
+
+
+@presets_router.get(
+    "/{preset_key}/revisions",
+    response_model=DataResponse[ListResponse[PresetRevisionResponse]],
+)
+async def list_preset_revisions(
+    preset_key: str,
+    access: ReadAccess,
+    session: SessionDep,
+    container: ContainerDep,
+    cursor: Annotated[str | None, Query(description="Курсор следующей страницы")] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+) -> DataResponse[ListResponse[PresetRevisionResponse]]:
+    views, next_cursor = await PresetService(
+        session, container, access.workspace_id
+    ).list_revisions(
+        preset_key,
+        cursor=cursor,
+        limit=limit,
+    )
+    return DataResponse(
+        data=ListResponse(
+            data=[preset_revision(view) for view in views],
+            next_cursor=next_cursor,
+        )
+    )
+
+
+@presets_router.post(
+    "/{preset_key}/rollback",
+    response_model=DataResponse[PresetResponse],
+)
+async def rollback_preset(
+    preset_key: str,
+    payload: PresetRollbackRequest,
+    access: WriteAccess,
+    session: SessionDep,
+    container: ContainerDep,
+) -> DataResponse[PresetResponse]:
+    view = await PresetService(session, container, access.workspace_id).rollback(
+        actor=_human(access),
+        preset_key=preset_key,
+        revision=payload.revision,
+    )
     return DataResponse(data=preset_detail(view))
 
 

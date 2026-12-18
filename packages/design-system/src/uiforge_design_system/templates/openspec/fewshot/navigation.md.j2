@@ -1,0 +1,41 @@
+
+#### Navigation
+Уместно: стеклянная шапка с одним слоем backdrop-blur, градиентная линия-индикатор активного пункта, анимированный underline через transform, иконки меню/поиска. Неуместно: 3D-press, тяжёлые тени, фоновая иллюстрация в шапке, blur на выпадающем списке поверх второго blur-слоя.
+```json
+{
+  "name": "Navbar",
+  "description": "Липкая навигация со стеклом, градиентным индикатором и framer-motion layoutId; motion-reduce:transition-none.",
+  "variants": ["default", "centered", "transparent"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-menu",
+      "url": "https://media.uiforge.app/icons/menu.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Меню"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-menu",
+      "url": "https://media.uiforge.app/icons/menu.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Меню"
+    },
+    "background": "rgba(11,13,23,.72) + градиентная нижняя граница 1px #713CFF → #A855F7",
+    "shadow": "0 1px 0 rgba(255,255,255,.06), 0 12px 32px -24px rgba(0,0,0,.8)",
+    "blur": true,
+    "animation": "fade-in",
+    "typography_accent": "Inter 500 пункты, 600 активный пункт"
+  },
+  "tokens": [
+    "colors.dark.overlay",
+    "colors.dark.primary",
+    "colors.dark.text_primary",
+    "spacing.lg",
+    "motion.durations.normal"
+  ]
+}
+```

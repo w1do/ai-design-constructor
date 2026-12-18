@@ -1,0 +1,14 @@
+      <div id={{ section.id | tojson }} className="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+        <div className="mx-auto w-full max-w-xl">
+          <Form
+            variant={{ section.variant | tojson }}
+            title={{ ("Форма: " ~ section.variant) | tojson }}
+            description="Форма собрана из токенов дизайн-системы."
+            submitLabel="Отправить"
+          >
+            <Input label="Имя" placeholder="Алексей Петров" />
+            <Input label="Почта" type="email" placeholder="name@company.com" helperText="Используем только для ответа" />
+          </Form>
+        </div>
+      </div>

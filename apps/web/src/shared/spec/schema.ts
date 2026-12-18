@@ -193,6 +193,10 @@ export const componentNames = [
   "Table",
   "Toast",
   "Footer",
+  "Form",
+  "Dropdown",
+  "Tooltip",
+  "Avatar",
 ] as const;
 
 export const componentVariants = {
@@ -212,12 +216,42 @@ export const componentVariants = {
   Table: ["default", "striped", "compact"],
   Toast: ["info", "success", "warning", "danger"],
   Footer: ["simple", "columns", "compact"],
+  Form: ["stacked", "inline", "grid"],
+  Dropdown: ["default", "mega", "context"],
+  Tooltip: ["dark", "light", "accent"],
+  Avatar: ["image", "initials", "group"],
 } as const;
 
-export const componentStates = ["hover", "focus", "disabled", "loading", "error"] as const;
+export const componentStates = [
+  "hover",
+  "active",
+  "focus",
+  "disabled",
+  "loading",
+  "error",
+] as const;
+
+const requiredComponentStates = ["hover", "focus", "disabled", "loading", "error"] as const;
 
 export const animationNames = [
   "fade-in",
+  "slide-up",
+  "scale-in",
+  "pulse",
+  "shimmer",
+  "spin",
+] as const;
+
+export const assetSources = ["media-assets", "fallback", "builtin"] as const;
+export const assetTypes = ["icon", "illustration", "gradient", "background", "decor"] as const;
+export const visualAnimations = [
+  "none",
+  "hover-lift",
+  "hover-glow",
+  "border-sweep",
+  "fade-in",
+  "scale-pop",
+  "3d-press",
   "slide-up",
   "scale-in",
   "pulse",
@@ -529,15 +563,42 @@ export const responsiveRulesSchema = z
   })
   .strict();
 
+export const assetRefSchema = z
+  .object({
+    id: plainText.pipe(z.string().min(1).max(200)),
+    url: plainText.pipe(z.string().max(2000)).nullable().default(null),
+    source: z.enum(assetSources),
+    type: z.enum(assetTypes),
+    alt: plainText.pipe(z.string().max(500)).nullable().default(null),
+    fallback_reason: plainText.pipe(z.string().max(500)).nullable().default(null),
+  })
+  .strict();
+
+export const componentVisualSchema = z
+  .object({
+    icon: assetRefSchema.nullable().default(null),
+    background: z
+      .union([assetRefSchema, plainText.pipe(z.string().min(1).max(1000))])
+      .nullable()
+      .default(null),
+    shadow: plainText.pipe(z.string().min(1).max(500)).nullable().default(null),
+    blur: z.boolean().default(false),
+    animation: z.enum(visualAnimations).default("none"),
+    typography_accent: plainText.pipe(z.string().min(1).max(200)).nullable().default(null),
+  })
+  .strict();
+
 export const componentSpecSchema = z
   .object({
     name: z.enum(componentNames),
     description: plainText.pipe(z.string().min(1).max(500)),
     variants: z.array(variantName).min(1).max(20),
-    states: z.array(z.enum(componentStates)).min(5).max(5),
+    states: z.array(z.enum(componentStates)).min(5).max(6),
     a11y: componentA11ySchema,
     responsive: responsiveRulesSchema,
     tokens: z.array(tokenPath).min(1).max(30),
+    assets: z.array(assetRefSchema).default([]),
+    visual: componentVisualSchema.nullable().default(null),
   })
   .strict()
   .superRefine((component, ctx) => {
@@ -559,11 +620,21 @@ export const componentSpecSchema = z
       }
     });
     const stateSet = new Set(component.states);
-    if (stateSet.size !== componentStates.length) {
+    if (stateSet.size !== component.states.length) {
       ctx.addIssue({
         code: "custom",
         path: ["states"],
-        message: "Состояния должны быть перечислены ровно по одному разу",
+        message: "Состояния не должны повторяться",
+      });
+    }
+    const missingStates = requiredComponentStates.filter(
+      (state) => !component.states.includes(state),
+    );
+    if (missingStates.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["states"],
+        message: `Не заданы обязательные состояния: ${missingStates.join(", ")}`,
       });
     }
   });
@@ -754,6 +825,8 @@ export type ColorScheme = z.infer<typeof colorSchemeSchema>;
 export type ColorTokens = z.infer<typeof colorTokensSchema>;
 export type TypographyTokens = z.infer<typeof typographySchema>;
 export type ShadowSpec = z.infer<typeof shadowSpecSchema>;
+export type AssetRef = z.infer<typeof assetRefSchema>;
+export type ComponentVisual = z.infer<typeof componentVisualSchema>;
 export type ComponentName = (typeof componentNames)[number];
 export type ComponentState = (typeof componentStates)[number];
 export type ComponentSpec = z.infer<typeof componentSpecSchema>;

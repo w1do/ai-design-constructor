@@ -1,0 +1,41 @@
+
+#### Badges
+Уместно: градиентная подложка или tinted surface, тонкое цветное свечение, маленькая иконка-статус, pulse-точка для live, градиентная рамка. Неуместно: backdrop-blur, 3D-press, крупные тени, длинные анимации, эмодзи.
+```json
+{
+  "name": "Badge",
+  "description": "Бейдж статуса с градиентной подложкой и иконкой.",
+  "variants": ["default", "primary", "success", "outline"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-check-circle",
+      "url": "https://media.uiforge.app/icons/check-circle.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Готово"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-check-circle",
+      "url": "https://media.uiforge.app/icons/check-circle.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Готово"
+    },
+    "background": "linear-gradient(135deg, rgba(113,60,255,.28), rgba(168,85,247,.14)), #171B2D",
+    "shadow": "0 0 16px -4px rgba(113,60,255,.55), одна тень без подъёма",
+    "blur": false,
+    "animation": "pulse",
+    "typography_accent": "Inter 600, uppercase-подпись с увеличенным letter-spacing"
+  },
+  "tokens": [
+    "colors.dark.primary",
+    "colors.dark.surface_elevated",
+    "radii.full",
+    "shadows.glow",
+    "typography.sizes.xs"
+  ]
+}
+```

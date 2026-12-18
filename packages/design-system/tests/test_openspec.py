@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -20,6 +21,7 @@ from uiforge_design_system import (
     validate_spec,
 )
 from uiforge_design_system.models import (
+    COMPONENT_VARIANTS,
     PaletteColor,
     ReferenceAnalysis,
     ShapeTraits,
@@ -100,6 +102,188 @@ def test_render_prompt_without_references_states_it() -> None:
     messages = render_openspec_prompt("Лендинг продукта", project_type_hint="landing")
     assert "landing" in messages[1].content
     assert "Референсы не переданы" in messages[1].content
+
+
+PREMIUM_CATEGORIES: tuple[str, ...] = (
+    "Buttons",
+    "Inputs",
+    "Forms",
+    "Cards",
+    "Badges",
+    "Navigation",
+    "Modals",
+    "Dropdowns",
+    "Tabs",
+    "Tables",
+    "Tooltips",
+    "Avatars",
+)
+
+ASSET_SOURCES = {"media-assets", "fallback", "builtin"}
+ASSET_TYPES = {"icon", "illustration", "gradient", "background", "decor"}
+VISUAL_ANIMATIONS = {
+    "none",
+    "hover-lift",
+    "hover-glow",
+    "border-sweep",
+    "fade-in",
+    "scale-pop",
+    "3d-press",
+    "slide-up",
+    "scale-in",
+    "pulse",
+    "shimmer",
+    "spin",
+}
+VISUAL_KEYS = {"icon", "background", "shadow", "blur", "animation", "typography_accent"}
+TOKEN_PREFIXES = (
+    "colors.",
+    "typography.",
+    "spacing.",
+    "radii.",
+    "shadows.",
+    "motion.",
+    "breakpoints.",
+)
+
+
+def _fewshot_blocks(system: str) -> list[dict[str, Any]]:
+    raw_blocks = re.findall(r"```json\n(.*?)\n```", system, flags=re.DOTALL)
+    return [json.loads(block) for block in raw_blocks]
+
+
+def _token_exists(spec: DesignSystemSpec, path: str) -> bool:
+    current: Any = spec.tokens.model_dump(mode="json")
+    for part in path.split("."):
+        if not isinstance(current, dict) or part not in current:
+            return False
+        current = current[part]
+    return True
+
+
+def _assert_asset_ref(asset: dict[str, Any]) -> None:
+    assert {"id", "url", "source", "type", "alt"} <= set(asset)
+    assert set(asset) <= {"id", "url", "source", "type", "alt", "fallback_reason"}
+    assert asset["source"] in ASSET_SOURCES
+    assert asset["type"] in ASSET_TYPES
+    assert asset["id"] and asset["alt"]
+    assert isinstance(asset["url"], str) and asset["url"].startswith("https://")
+
+
+def test_render_prompt_contains_premium_visual_rules() -> None:
+    system = render_openspec_prompt("Тёмный SaaS")[0].content
+    assert "Правила премиального визуала" in system
+    for marker in (
+        "lucide-react",
+        "сторонн",
+        "#0B0D17",
+        "#121525",
+        "#171B2D",
+        "#713CFF",
+        "#A855F7",
+        "10–16px",
+        "Inter",
+        "Фоновые слои и градиенты",
+        "backdrop-blur",
+        "не больше 2 слоёв",
+        "многослойные",
+        "conic",
+        "gradient border sweep",
+        "Escape",
+        "клику вне",
+        "3D",
+        "translateZ",
+        "градиентный акцент",
+        "framer-motion",
+        "GSAP",
+        "prefers-reduced-motion",
+        "motion-reduce:",
+        "transform и opacity",
+    ):
+        assert marker in system
+
+
+def test_render_prompt_requires_component_state_set() -> None:
+    system = render_openspec_prompt("Тёмный SaaS")[0].content
+    assert "Обязательный состав состояний компонента" in system
+    assert "default, hover, focus, active, disabled" in system
+    assert "loading и error" in system
+    assert '["hover", "active", "focus", "disabled", "loading", "error"]' in system
+    assert "active обязателен" in system
+
+
+def test_render_prompt_has_reference_priority_synced_with_conflicts() -> None:
+    system = render_openspec_prompt("Тёмный SaaS")[0].content
+    assert "Референс определяет визуал" in system
+    assert "Промт определяет тип проекта и состав компонентов" in system
+    assert 'resolution = "reference_wins"' in system
+    assert 'resolution = "prompt_wins"' in system
+    assert "conflicts" in system
+    assert "визуал берётся из референса" in system
+
+
+def test_render_prompt_has_composition_limits() -> None:
+    system = render_openspec_prompt("Тёмный SaaS")[0].content
+    assert "Правила композиции против перегруженности" in system
+    assert "Tables, Inputs, Forms" in system
+    assert "Не более одного «вау»-приёма" in system
+    assert "≤ 2 слоя backdrop-blur" in system
+    assert "не применяй все приёмы одновременно" in system.lower()
+
+
+def test_render_prompt_has_fewshot_for_all_twelve_categories(
+    base_spec: DesignSystemSpec,
+) -> None:
+    system = render_openspec_prompt("Тёмный SaaS")[0].content
+    for category in PREMIUM_CATEGORIES:
+        assert f"#### {category}" in system
+    assert system.count("Уместно:") == len(PREMIUM_CATEGORIES)
+    assert system.count("Неуместно:") == len(PREMIUM_CATEGORIES)
+
+    blocks = _fewshot_blocks(system)
+    assert len(blocks) == len(PREMIUM_CATEGORIES)
+    names = {block["name"] for block in blocks}
+    assert {
+        "Button",
+        "Input",
+        "Form",
+        "Card",
+        "Badge",
+        "Navbar",
+        "Modal",
+        "Dropdown",
+        "Tabs",
+        "Table",
+        "Tooltip",
+        "Avatar",
+    } == names
+
+    for block in blocks:
+        assert isinstance(block["variants"], list)
+        assert len(block["variants"]) >= 2
+        assert set(block["variants"]) <= set(COMPONENT_VARIANTS[block["name"]])
+        assert {"hover", "active", "focus", "disabled", "loading", "error"} <= set(block["states"])
+        assert block["assets"]
+        for asset in block["assets"]:
+            _assert_asset_ref(asset)
+        assert set(block["visual"]) == VISUAL_KEYS
+        visual = block["visual"]
+        _assert_asset_ref(visual["icon"])
+        assert isinstance(visual["blur"], bool)
+        assert visual["animation"] in VISUAL_ANIMATIONS
+        for key in ("background", "shadow", "typography_accent"):
+            assert isinstance(visual[key], str) and visual[key]
+        assert block["tokens"]
+        for token in block["tokens"]:
+            assert token.startswith(TOKEN_PREFIXES)
+            assert _token_exists(base_spec, token), token
+
+    tables = next(block for block in blocks if block["name"] == "Table")
+    assert tables["visual"]["blur"] is False
+    inputs = next(block for block in blocks if block["name"] == "Input")
+    assert inputs["visual"]["blur"] is False
+    forms = next(block for block in blocks if block["name"] == "Form")
+    assert forms["visual"]["blur"] is False
 
 
 @pytest.mark.parametrize("prompt", ["", "   "])

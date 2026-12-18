@@ -1,5 +1,6 @@
 import { ru } from "@/shared/config/ru";
-import type { ComponentState, DesignSystemSpec } from "@/shared/spec/schema";
+import { componentCategories } from "@/shared/spec/categories";
+import type { ComponentSpec, ComponentState, DesignSystemSpec } from "@/shared/spec/schema";
 import { brandMark, demoIcon, escapeHtml } from "./demoIcons";
 
 const d = ru.demo;
@@ -7,6 +8,7 @@ const c = ru.studio.components;
 
 const stateLabels: Record<ComponentState, string> = {
   hover: c.stateHover,
+  active: c.stateActive,
   focus: c.stateFocus,
   disabled: c.stateDisabled,
   loading: c.stateLoading,
@@ -15,6 +17,7 @@ const stateLabels: Record<ComponentState, string> = {
 
 const stateClasses: Record<ComponentState, string> = {
   hover: "dm-btn--hover",
+  active: "dm-btn--active",
   focus: "dm-btn--focus",
   disabled: "dm-btn--disabled",
   loading: "dm-btn--loading",
@@ -156,4 +159,91 @@ ${buildButtonShowcase(spec)}
 
 export function buildFooter(): string {
   return `<footer class="dm-footer"><div class="dm-container dm-footer__inner"><span class="dm-brand"><span class="dm-brand__mark">${brandMark()}</span>${escapeHtml(d.brand)}</span><span>${escapeHtml(d.footer)}</span></div></footer>`;
+}
+
+
+function catalogComponentPreview(component: ComponentSpec, variant: string): string {
+  const label = `${component.name} · ${variant}`;
+  const safeVariant = escapeHtml(variant);
+  switch (component.name) {
+    case "Button":
+      return `<button type="button" class="dm-btn ${buttonVariantClass(variant)}">${safeVariant}</button>`;
+    case "Input":
+      return `<input class="dm-input${variant === "invalid" ? " dm-input--error" : ""}" value="${safeVariant}" aria-label="${label}" readonly />`;
+    case "Select":
+      return `<select class="dm-input" aria-label="${label}" disabled><option>${safeVariant}</option></select>`;
+    case "Switch":
+      return `<button type="button" role="switch" aria-checked="${variant === "compact" ? "false" : "true"}" class="dm-btn dm-btn--outline dm-btn--sm">${safeVariant}</button>`;
+    case "Badge":
+      return `<span class="dm-catalog__badge">${safeVariant}</span>`;
+    case "Card":
+    case "PricingCards":
+    case "FeatureGrid":
+    case "Hero":
+      return `<div class="dm-card${variant === "elevated" || variant === "split" ? " dm-card--elevated" : ""}"><span class="dm-card__label">${escapeHtml(label)}</span><h4>${escapeHtml(d.cardsTitle)}</h4><p>${escapeHtml(d.cardText)}</p></div>`;
+    case "Navbar":
+      return `<div class="dm-catalog__bar"><b>${escapeHtml(d.brand)}</b><span>${escapeHtml(d.navProduct)} · ${escapeHtml(d.navPricing)}</span></div>`;
+    case "Accordion":
+      return `<details class="dm-catalog__panel"><summary>${escapeHtml(label)}</summary><p>${escapeHtml(d.faqItems[1]?.answer ?? "")}</p></details>`;
+    case "Modal":
+    case "Dropdown":
+    case "Tooltip":
+      return `<div class="dm-catalog__panel"><b>${escapeHtml(label)}</b><p>${escapeHtml(d.modalText)}</p></div>`;
+    case "Tabs":
+      return `<div class="dm-tabs"><span class="dm-tab dm-tab--active">${escapeHtml(d.tabs[0]?.label ?? "")}</span><span class="dm-tab">${escapeHtml(d.tabs[1]?.label ?? "")}</span></div>`;
+    case "Table":
+      return `<div class="dm-table-wrap"><table class="dm-table"><thead><tr>${d.tableHead.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join("")}</tr></thead><tbody>${d.tableRows.slice(0, 2).map((row) => `<tr>${row.map((cell, index) => (index === 0 ? `<th scope="row">${escapeHtml(cell)}</th>` : `<td>${escapeHtml(cell)}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+    case "Toast":
+      return `<div class="dm-toast-demo"><span class="dm-toast-demo__icon">${demoIcon("check", 16)}</span><div><b>${escapeHtml(d.toastTitle)}</b><span>${safeVariant}</span></div></div>`;
+    case "Footer":
+      return `<div class="dm-catalog__bar"><span>${escapeHtml(d.footer)}</span><span>${safeVariant}</span></div>`;
+    case "Form":
+      return `<div class="dm-catalog__panel"><b>${escapeHtml(label)}</b><input class="dm-input" value="${escapeHtml(d.inputNameValue)}" aria-label="${escapeHtml(d.inputName)}" readonly /><button type="button" class="dm-btn dm-btn--sm">${escapeHtml(d.inputsSubmit)}</button></div>`;
+    case "Avatar":
+      return `<span class="dm-catalog__badge">${safeVariant}</span>`;
+    default:
+      return `<div class="dm-catalog__panel"><b>${escapeHtml(label)}</b></div>`;
+  }
+}
+
+function buildCatalogComponent(component: ComponentSpec): string {
+  const states = component.states
+    .map(
+      (state) =>
+        `<span class="dm-catalog__state" data-state="${escapeHtml(state)}">${escapeHtml(stateLabels[state] ?? state)}</span>`,
+    )
+    .join("");
+  const variants = component.variants
+    .map(
+      (variant) =>
+        `<div class="dm-catalog__item" data-variant="${escapeHtml(variant)}">${catalogComponentPreview(component, variant)}</div>`,
+    )
+    .join("");
+  return `<article class="dm-catalog__component" data-component="${escapeHtml(component.name)}">
+<h4>${escapeHtml(component.name)}</h4>
+<div class="dm-catalog__states" aria-label="${escapeHtml(d.catalogStates)}">${states}</div>
+<div class="dm-catalog__variants">${variants}</div>
+</article>`;
+}
+
+export function buildComponentCatalog(spec: DesignSystemSpec): string {
+  const byName = new Map(spec.components.map((component) => [component.name, component]));
+  const categories = Object.entries(componentCategories)
+    .map(([category, names]) => {
+      const present = names
+        .map((name) => byName.get(name))
+        .filter((component): component is ComponentSpec => Boolean(component));
+      const body = present.length
+        ? present.map((component) => buildCatalogComponent(component)).join("")
+        : `<p class="dm-catalog__empty">${escapeHtml(d.catalogEmpty)}</p>`;
+      return `<section class="dm-catalog__category" data-category="${escapeHtml(category)}">
+<h3>${escapeHtml(category)}</h3>
+<div class="dm-catalog__grid">${body}</div>
+</section>`;
+    })
+    .join("");
+  return `<section class="dm-section" id="components-catalog"><div class="dm-container">
+<div class="dm-section__head"><span class="dm-eyebrow"><span class="dm-eyebrow__dot"></span>${escapeHtml(d.showcaseBadge)}</span><h2>${escapeHtml(d.catalogTitle)}</h2><p class="dm-section__lead">${escapeHtml(d.catalogSubtitle)}</p></div>
+<div class="dm-catalog">${categories}</div>
+</div></section>`;
 }

@@ -47,6 +47,83 @@
       "title": "AccessibilitySpec",
       "type": "object"
     },
+    "AssetRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "source": {
+          "enum": [
+            "media-assets",
+            "fallback",
+            "builtin"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "icon",
+            "illustration",
+            "gradient",
+            "background",
+            "decor"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "alt": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alt"
+        },
+        "fallback_reason": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback Reason"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "type"
+      ],
+      "title": "AssetRef",
+      "type": "object"
+    },
     "Breakpoints": {
       "additionalProperties": false,
       "properties": {
@@ -255,7 +332,11 @@
             "Tabs",
             "Table",
             "Toast",
-            "Footer"
+            "Footer",
+            "Form",
+            "Dropdown",
+            "Tooltip",
+            "Avatar"
           ],
           "title": "Name",
           "type": "string"
@@ -280,6 +361,7 @@
           "items": {
             "enum": [
               "hover",
+              "active",
               "focus",
               "disabled",
               "loading",
@@ -287,7 +369,7 @@
             ],
             "type": "string"
           },
-          "maxItems": 5,
+          "maxItems": 6,
           "minItems": 5,
           "title": "States",
           "type": "array"
@@ -307,6 +389,24 @@
           "minItems": 1,
           "title": "Tokens",
           "type": "array"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/AssetRef"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "visual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ComponentVisual"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -319,6 +419,93 @@
         "tokens"
       ],
       "title": "ComponentSpec",
+      "type": "object"
+    },
+    "ComponentVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "background": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetRef"
+            },
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Background"
+        },
+        "shadow": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shadow"
+        },
+        "blur": {
+          "default": false,
+          "title": "Blur",
+          "type": "boolean"
+        },
+        "animation": {
+          "default": "none",
+          "enum": [
+            "none",
+            "hover-lift",
+            "hover-glow",
+            "border-sweep",
+            "fade-in",
+            "scale-pop",
+            "3d-press",
+            "slide-up",
+            "scale-in",
+            "pulse",
+            "shimmer",
+            "spin"
+          ],
+          "title": "Animation",
+          "type": "string"
+        },
+        "typography_accent": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Typography Accent"
+        }
+      },
+      "title": "ComponentVisual",
       "type": "object"
     },
     "ConflictNote": {
@@ -597,7 +784,11 @@
             "Tabs",
             "Table",
             "Toast",
-            "Footer"
+            "Footer",
+            "Form",
+            "Dropdown",
+            "Tooltip",
+            "Avatar"
           ],
           "title": "Component",
           "type": "string"

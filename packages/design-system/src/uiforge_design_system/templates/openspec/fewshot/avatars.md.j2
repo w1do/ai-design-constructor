@@ -1,0 +1,41 @@
+
+#### Avatars
+Уместно: градиентное кольцо вокруг аватара, инициалы на градиенте #713CFF → #A855F7, статус-точка, лёгкая тень, hover-масштаб transform. Неуместно: backdrop-blur, 3D-press, conic sweep на каждом аватаре, тяжёлое свечение, растянутое фото.
+```json
+{
+  "name": "Avatar",
+  "description": "Аватар с градиентным кольцом и статусом.",
+  "variants": ["image", "initials", "group"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-user",
+      "url": "https://media.uiforge.app/icons/user.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Пользователь"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-user",
+      "url": "https://media.uiforge.app/icons/user.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Пользователь"
+    },
+    "background": "градиентное кольцо conic-gradient(#713CFF, #A855F7, #713CFF), подложка #171B2D",
+    "shadow": "0 0 0 2px rgba(11,13,23,.9), 0 4px 12px -4px rgba(113,60,255,.5)",
+    "blur": false,
+    "animation": "hover-lift",
+    "typography_accent": "инициалы Inter 600 на градиенте #713CFF → #A855F7"
+  },
+  "tokens": [
+    "colors.dark.primary",
+    "colors.dark.secondary",
+    "colors.dark.surface_elevated",
+    "radii.full",
+    "shadows.sm"
+  ]
+}
+```

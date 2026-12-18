@@ -1,4 +1,10 @@
 import type { ButtonHTMLAttributes } from "react";
+import { Power } from "lucide-react";
+
+{% set default_animation = 'scale-pop' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
 
 export type SwitchVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
@@ -46,16 +52,22 @@ export function Switch({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
-      className={["inline-flex min-h-[{{ touch_target }}] w-fit items-center gap-sm rounded-md text-left disabled:cursor-not-allowed disabled:opacity-50", focusVisible, className].filter(Boolean).join(" ")}
+      style={visualStyle}
+      {...visualState}
+      className={["relative inline-flex min-h-[{{ touch_target }}] w-fit items-center gap-sm overflow-hidden rounded-lg bg-surface/60 p-xs text-left uiforge-surface uiforge-shadow transition-transform duration-fast ease-standard hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible, className].filter(Boolean).join(" ")}
       {...props}
     >
+      <span aria-hidden="true" className="uiforge-blur-layer -right-4 -top-4 h-12 w-12 bg-primary/25" />
       <span
         aria-hidden="true"
-        className={["relative inline-flex shrink-0 items-center rounded-full border transition-colors duration-fast ease-standard motion-reduce:transition-none", trackClasses[variant], checked ? "border-primary bg-primary" : "border-border bg-surface-elevated"].join(" ")}
+        className={["relative z-10 inline-flex shrink-0 items-center rounded-full border uiforge-shadow transition-colors duration-fast ease-standard motion-reduce:transition-none", trackClasses[variant], checked ? "border-primary bg-gradient-to-r from-primary to-secondary" : "border-border bg-surface-elevated"].join(" ")}
       >
         <span className={["block rounded-full bg-background shadow-sm transition-transform duration-fast ease-standard motion-reduce:transition-none", thumbClasses[variant], checked ? shiftClasses[variant] : "translate-x-0"].join(" ")} />
       </span>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="relative z-10 inline-flex items-center gap-xs text-sm font-medium text-foreground">
+        {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-4 w-4" /> : <Power aria-hidden="true" className="h-4 w-4 text-primary" />}
+        {label}
+      </span>
     </button>
   );
 }

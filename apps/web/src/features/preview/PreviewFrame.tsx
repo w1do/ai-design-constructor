@@ -3,18 +3,30 @@
 import { useMemo } from "react";
 import { useSpecStore } from "@/features/spec-editor/useSpecStore";
 import { ru } from "@/shared/config/ru";
-import { buildDemoDocument, buildUnavailableDocument } from "./demo/buildDemoDocument";
+import {
+  buildComponentsDocument,
+  buildDemoDocument,
+  buildUnavailableDocument,
+} from "./demo/buildDemoDocument";
 import { collectInterFontFaces } from "./demo/demoFontFaces";
 
-export function PreviewFrame() {
+export function PreviewFrame({ mode = "page" }: { mode?: "page" | "components" }) {
   const spec = useSpecStore((state) => state.spec);
   const document = useMemo(() => {
-    const html = buildDemoDocument(spec, collectInterFontFaces());
+    const fontFaces = collectInterFontFaces();
+    const html =
+      mode === "components"
+        ? buildComponentsDocument(spec, fontFaces)
+        : buildDemoDocument(spec, fontFaces);
     return html || buildUnavailableDocument();
-  }, [spec]);
+  }, [mode, spec]);
   return (
     <iframe
-      title={ru.studio.preview.frameTitle}
+      title={
+        mode === "components"
+          ? ru.studio.preview.demoFrameTitle
+          : ru.studio.preview.frameTitle
+      }
       srcDoc={document}
       sandbox="allow-same-origin"
       className="size-full border-0 bg-black"

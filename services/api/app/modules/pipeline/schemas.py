@@ -86,6 +86,8 @@ class GenerationRunResponse(BaseModel):
     reference_ids: list[str]
     references_count: int
     references_analysis: dict[str, Any] | None
+    assets_report: dict[str, Any] | None = None
+    checklist_report: dict[str, Any] | None = None
     spec_version: int | None
     attempt: int
     parent_run_id: UUID | None

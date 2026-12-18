@@ -61,7 +61,7 @@ TanStack Query, ключи собраны в `src/shared/api/keys.ts`. Ключ�
 
 1. `PromptComposer` проверяет лимит генераций по подписке и тарифу.
 2. Если проекта нет, `POST /projects` создаёт проект; при наличии файлов `POST /projects/{id}/references` загружает multipart-референсы, затем `POST /projects/{id}/generations` отправляет промт и `reference_ids`.
-3. `GenerationProgress` опрашивает `GET /projects/{id}/generations/{run_id}` каждые 900 мс и показывает этапы `analyze_request → build_design_system → generate_components`.
+3. `GenerationProgress` опрашивает `GET /projects/{id}/generations/{run_id}` каждые 900 мс и показывает этапы `analyze_request → build_design_system → fetch_assets → checklist → generate_components`.
 4. При успехе спека читается через `GET /projects/{id}/spec` и загружается в `useSpecStore`; при `failed`/`partial` показывается `error_message` и кнопка повтора через `POST .../{run_id}/retry`. При ошибке LLM спека не сохраняется.
 
 ## Схема и редактор

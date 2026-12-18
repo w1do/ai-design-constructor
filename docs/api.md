@@ -175,7 +175,7 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 ### `GET /api/v1/projects/{project_id}/generations/{run_id}`
 
-Статус: `status` (`queued/running/succeeded/partial/failed`), `stage` (`analyze_request/build_design_system/generate_components`), `spec_version`, `references_count`, `references_analysis`, `error_code`, `error_message`, `attempt`, `parent_run_id`, времена.
+Статус: `status` (`queued/running/succeeded/partial/failed`), `stage` (`analyze_request/build_design_system/fetch_assets/checklist/generate_components`), `spec_version`, `references_count`, `references_analysis`, `assets_report` (JSON: `requested`, `resolved`, `degraded[{component, kind, reason, fallback}]`, `mcp_available`; `null` у старых прогонов), `checklist_report` (JSON: `components[{component, score, passed, checks, defects[{component, check, message}], needs_manual_work}]`, `score`, `passed`, `pass_score`; `null` у старых прогонов), `error_code`, `error_message`, `attempt`, `parent_run_id`, времена.
 
 ### `POST /api/v1/projects/{project_id}/generations/{run_id}/retry`
 
@@ -212,6 +212,14 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 ### `POST /api/v1/projects/{project_id}/preset`
 
 Только editor/admin. Запрос `{"preset_id": "builtin:saas-modern" | "<uuid>"}`. Создаёт новую версию спеки проекта из пресета; ответ 200 с полями спеки; аудит `preset.applied`. Неизвестный пресет или проект — 404.
+
+### `GET /api/v1/presets/{preset_key}/revisions`
+
+Любая роль. История ревизий встроенного или пользовательского пресета, новые первыми. `preset_key` — `builtin:<slug>` (также принимается `<slug>`) или UUID пользовательского пресета workspace. Параметры `cursor` и `limit` (1–100, по умолчанию 30). Ответ 200: `{"data": {"data": [{"preset_key", "revision", "content", "checklist_report", "created_at", "reason", "is_active"}], "next_cursor": "..."}}`. У встроенных пресетов ревизии читаются из файлов `presets/revisions/<slug>/rev-<N>.json`, у пользовательских — из таблицы `preset_revisions`. Чужой пользовательский пресет — 404.
+
+### `POST /api/v1/presets/{preset_key}/rollback`
+
+Только editor/admin. Запрос `{"revision": N}`. Восстанавливает содержимое указанной ревизии новой активной ревизией-копией: история не удаляется и не перезаписывается, предыдущие ревизии остаются неактивными. Файл встроенного пресета или содержимое пользовательского пресета заменяются восстановленной версией; сохранённые спеки проектов не меняются, потому что каждая версия проекта хранит собственную копию JSON-спеки. Ответ 200 — пресет с восстановленным `content`; аудит `preset.rolled_back` с `details.revision` и `details.new_revision`. Неизвестный пресет или ревизия — 404 `not_found`.
 
 ## Экспорт
 

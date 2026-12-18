@@ -1,0 +1,16 @@
+    <div id={{ section.id | tojson }} class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+      <div class="flex flex-wrap items-start gap-md">
+{% for variant in component_variants["Dropdown"] %}
+        <Dropdown
+          label={{ ("Меню: " ~ variant) | tojson }}
+          variant={{ variant | tojson }}
+          items={[
+            { id: "profile", label: "Профиль" },
+            { id: "settings", label: "Настройки" },
+            { id: "logout", label: "Выйти" },
+          ]}
+        />
+{% endfor %}
+      </div>
+    </div>

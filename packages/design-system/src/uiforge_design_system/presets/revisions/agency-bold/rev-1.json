@@ -1,0 +1,1602 @@
+{
+  "preset_key": "agency-bold",
+  "revision": 1,
+  "content": {
+    "meta": {
+      "name": "Agency Bold",
+      "project_type": "agency",
+      "description": "Смелый агентский лендинг: синие акценты, плотные секции кейсов и строгая сетка.",
+      "version": "1.0.0",
+      "schema_version": "1.0",
+      "default_theme": "light",
+      "tags": [
+        "agency",
+        "services",
+        "light",
+        "bold"
+      ]
+    },
+    "tokens": {
+      "colors": {
+        "light": {
+          "background": "#f5f6fb",
+          "surface": "#ffffff",
+          "surface_elevated": "#ffffff",
+          "text_primary": "#0f172a",
+          "text_secondary": "#334155",
+          "text_muted": "#5b6478",
+          "primary": "#1d4ed8",
+          "primary_hover": "#1e40af",
+          "primary_foreground": "#ffffff",
+          "secondary": "#e0e7ff",
+          "secondary_foreground": "#172554",
+          "border": "#dbe0ee",
+          "success": "#047857",
+          "warning": "#92400e",
+          "danger": "#be123c",
+          "focus_ring": "#1d4ed8",
+          "overlay": "#0b1020"
+        },
+        "dark": {
+          "background": "#0a0f1e",
+          "surface": "#111a30",
+          "surface_elevated": "#18233e",
+          "text_primary": "#eef2ff",
+          "text_secondary": "#c7d2fe",
+          "text_muted": "#9aa7c7",
+          "primary": "#7c9cff",
+          "primary_hover": "#9db4ff",
+          "primary_foreground": "#081020",
+          "secondary": "#1c2a4a",
+          "secondary_foreground": "#e0e7ff",
+          "border": "#25324f",
+          "success": "#4ade80",
+          "warning": "#fbbf24",
+          "danger": "#fb7185",
+          "focus_ring": "#93c5fd",
+          "overlay": "#050812"
+        }
+      },
+      "typography": {
+        "families": {
+          "heading": "Sora, system-ui, sans-serif",
+          "body": "Inter, system-ui, sans-serif",
+          "mono": "JetBrains Mono, ui-monospace, monospace"
+        },
+        "sizes": {
+          "xs": "12px",
+          "sm": "14px",
+          "base": "16px",
+          "lg": "18px",
+          "xl": "20px",
+          "2xl": "24px",
+          "3xl": "32px",
+          "4xl": "48px"
+        },
+        "line_heights": {
+          "tight": 1.2,
+          "snug": 1.35,
+          "normal": 1.5,
+          "relaxed": 1.65
+        },
+        "weights": {
+          "regular": 400,
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700
+        }
+      },
+      "spacing": {
+        "none": "0",
+        "xs": "4px",
+        "sm": "8px",
+        "md": "16px",
+        "lg": "24px",
+        "xl": "32px",
+        "xxl": "48px",
+        "xxxl": "64px"
+      },
+      "radii": {
+        "none": "0",
+        "sm": "6px",
+        "md": "10px",
+        "lg": "16px",
+        "xl": "24px",
+        "full": "9999px"
+      },
+      "shadows": {
+        "sm": {
+          "offset_x": "0",
+          "offset_y": "1px",
+          "blur": "2px",
+          "spread": "0",
+          "color": "#000000",
+          "opacity": 0.24
+        },
+        "md": {
+          "offset_x": "0",
+          "offset_y": "4px",
+          "blur": "12px",
+          "spread": "0",
+          "color": "#000000",
+          "opacity": 0.32
+        },
+        "lg": {
+          "offset_x": "0",
+          "offset_y": "12px",
+          "blur": "32px",
+          "spread": "0",
+          "color": "#000000",
+          "opacity": 0.4
+        },
+        "xl": {
+          "offset_x": "0",
+          "offset_y": "24px",
+          "blur": "64px",
+          "spread": "0",
+          "color": "#000000",
+          "opacity": 0.48
+        },
+        "glow": {
+          "offset_x": "0",
+          "offset_y": "0",
+          "blur": "44px",
+          "spread": "0",
+          "color": "#3b82f6",
+          "opacity": 0.3
+        }
+      },
+      "motion": {
+        "durations": {
+          "fast": "120ms",
+          "normal": "200ms",
+          "slow": "320ms"
+        },
+        "easings": {
+          "standard": "cubic-bezier(0.2, 0, 0, 1)",
+          "emphasized": "cubic-bezier(0.3, 0, 0, 1)"
+        },
+        "animations": [
+          "fade-in",
+          "slide-up"
+        ]
+      },
+      "breakpoints": {
+        "mobile": 360,
+        "tablet": 768,
+        "desktop": 1024,
+        "wide": 1440
+      }
+    },
+    "components": [
+      {
+        "name": "Button",
+        "description": "Кнопка действия: основной, вторичный, призрачный, опасный и контурный варианты.",
+        "variants": [
+          "primary",
+          "secondary",
+          "ghost",
+          "danger",
+          "outline"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "button",
+          "aria": [
+            "aria-busy",
+            "aria-disabled"
+          ],
+          "keyboard": "Enter и Space запускают действие; Tab переводит фокус.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Кнопки на всю ширину, минимальная высота 44px.",
+          "tablet": "Кнопки в ряд с переносом, отступ 12px.",
+          "desktop": "Кнопки по содержимому, ряд выровнен по левому краю.",
+          "wide": "Ряд кнопок с увеличенными отступами по шкале."
+        },
+        "tokens": [
+          "colors.light.primary",
+          "colors.dark.primary",
+          "radii.lg",
+          "spacing.sm",
+          "motion.durations.fast",
+          "typography.sizes.sm"
+        ]
+      },
+      {
+        "name": "Input",
+        "description": "Поле ввода с подписью, подсказкой и сообщением об ошибке.",
+        "variants": [
+          "default",
+          "filled",
+          "invalid"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "textbox",
+          "aria": [
+            "aria-invalid",
+            "aria-describedby"
+          ],
+          "keyboard": "Tab переводит фокус, ввод идёт с клавиатуры; ошибка озвучивается через aria-describedby.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Поле и подпись во всю ширину, шрифт 16px против зума.",
+          "tablet": "Поля в одну колонку с отступом 16px.",
+          "desktop": "Поля в две колонки с равной шириной.",
+          "wide": "Максимальная ширина поля 480px."
+        },
+        "tokens": [
+          "colors.light.border",
+          "colors.dark.border",
+          "colors.dark.focus_ring",
+          "radii.md",
+          "spacing.md",
+          "typography.sizes.base"
+        ]
+      },
+      {
+        "name": "Select",
+        "description": "Выпадающий список с нативной семантикой, подписью и состоянием ошибки.",
+        "variants": [
+          "default",
+          "filled",
+          "invalid"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "combobox",
+          "aria": [
+            "aria-expanded",
+            "aria-controls"
+          ],
+          "keyboard": "Space и Enter раскрывают список, стрелки выбирают пункт, Esc закрывает.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Список во всю ширину, список опций на всю ширину экрана.",
+          "tablet": "Список в одну колонку с полем ввода.",
+          "desktop": "Список шириной 240px рядом с соседним полем.",
+          "wide": "Ширина списка не больше 320px."
+        },
+        "tokens": [
+          "colors.light.border",
+          "colors.dark.border",
+          "radii.md",
+          "spacing.sm",
+          "typography.sizes.base"
+        ]
+      },
+      {
+        "name": "Switch",
+        "description": "Переключатель с подписью и состояниями checked, disabled и focus.",
+        "variants": [
+          "default",
+          "compact"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "switch",
+          "aria": [
+            "aria-checked",
+            "aria-disabled"
+          ],
+          "keyboard": "Space переключает состояние, Tab переводит фокус.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Переключатель и подпись в одну строку, зона нажатия 44px.",
+          "tablet": "Два переключателя в ряд.",
+          "desktop": "Группа переключателей в строку с зазором 16px.",
+          "wide": "Максимальная ширина группы 640px."
+        },
+        "tokens": [
+          "colors.light.primary",
+          "colors.dark.primary",
+          "radii.full",
+          "spacing.sm",
+          "motion.durations.fast"
+        ]
+      },
+      {
+        "name": "Card",
+        "description": "Карточка контента с вариантами по умолчанию, приподнятым, контурным и интерактивным.",
+        "variants": [
+          "default",
+          "elevated",
+          "outlined",
+          "interactive"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "group",
+          "aria": [
+            "aria-labelledby"
+          ],
+          "keyboard": "Интерактивная карточка доступна через Tab, Enter открывает вложенную ссылку.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Карточка во всю ширину, внутренние отступы 16px.",
+          "tablet": "Две карточки в ряд.",
+          "desktop": "Три карточки в ряд с равной высотой.",
+          "wide": "Сетка из четырёх колонок, максимальная ширина 1280px."
+        },
+        "tokens": [
+          "colors.light.surface",
+          "colors.dark.surface",
+          "radii.lg",
+          "spacing.lg",
+          "shadows.md"
+        ]
+      },
+      {
+        "name": "Badge",
+        "description": "Небольшая метка статуса или категории с цветовыми вариантами.",
+        "variants": [
+          "default",
+          "primary",
+          "success",
+          "warning",
+          "danger",
+          "outline"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "status",
+          "aria": [
+            "aria-label"
+          ],
+          "keyboard": "Статический элемент, читается скринридером без фокуса.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Бейджи переносятся по строке и не сжимаются.",
+          "tablet": "Бейджи в одну строку.",
+          "desktop": "Бейджи в строке заголовка.",
+          "wide": "Отступы по шкале без изменений."
+        },
+        "tokens": [
+          "colors.light.primary",
+          "colors.dark.primary",
+          "radii.full",
+          "spacing.xs",
+          "typography.sizes.xs"
+        ]
+      },
+      {
+        "name": "Navbar",
+        "description": "Верхняя навигация с логотипом, ссылками, мобильным меню и CTA.",
+        "variants": [
+          "default",
+          "centered",
+          "transparent"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "navigation",
+          "aria": [
+            "aria-label",
+            "aria-expanded"
+          ],
+          "keyboard": "Tab идёт по ссылкам; Enter и Space открывают мобильное меню, Esc закрывает.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Логотип и кнопка меню; ссылки скрыты в раскрывающемся меню.",
+          "tablet": "Логотип и кнопка меню, ссылки в две строки.",
+          "desktop": "Логотип и ссылки в одной строке, CTA справа.",
+          "wide": "Максимальная ширина контента 1280px по центру."
+        },
+        "tokens": [
+          "colors.light.background",
+          "colors.dark.background",
+          "radii.lg",
+          "spacing.md",
+          "breakpoints.tablet"
+        ]
+      },
+      {
+        "name": "Hero",
+        "description": "Первый экран с оффером, подзаголовком, действиями и визуальным акцентом.",
+        "variants": [
+          "split",
+          "centered",
+          "minimal"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "region",
+          "aria": [
+            "aria-labelledby"
+          ],
+          "keyboard": "Кнопки действий доступны с клавиатуры; декоративный визуал скрыт от скринридеров.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Один столбец: заголовок, текст, кнопки, визуал ниже.",
+          "tablet": "Один столбец с увеличенными отступами.",
+          "desktop": "Два столбца: текст слева, визуал справа.",
+          "wide": "Заголовок до 64px, контент ограничен 1280px."
+        },
+        "tokens": [
+          "colors.light.text_primary",
+          "colors.dark.text_primary",
+          "colors.dark.primary",
+          "typography.sizes.4xl",
+          "spacing.xxxl"
+        ]
+      },
+      {
+        "name": "FeatureGrid",
+        "description": "Сетка преимуществ продукта с иконками и краткими описаниями.",
+        "variants": [
+          "cards",
+          "list",
+          "icons"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "list",
+          "aria": [
+            "aria-labelledby"
+          ],
+          "keyboard": "Элементы списка читаются по порядку; ссылки в карточках доступны с клавиатуры.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Карточки в один столбец.",
+          "tablet": "Две колонки.",
+          "desktop": "Три колонки.",
+          "wide": "Четыре колонки с максимальной шириной 1280px."
+        },
+        "tokens": [
+          "colors.light.surface",
+          "colors.dark.surface",
+          "spacing.lg",
+          "radii.lg",
+          "typography.sizes.lg"
+        ]
+      },
+      {
+        "name": "PricingCards",
+        "description": "Карточки тарифов с выделенным планом, списком возможностей и CTA.",
+        "variants": [
+          "three-tier",
+          "two-tier",
+          "compact"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "list",
+          "aria": [
+            "aria-labelledby"
+          ],
+          "keyboard": "Кнопки тарифов доступны с клавиатуры, выбранный тариф помечен aria-current.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Тарифы столбцом, выделенный тариф первым.",
+          "tablet": "Две колонки, третий тариф переносится на следующую строку.",
+          "desktop": "Три колонки в один ряд.",
+          "wide": "Три колонки с зазором 32px."
+        },
+        "tokens": [
+          "colors.dark.primary",
+          "colors.light.primary",
+          "spacing.xl",
+          "radii.lg",
+          "typography.sizes.2xl"
+        ]
+      },
+      {
+        "name": "Accordion",
+        "description": "Раскрывающиеся пункты для частых вопросов и пояснений.",
+        "variants": [
+          "default",
+          "contained",
+          "separated"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "group",
+          "aria": [
+            "aria-expanded",
+            "aria-controls"
+          ],
+          "keyboard": "Enter и Space раскрывают пункт, стрелки переходят между заголовками.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Пункты во всю ширину, заголовки 16px.",
+          "tablet": "Пункты одной колонкой с отступом 16px.",
+          "desktop": "Максимальная ширина 800px по центру.",
+          "wide": "Отступы между пунктами увеличены."
+        },
+        "tokens": [
+          "colors.light.border",
+          "colors.dark.border",
+          "spacing.md",
+          "radii.md",
+          "motion.durations.normal"
+        ]
+      },
+      {
+        "name": "Modal",
+        "description": "Модальное окно с ловушкой фокуса, закрытием по Esc и возвратом фокуса.",
+        "variants": [
+          "dialog",
+          "drawer",
+          "confirm"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "dialog",
+          "aria": [
+            "aria-modal",
+            "aria-labelledby"
+          ],
+          "keyboard": "Esc закрывает, Tab удерживается внутри окна, фокус возвращается на триггер.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Окно занимает почти весь экран, кнопка закрытия в шапке.",
+          "tablet": "Окно по центру шириной до 560px.",
+          "desktop": "Окно по центру с подложкой и ловушкой фокуса.",
+          "wide": "Ширина окна не больше 640px."
+        },
+        "tokens": [
+          "colors.light.overlay",
+          "colors.dark.overlay",
+          "radii.xl",
+          "spacing.lg",
+          "shadows.xl"
+        ]
+      },
+      {
+        "name": "Tabs",
+        "description": "Вкладки с ролями tab, tablist и tabpanel и управлением с клавиатуры.",
+        "variants": [
+          "underline",
+          "pills",
+          "contained"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "tablist",
+          "aria": [
+            "aria-selected",
+            "aria-controls"
+          ],
+          "keyboard": "Стрелки влево и вправо переключают вкладки, Home и End идут к краям.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Вкладки переносятся на следующую строку, панель во всю ширину.",
+          "tablet": "Вкладки в строку, панель с отступом 16px.",
+          "desktop": "Вкладки и панель в пределах 960px.",
+          "wide": "Без изменений, отступы по шкале."
+        },
+        "tokens": [
+          "colors.light.primary",
+          "colors.dark.primary",
+          "spacing.sm",
+          "radii.md",
+          "typography.sizes.sm"
+        ]
+      },
+      {
+        "name": "Table",
+        "description": "Таблица данных с заголовком, зеброй и мобильным представлением карточками.",
+        "variants": [
+          "default",
+          "striped",
+          "compact"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "table",
+          "aria": [
+            "aria-labelledby",
+            "aria-describedby"
+          ],
+          "keyboard": "Строки и ссылки доступны с клавиатуры; на мобильных строки складываются в карточки.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Строки превращаются в карточки с подписями колонок.",
+          "tablet": "Таблица во всю ширину, шрифт 14px.",
+          "desktop": "Таблица с заголовками и зеброй.",
+          "wide": "Максимальная ширина 1200px."
+        },
+        "tokens": [
+          "colors.light.surface",
+          "colors.dark.surface",
+          "spacing.sm",
+          "radii.md",
+          "typography.sizes.sm"
+        ]
+      },
+      {
+        "name": "Toast",
+        "description": "Всплывающее уведомление с вариантами info, success, warning и danger.",
+        "variants": [
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "status",
+          "aria": [
+            "aria-live",
+            "aria-atomic"
+          ],
+          "keyboard": "Уведомление не перехватывает фокус; кнопка закрытия доступна с Tab.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Уведомление во всю ширину у нижнего края.",
+          "tablet": "Уведомление шириной до 420px справа.",
+          "desktop": "Уведомление в правом верхнем углу.",
+          "wide": "Стек уведомлений не перекрывает навигацию."
+        },
+        "tokens": [
+          "colors.light.success",
+          "colors.dark.success",
+          "colors.dark.danger",
+          "spacing.md",
+          "shadows.lg"
+        ]
+      },
+      {
+        "name": "Footer",
+        "description": "Подвал с логотипом, колонками ссылок и служебной подписью.",
+        "variants": [
+          "simple",
+          "columns",
+          "compact"
+        ],
+        "states": [
+          "hover",
+          "focus",
+          "disabled",
+          "loading",
+          "error"
+        ],
+        "a11y": {
+          "role": "contentinfo",
+          "aria": [
+            "aria-label"
+          ],
+          "keyboard": "Ссылки подвала доступны по Tab в порядке колонок.",
+          "min_contrast": 4.5
+        },
+        "responsive": {
+          "mobile": "Одна колонка, ссылки столбцом.",
+          "tablet": "Две колонки.",
+          "desktop": "Три колонки и логотип.",
+          "wide": "Четыре колонки, максимальная ширина 1280px."
+        },
+        "tokens": [
+          "colors.light.border",
+          "colors.dark.border",
+          "spacing.xl",
+          "typography.sizes.sm",
+          "motion.durations.fast"
+        ]
+      }
+    ],
+    "page_composition": {
+      "sections": [
+        {
+          "id": "navbar",
+          "title": "Навигация",
+          "component": "Navbar",
+          "variant": "centered",
+          "order": 0,
+          "purpose": "Верхняя навигация с логотипом, ссылками и CTA."
+        },
+        {
+          "id": "hero",
+          "title": "Первый экран",
+          "component": "Hero",
+          "variant": "centered",
+          "order": 1,
+          "purpose": "Оффер, подзаголовок и два действия."
+        },
+        {
+          "id": "features",
+          "title": "Преимущества",
+          "component": "FeatureGrid",
+          "variant": "cards",
+          "order": 2,
+          "purpose": "Ключевые выгоды продукта в сетке."
+        },
+        {
+          "id": "pricing",
+          "title": "Тарифы",
+          "component": "PricingCards",
+          "variant": "three-tier",
+          "order": 3,
+          "purpose": "Три плана с выделенным средним."
+        },
+        {
+          "id": "cards",
+          "title": "Карточки",
+          "component": "Card",
+          "variant": "elevated",
+          "order": 4,
+          "purpose": "Примеры контентных карточек."
+        },
+        {
+          "id": "badges",
+          "title": "Бейджи",
+          "component": "Badge",
+          "variant": "primary",
+          "order": 5,
+          "purpose": "Статусы и метки в строке."
+        },
+        {
+          "id": "inputs",
+          "title": "Поля ввода",
+          "component": "Input",
+          "variant": "default",
+          "order": 6,
+          "purpose": "Поля с подписью, подсказкой и ошибкой."
+        },
+        {
+          "id": "selects",
+          "title": "Выпадающие списки",
+          "component": "Select",
+          "variant": "default",
+          "order": 7,
+          "purpose": "Выбор значения из списка."
+        },
+        {
+          "id": "switches",
+          "title": "Переключатели",
+          "component": "Switch",
+          "variant": "default",
+          "order": 8,
+          "purpose": "Настройки с мгновенным применением."
+        },
+        {
+          "id": "buttons",
+          "title": "Кнопки",
+          "component": "Button",
+          "variant": "primary",
+          "order": 9,
+          "purpose": "Основные действия страницы."
+        },
+        {
+          "id": "tabs",
+          "title": "Вкладки",
+          "component": "Tabs",
+          "variant": "underline",
+          "order": 10,
+          "purpose": "Переключение разделов контента."
+        },
+        {
+          "id": "faq",
+          "title": "Частые вопросы",
+          "component": "Accordion",
+          "variant": "default",
+          "order": 11,
+          "purpose": "Ответы на частые вопросы."
+        },
+        {
+          "id": "table",
+          "title": "Таблица",
+          "component": "Table",
+          "variant": "default",
+          "order": 12,
+          "purpose": "Сравнение показателей."
+        },
+        {
+          "id": "modal",
+          "title": "Модальное окно",
+          "component": "Modal",
+          "variant": "dialog",
+          "order": 13,
+          "purpose": "Форма или подтверждение в окне."
+        },
+        {
+          "id": "toast",
+          "title": "Уведомления",
+          "component": "Toast",
+          "variant": "info",
+          "order": 14,
+          "purpose": "Короткие статусные сообщения."
+        },
+        {
+          "id": "footer",
+          "title": "Подвал",
+          "component": "Footer",
+          "variant": "columns",
+          "order": 15,
+          "purpose": "Ссылки и служебная информация."
+        }
+      ],
+      "rules": [
+        "Страница собирается секциями из page_composition в порядке order: каждая секция использует компонент и его вариант из спецификации.",
+        "На мобильных секции идут одним столбцом с отступами 16px; на планшете, десктопе и широком экране сетка расширяется без горизонтального скролла.",
+        "Заголовки образуют иерархию h1 только в Hero, остальные секции начинаются с h2, вложенные заголовки — h3.",
+        "Интерактивные элементы доступны с клавиатуры, имеют видимый focus-visible и минимальную область нажатия 44px."
+      ]
+    },
+    "accessibility": {
+      "min_contrast": 4.5,
+      "focus_visible": true,
+      "reduced_motion": true,
+      "focus_ring_width": "2px",
+      "focus_ring_offset": "2px",
+      "touch_target_min": "44px",
+      "skip_link": true
+    },
+    "references_summary": {
+      "count": 0,
+      "analysis": null,
+      "conflicts": []
+    }
+  },
+  "checklist_report": {
+    "components": [
+      {
+        "component": "Button",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Button",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Button",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Button",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Button",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Button",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Input",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Input",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Input",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Input",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Input",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Input",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Select",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Select",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Select",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Select",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Select",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Select",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Switch",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Switch",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Switch",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Switch",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Switch",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Switch",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Card",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Card",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Card",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Card",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Card",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Card",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Badge",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Badge",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Badge",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Badge",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Badge",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Badge",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Navbar",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Navbar",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Navbar",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Navbar",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Navbar",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Navbar",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Hero",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Hero",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Hero",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Hero",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Hero",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Hero",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "FeatureGrid",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "FeatureGrid",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "FeatureGrid",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "FeatureGrid",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "FeatureGrid",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "FeatureGrid",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "PricingCards",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "PricingCards",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "PricingCards",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "PricingCards",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "PricingCards",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "PricingCards",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Accordion",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Accordion",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Accordion",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Accordion",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Accordion",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Accordion",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Modal",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Modal",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Modal",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Modal",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Modal",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Modal",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Tabs",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Tabs",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Tabs",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Tabs",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Tabs",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Tabs",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Table",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Table",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Table",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Table",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Table",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Table",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Toast",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Toast",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Toast",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Toast",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Toast",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Toast",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      },
+      {
+        "component": "Footer",
+        "score": 0.16666666666666666,
+        "passed": false,
+        "checks": {
+          "icon": false,
+          "background_or_gradient": false,
+          "shadow": false,
+          "min_two_variants": true,
+          "states": false,
+          "animation": false
+        },
+        "defects": [
+          {
+            "component": "Footer",
+            "check": "icon",
+            "message": "Не задана иконка компонента"
+          },
+          {
+            "component": "Footer",
+            "check": "background_or_gradient",
+            "message": "Не задан фон или градиент"
+          },
+          {
+            "component": "Footer",
+            "check": "shadow",
+            "message": "Не задана тень"
+          },
+          {
+            "component": "Footer",
+            "check": "states",
+            "message": "Не хватает состояний: active"
+          },
+          {
+            "component": "Footer",
+            "check": "animation",
+            "message": "Не задана анимация"
+          }
+        ],
+        "needs_manual_work": false
+      }
+    ],
+    "score": 0.16666666666666666,
+    "passed": false,
+    "pass_score": 1.0
+  },
+  "created_at": "2026-12-18T16:54:28.740067+00:00",
+  "reason": "Версия до перегенерации: Перегенерация по правилам премиального визуала",
+  "is_active": false
+}

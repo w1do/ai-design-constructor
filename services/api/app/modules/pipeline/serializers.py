@@ -61,6 +61,8 @@ def run_payload(run: GenerationRun) -> GenerationRunResponse:
         references_analysis=(
             dict(run.references_analysis) if run.references_analysis is not None else None
         ),
+        assets_report=(dict(run.assets_report) if run.assets_report is not None else None),
+        checklist_report=(dict(run.checklist_report) if run.checklist_report is not None else None),
         spec_version=run.spec_version,
         attempt=run.attempt,
         parent_run_id=run.parent_run_id,

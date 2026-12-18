@@ -1,0 +1,10 @@
+    <div id={{ section.id | tojson }} class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+      <div class="flex flex-wrap items-start gap-md">
+{% for variant in component_variants["Tooltip"] %}
+        <Tooltip text="Подсказка к элементу" variant={{ variant | tojson }}>
+          <button type="button" class="inline-flex min-h-[{{ touch_target }}] items-center rounded-md border border-border px-sm py-xs text-sm text-foreground">{{ variant }}</button>
+        </Tooltip>
+{% endfor %}
+      </div>
+    </div>

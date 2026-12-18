@@ -2,7 +2,13 @@ import type { GenerationRun } from "../types";
 import type { MockDb } from "./db";
 import type { RunRecord } from "./seed";
 
-const stageNames = ["analyze_request", "build_design_system", "generate_components"] as const;
+const stageNames = [
+  "analyze_request",
+  "build_design_system",
+  "fetch_assets",
+  "checklist",
+  "generate_components",
+] as const;
 
 const failureMessages: Record<string, string> = {
   llm_not_configured: "LLM не настроена на сервере: задайте ключ.",

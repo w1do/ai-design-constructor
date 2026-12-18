@@ -2,9 +2,10 @@ from app.core.contracts import SpecRecord
 from app.modules.presets.schemas import (
     PresetApplyResponse,
     PresetResponse,
+    PresetRevisionResponse,
     PresetSummaryResponse,
 )
-from app.modules.presets.service import PresetView
+from app.modules.presets.service import PresetRevisionView, PresetView
 
 
 def preset_summary(view: PresetView) -> PresetSummaryResponse:
@@ -29,6 +30,20 @@ def preset_detail(view: PresetView) -> PresetResponse:
         tags=list(view.tags),
         created_at=view.created_at,
         content=dict(view.content),
+    )
+
+
+def preset_revision(view: PresetRevisionView) -> PresetRevisionResponse:
+    return PresetRevisionResponse(
+        preset_key=view.preset_key,
+        revision=view.revision,
+        content=dict(view.content),
+        checklist_report=(
+            dict(view.checklist_report) if view.checklist_report is not None else None
+        ),
+        created_at=view.created_at,
+        reason=view.reason,
+        is_active=view.is_active,
     )
 
 

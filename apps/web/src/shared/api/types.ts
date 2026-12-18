@@ -48,3 +48,46 @@ export type ListPayload<T> = {
   next_cursor?: string | null;
 };
 export type LlmErrorCode = "llm_not_configured" | "llm_unavailable";
+
+export interface ChecklistDefect {
+  component: string;
+  check: string;
+  message: string;
+}
+
+export interface ChecklistComponent {
+  component: string;
+  score: number;
+  passed: boolean;
+  checks: Record<string, boolean>;
+  defects: ChecklistDefect[];
+  needs_manual_work: boolean;
+}
+
+export interface ChecklistAutofix {
+  component: string;
+  check: string;
+  action: string;
+}
+
+export interface ChecklistReport {
+  components: ChecklistComponent[];
+  score: number;
+  passed: boolean;
+  pass_score: number;
+  autofixed?: ChecklistAutofix[];
+}
+
+export interface AssetDegradation {
+  component: string;
+  kind: string;
+  reason: string;
+  fallback: string;
+}
+
+export interface AssetsReport {
+  requested: number;
+  resolved: number;
+  degraded: AssetDegradation[];
+  mcp_available: boolean;
+}

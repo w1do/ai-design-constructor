@@ -10,7 +10,7 @@ from app.modules.pipeline.models import (
     Project,
     ReferenceAsset,
 )
-from app.modules.presets.models import Preset
+from app.modules.presets.models import Preset, PresetRevision
 from app.modules.workspaces.models import Branding, Invitation, Membership, Workspace
 
 __all__ = [
@@ -27,6 +27,7 @@ __all__ = [
     "Membership",
     "Payment",
     "Preset",
+    "PresetRevision",
     "Project",
     "ReferenceAsset",
     "RefreshToken",

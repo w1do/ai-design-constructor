@@ -1,4 +1,12 @@
+"use client";
+
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
+
+{% set default_animation = '3d-press' %}
+{% set default_blur = false %}
+{% include "base/react_visual.ts.j2" %}
+
 
 export type ButtonVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
@@ -16,7 +24,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const base = "inline-flex min-h-[{{ touch_target }}] items-center justify-center gap-2 rounded-lg px-md py-sm text-sm font-semibold transition-colors duration-fast ease-standard disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none";
+const base = "relative inline-flex min-h-[{{ touch_target }}] items-center justify-center gap-2 overflow-hidden rounded-lg px-md py-sm text-sm font-semibold uiforge-surface uiforge-shadow uiforge-3d-button hover:-translate-y-0.5 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -39,16 +47,23 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading ? "true" : undefined}
       aria-disabled={disabled || loading ? "true" : undefined}
+      style={visualStyle}
+      {...visualState}
       className={[base, focusVisible, variantClasses[variant], className].filter(Boolean).join(" ")}
       {...props}
     >
+      <span aria-hidden="true" className="uiforge-blur-layer -right-6 -top-6 h-16 w-16 bg-primary-foreground/25" />
       {loading ? (
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 animate-spin" fill="none">
           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.3" />
           <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         </svg>
-      ) : null}
-      {children}
+      ) : visualIconUrl ? (
+        <img src={visualIconUrl} alt="" aria-hidden="true" className="h-4 w-4" />
+      ) : (
+        <ArrowRight aria-hidden="true" className="relative z-10 h-4 w-4" />
+      )}
+      <span className="relative z-10">{children}</span>
     </button>
   );
 }

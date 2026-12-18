@@ -1,0 +1,102 @@
+  <section id="components-catalog" class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+    <div class="flex flex-wrap items-center justify-between gap-md">
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground">Демо-страница компонентов</h2>
+      <div role="group" aria-label="Ширина демо-страницы" class="flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
+        <button type="button" data-demo-device="desktop" aria-pressed="true" class="rounded-md px-sm py-xs text-xs text-muted hover:text-foreground">Desktop</button>
+        <button type="button" data-demo-device="tablet" aria-pressed="false" class="rounded-md px-sm py-xs text-xs text-muted hover:text-foreground">Tablet</button>
+        <button type="button" data-demo-device="mobile" aria-pressed="false" class="rounded-md px-sm py-xs text-xs text-muted hover:text-foreground">Mobile</button>
+      </div>
+    </div>
+    <div data-demo-viewport="desktop" class="w-full">
+{% for category in component_categories %}
+      <section id={{ ("category-" ~ category.name | lower) | tojson }} data-category={{ category.name | tojson }} class="mt-xl flex flex-col gap-md">
+        <h3 class="text-xl font-semibold tracking-tight text-foreground">{{ category.name }}</h3>
+{% if category.components %}
+{% for component in category.components %}
+        <article data-component={{ component.name | tojson }} class="flex flex-col gap-sm rounded-xl border border-border bg-surface/40 p-md">
+          <h4 class="text-base font-semibold text-foreground">{{ component.name }}</h4>
+          <div data-states={{ component.name | tojson }} class="flex flex-wrap gap-xs">
+{% for state in component.states %}
+            <span data-state={{ state | tojson }} class="rounded-full border border-border bg-surface px-sm py-xs text-xs text-muted">{{ state }}</span>
+{% endfor %}
+          </div>
+          <div class="flex flex-wrap items-start gap-md">
+{% for variant in component.variants %}
+            <div data-variant={{ variant | tojson }} class="flex flex-col gap-xs">
+{% if component.name == "Button" %}
+              <Button variant={{ variant | tojson }}>{{ variant }}</Button>
+{% elif component.name == "Input" %}
+              <Input label={{ ("Input: " ~ variant) | tojson }} variant={{ variant | tojson }} placeholder="name@company.com"{% if variant == "invalid" %} error="Проверьте формат адреса"{% else %} helperText="Подсказка поля"{% endif %} />
+{% elif component.name == "Select" %}
+              <Select label={{ ("Select: " ~ variant) | tojson }} variant={{ variant | tojson }} options={[{ value: "start", label: "Старт" }, { value: "pro", label: "Про" }]} />
+{% elif component.name == "Switch" %}
+              <Switch label={{ ("Switch: " ~ variant) | tojson }} variant={{ variant | tojson }} checked={true} />
+{% elif component.name == "Card" %}
+              <Card variant={{ variant | tojson }} title={{ ("Card: " ~ variant) | tojson }} description="Карточка собрана из токенов поверхности, радиуса и тени.">
+                <p class="text-sm text-muted">Содержимое карточки.</p>
+              </Card>
+{% elif component.name == "Badge" %}
+              <Badge variant={{ variant | tojson }}>{{ variant }}</Badge>
+{% elif component.name == "Navbar" %}
+              <Navbar brand={brandName} items={[{ label: "Продукт", href: "#" }, { label: "Возможности", href: "#" }]} ctaLabel="Начать" ctaHref="#" variant={{ variant | tojson }} />
+{% elif component.name == "Hero" %}
+              <Hero variant={{ variant | tojson }} badge="UI Forge" title="Дизайн-система за минуты" description="Компоненты React и Astro из одного источника правды." primaryLabel="Начать" primaryHref="#" secondaryLabel="Подробнее" secondaryHref="#" />
+{% elif component.name == "FeatureGrid" %}
+              <FeatureGrid variant={{ variant | tojson }} title="Возможности" features={[{ title: "Скорость", description: "От промта до готового UI Kit — минуты." }, { title: "Доступность", description: "Клавиатура и контраст проверяются до экспорта." }]} />
+{% elif component.name == "PricingCards" %}
+              <PricingCards variant={{ variant | tojson }} title="Тарифы" description="Прозрачные условия для команды любого размера." plans={[{ name: "Free", price: "0 ₽", period: "навсегда", description: "Для знакомства.", features: ["Один проект", "Экспорт JSON"] }, { name: "Pro", price: "2 900 ₽", period: "в месяц", description: "Для команд.", features: ["Десять проектов", "Экспорт React и Astro"], featured: true }]} ctaLabel="Выбрать план" ctaHref="#" />
+{% elif component.name == "Accordion" %}
+              <Accordion variant={{ variant | tojson }} items={[{ question: "Как выбрать пресет?", answer: "Откройте библиотеку пресетов и отфильтруйте по типу проекта." }, { question: "Что входит в экспорт?", answer: "Спека, компоненты, демо-страница и отчёты." }]} />
+{% elif component.name == "Modal" %}
+              <Modal id={{ ("catalog-modal-" ~ variant) | tojson }} triggerLabel={{ ("Открыть Modal: " ~ variant) | tojson }} title={{ ("Modal: " ~ variant) | tojson }} description="Диалог подтверждения действия." variant={{ variant | tojson }}>
+                <p class="text-sm text-muted">Содержимое модального окна.</p>
+              </Modal>
+{% elif component.name == "Tabs" %}
+              <Tabs id={{ ("catalog-tabs-" ~ variant) | tojson }} variant={{ variant | tojson }} ariaLabel="Вкладки компонента" items={[{ id: "overview", label: "Обзор", text: "Сводка по проекту и статус генерации." }, { id: "components", label: "Компоненты", text: "Библиотека компонентов с вариантами." }]} />
+{% elif component.name == "Table" %}
+              <Table variant={{ variant | tojson }} title="Таблица" ariaLabel="Сравнение тарифов" columns={[{ key: "feature", label: "Возможность" }, { key: "free", label: "Free" }, { key: "pro", label: "Pro", align: "right" }]} rows={[{ feature: "Проекты", free: "1", pro: "10" }, { feature: "Экспорт", free: "JSON", pro: "React и Astro" }]} />
+{% elif component.name == "Toast" %}
+              <Toast variant={{ variant | tojson }} title="Проект экспортирован" message="Спека, компоненты и отчёты готовы." />
+{% elif component.name == "Footer" %}
+              <Footer variant={{ variant | tojson }} brand={brandName} description="UI Forge собирает дизайн-системы из промта и референсов." columns={[{ title: "Продукт", links: [{ label: "Возможности", href: "#" }, { label: "Тарифы", href: "#" }] }, { title: "Компания", links: [{ label: "О нас", href: "#" }] }]} note="Демо-страница собрана из компонентов UI Kit." />
+{% elif component.name == "Form" %}
+              <Form variant={{ variant | tojson }} title={{ ("Form: " ~ variant) | tojson }} description="Форма сбора заявки." submitLabel="Отправить">
+                <p class="text-sm text-muted">Поля формы.</p>
+              </Form>
+{% elif component.name == "Dropdown" %}
+              <Dropdown label={{ ("Dropdown: " ~ variant) | tojson }} variant={{ variant | tojson }} items={[{ id: "profile", label: "Профиль" }, { id: "settings", label: "Настройки" }, { id: "logout", label: "Выйти" }]} />
+{% elif component.name == "Tooltip" %}
+              <Tooltip text="Подсказка к элементу" variant={{ variant | tojson }}>
+                <button type="button" class="inline-flex min-h-[{{ touch_target }}] items-center rounded-md border border-border px-sm py-xs text-sm text-foreground">{{ variant }}</button>
+              </Tooltip>
+{% elif component.name == "Avatar" %}
+              <Avatar variant={{ variant | tojson }} name="Алексей Петров" initials="АП" items={[{ id: "one", name: "Анна" }, { id: "two", name: "Илья" }]} />
+{% endif %}
+            </div>
+{% endfor %}
+          </div>
+        </article>
+{% endfor %}
+{% else %}
+        <p class="text-sm text-muted">В этой категории нет компонентов в текущей спеке.</p>
+{% endif %}
+      </section>
+{% endfor %}
+    </div>
+  </section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-demo-device]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const device = button.getAttribute("data-demo-device") ?? "desktop";
+      const root = document.querySelector<HTMLElement>("[data-demo-viewport]");
+      if (!root) return;
+      root.dataset.demoViewport = device;
+      root.classList.toggle("max-w-[390px]", device === "mobile");
+      root.classList.toggle("max-w-[768px]", device === "tablet");
+      root.classList.toggle("mx-auto", device !== "desktop");
+      document.querySelectorAll<HTMLButtonElement>("[data-demo-device]").forEach((item) => {
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+    });
+  });
+</script>

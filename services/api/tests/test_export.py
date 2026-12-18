@@ -4,12 +4,16 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import httpx
 from app.core.contracts import CodeAgentPort, CodeAgentResult
 from pipeline_support import (
+    chat_completion,
     create_project,
     new_account,
+    openspec_payload,
     pipeline_app,
     unused_llm_handler,
+    wait_run,
 )
 from support import error_code
 
@@ -159,3 +163,55 @@ async def test_export_requires_spec(tmp_path: Path) -> None:
         )
     assert response.status_code == 404
     assert error_code(response) == "not_found"
+
+
+async def test_export_package_contains_generation_reports(tmp_path: Path) -> None:
+    text = json.dumps(openspec_payload(), ensure_ascii=False)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_completion(text))
+
+    async with pipeline_app(tmp_path, handler) as (app, _):
+        account = await new_account(app)
+        project = await create_project(account)
+        project_id = project["id"]
+        started = await account.client.post(
+            f"/api/v1/projects/{project_id}/generations",
+            data={"prompt": "Сделай тёмный SaaS"},
+            headers=account.headers(),
+        )
+        assert started.status_code == 202, started.text
+        run = await wait_run(
+            account,
+            project_id,
+            started.json()["data"]["id"],
+            {"succeeded", "partial", "failed"},
+        )
+        assert run["status"] == "succeeded"
+        built = await account.client.post(
+            f"/api/v1/projects/{project_id}/exports", headers=account.headers()
+        )
+        assert built.status_code == 201, built.text
+        data = built.json()["data"]
+        assert data["manifest"]["reports"] == ["assets-report.json", "checklist-report.json"]
+        download = await account.client.get(
+            f"/api/v1/projects/{project_id}/exports/{data['id']}/download",
+            headers=account.headers(),
+        )
+        assert download.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
+            names = set(archive.namelist())
+            assert {
+                "checklist-report.json",
+                "assets-report.json",
+                "react/lib/motion.tsx",
+                "astro/lib/motion.ts",
+                "package.json",
+                "react/demo/DemoPage.tsx",
+                "astro/pages/demo.astro",
+            } <= names
+            assert json.loads(archive.read("checklist-report.json")) == run["checklist_report"]
+            assert json.loads(archive.read("assets-report.json")) == run["assets_report"]
+            readme = archive.read("README.md").decode("utf-8")
+            assert "checklist-report.json" in readme
+            assert "needs_manual_work" in readme

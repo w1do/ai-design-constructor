@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight, LayoutTemplate, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { apiErrorCode, apiErrorMessage, isUpgradeError } from "@/shared/api/errors";
 import { api } from "@/shared/api/endpoints";
-import { useCreateProject } from "@/shared/api/hooks/useProjects";
+import { useCreateProject, useGenerationHistory } from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
+import { toAssetsReport, toChecklistReport } from "@/shared/api/reports";
 import type { ExportFormat, ExportJob, SpecRecord } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
 import { downloadBlob } from "@/shared/lib/download";
@@ -18,6 +19,7 @@ import { UpgradeNotice } from "@/shared/ui/upgrade-notice";
 import { useSpecStore } from "@/features/spec-editor/useSpecStore";
 import { useStudioStore } from "@/features/studio/useStudioStore";
 import { ExportFormatList } from "./ExportFormatList";
+import { QualityReportPanel } from "./QualityReportPanel";
 
 export function ExportPanel() {
   const spec = useSpecStore((state) => state.spec);
@@ -29,7 +31,12 @@ export function ExportPanel() {
   const currentProjectId = useStudioStore((state) => state.currentProjectId);
   const selectedPresetId = useStudioStore((state) => state.selectedPresetId);
   const setCurrentProjectId = useStudioStore((state) => state.setCurrentProjectId);
+  const setPreviewTab = useStudioStore((state) => state.setPreviewTab);
   const createProject = useCreateProject(activeWorkspaceId);
+  const historyQuery = useGenerationHistory(activeWorkspaceId, currentProjectId);
+  const latestRun = historyQuery.data?.[0] ?? null;
+  const checklistReport = toChecklistReport(latestRun?.checklist_report);
+  const assetsReport = toAssetsReport(latestRun?.assets_report);
   const [format, setFormat] = useState<ExportFormat>("react");
   const [includeProject, setIncludeProject] = useState(true);
   const [connectAgent, setConnectAgent] = useState(true);
@@ -211,6 +218,18 @@ export function ExportPanel() {
             </p>
           </div>
         ) : null}
+        <button
+          type="button"
+          onClick={() => setPreviewTab("demo")}
+          className="border-border bg-surface focus-visible:ring-ring mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <LayoutTemplate className="size-4" />
+          {ru.studio.quality.demoLink}
+        </button>
+        <QualityReportPanel
+          checklistReport={checklistReport}
+          assetsReport={assetsReport}
+        />
         {upgrade && error ? (
           <UpgradeNotice
             className="mt-3"

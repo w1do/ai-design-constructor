@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import { MotionSafe } from "../lib/motion";
+
+{% set default_animation = "fade-in" %}
+{% include "base/react_visual.ts.j2" %}
+
+export type TooltipVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+export interface TooltipProps {
+  content: ReactNode;
+  children: ReactNode;
+  variant?: TooltipVariant;
+  placement?: "top" | "bottom";
+  disabled?: boolean;
+  className?: string;
+}
+
+{% set variant_classes = {
+  "dark": "border-border bg-surface-elevated text-foreground",
+  "light": "border-border bg-background text-foreground",
+  "accent": "border-primary/40 bg-primary text-primary-foreground",
+} %}
+const variantClasses: Record<TooltipVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ variant_classes[variant] }}",
+{% endfor %}
+};
+
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+export function Tooltip({
+  content,
+  children,
+  variant = {{ variants[0] | tojson }},
+  placement = "top",
+  disabled = false,
+  className = "",
+}: TooltipProps) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const tooltipId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const handlePointer = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", handleKey);
+    document.addEventListener("mousedown", handlePointer);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.removeEventListener("mousedown", handlePointer);
+    };
+  }, [open]);
+  const show = () => {
+    if (!disabled) setOpen(true);
+  };
+  return (
+    <MotionSafe>
+      <span
+        ref={rootRef}
+        tabIndex={0}
+        aria-describedby={open ? tooltipId : undefined}
+        aria-disabled={disabled ? "true" : undefined}
+        onMouseEnter={show}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={show}
+        onBlur={(event) => {
+          if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+        }}
+        style={visualStyle}
+        {...visualState}
+        className={["relative inline-flex items-center gap-xs rounded-sm text-foreground transition-transform duration-fast ease-standard hover:-translate-y-0.5 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none", focusVisible, className].filter(Boolean).join(" ")}
+      >
+        {children}
+        {open ? (
+          <span
+            id={tooltipId}
+            role="tooltip"
+            className={["absolute left-1/2 z-50 w-max max-w-xs -translate-x-1/2 rounded-lg border px-sm py-xs text-xs font-medium uiforge-surface uiforge-shadow animate-fade-in motion-reduce:animate-none", placement === "bottom" ? "top-full mt-xs" : "bottom-full mb-xs", variantClasses[variant]].join(" ")}
+          >
+            <span className="inline-flex items-center gap-xs">
+              {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-3.5 w-3.5" /> : <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+              {content}
+            </span>
+          </span>
+        ) : null}
+      </span>
+    </MotionSafe>
+  );
+}

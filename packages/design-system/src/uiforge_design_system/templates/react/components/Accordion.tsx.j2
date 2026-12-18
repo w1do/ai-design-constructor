@@ -1,3 +1,10 @@
+import { Plus } from "lucide-react";
+
+{% set default_animation = 'hover-lift' %}
+{% set default_blur = false %}
+{% include "base/react_visual.ts.j2" %}
+
+
 export type AccordionVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
 export interface AccordionItem {
@@ -40,12 +47,13 @@ export function Accordion({
   className = "",
 }: AccordionProps) {
   return (
-    <div className={[containerClasses[variant], className].filter(Boolean).join(" ")}>
+    <div style={visualStyle} {...visualState} className={["relative overflow-hidden rounded-xl uiforge-surface uiforge-shadow", containerClasses[variant], className].filter(Boolean).join(" ")}>
+      <span aria-hidden="true" className="uiforge-blur-layer -right-12 -top-12 h-32 w-32 bg-primary/25" />
       {items.map((item) => (
         <details key={item.question} className={["group", itemClasses[variant]].join(" ")}>
-          <summary className={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-between gap-md rounded-md text-left text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden", focusVisible].join(" ")}>
+          <summary className={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-between gap-md rounded-md text-left text-base font-semibold text-foreground transition-transform duration-fast ease-standard hover:text-primary active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&::-webkit-details-marker]:hidden motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible].join(" ")}>
             <span>{item.question}</span>
-            <span aria-hidden="true" className="text-xl font-normal text-muted transition-transform duration-fast ease-standard group-open:rotate-45 motion-reduce:transition-none">+</span>
+            <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-muted transition-transform duration-fast ease-standard group-open:rotate-45 motion-reduce:transition-none" />
           </summary>
           <div className="pb-md text-sm text-muted">{item.answer}</div>
         </details>

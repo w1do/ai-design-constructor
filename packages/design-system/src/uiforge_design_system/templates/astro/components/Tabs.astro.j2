@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'fade-in' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set list_classes = {
   "underline": "flex flex-wrap gap-sm border-b border-border",
   "pills": "flex flex-wrap gap-sm",
@@ -34,10 +37,11 @@ const tabClasses = {
 {% endfor %}
 } as const;
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const tabBase = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-md px-md py-xs text-sm font-medium transition-colors duration-fast ease-standard motion-reduce:transition-none";
+const tabBase = "inline-flex min-h-[{{ touch_target }}] items-center justify-center gap-xs rounded-md px-md py-xs text-sm font-medium transition-all duration-fast ease-standard hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 ---
-<div data-tabs id={id} class:list={["flex flex-col", className]}>
-  <div role="tablist" aria-label={ariaLabel} aria-orientation="horizontal" class={listClasses[variant]}>
+<div data-tabs id={id} style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative flex flex-col overflow-hidden rounded-xl p-sm uiforge-surface uiforge-shadow", className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -right-10 -top-10 h-32 w-32 bg-primary/25"></span>
+  <div role="tablist" aria-label={ariaLabel} aria-orientation="horizontal" class:list={["relative z-10", listClasses[variant]]}>
     {items.map((item, index) => (
       <button
         type="button"
@@ -48,6 +52,9 @@ const tabBase = "inline-flex min-h-[{{ touch_target }}] items-center justify-cen
         tabindex={index === 0 ? "0" : "-1"}
         class:list={[tabBase, focusVisible, tabClasses[variant]]}
       >
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5">
+          <path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         {item.label}
       </button>
     ))}
@@ -59,7 +66,7 @@ const tabBase = "inline-flex min-h-[{{ touch_target }}] items-center justify-cen
       aria-labelledby={`${id}-tab-${item.id}`}
       tabindex="0"
       hidden={index !== 0}
-      class:list={["mt-md rounded-md text-sm text-muted", focusVisible]}
+      class:list={["relative z-10 mt-md rounded-md text-sm text-muted animate-fade-in motion-reduce:animate-none", focusVisible]}
     >
       {item.text}
     </div>

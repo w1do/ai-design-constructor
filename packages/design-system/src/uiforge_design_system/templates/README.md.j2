@@ -4,14 +4,17 @@
 
 ## Что в пакете
 
-- `design-system.json` — единственный источник правды: токены, компоненты, варианты, состояния, доступность и композиция страниц.
-- `manifest.json` — состав пакета, цели экспорта и признаки неполной сборки.
+- `design-system.json` — единственный источник правды: токены, компоненты, варианты, состояния, визуальные приёмы `visual`, ассеты `assets`, доступность и композиция страниц.
+- `manifest.json` — состав пакета (включая `files` и `reports`), цели экспорта и признаки неполной сборки.
+- `package.json` — зависимости и скрипты пакета (`framer-motion`, `gsap`, `lucide-react`, `tailwindcss`).
+- `checklist-report.json` — отчёт авточек-листа: общая оценка, оценка каждого компонента, дефекты и флаги `needs_manual_work`.
+- `assets-report.json` — отчёт подбора ассетов: `requested`, `resolved`, список `degraded` (компонент, тип, причина, фолбэк) и `mcp_available`.
 - `README.md` — этот файл.
 {% if "react" in targets %}
-- `react/` — компоненты React на Tailwind, типизированные props, `index.ts`, `tailwind.config.ts`, `tokens.css`, `demo/DemoPage.tsx`.
+- `react/` — компоненты React на Tailwind, типизированные props, `index.ts`, `tailwind.config.ts`, `tokens.css`, `lib/motion.tsx` и `demo/DemoPage.tsx`.
 {% endif %}
 {% if "astro" in targets %}
-- `astro/` — компоненты Astro на Tailwind, `tailwind.config.mjs`, `tokens.css`, `demo/DemoPage.astro`.
+- `astro/` — компоненты Astro на Tailwind, `tailwind.config.mjs`, `tokens.css`, `lib/motion.ts`, `pages/demo.astro` и `demo/DemoPage.astro`.
 {% endif %}
 
 ## Контракт design-system.json
@@ -20,7 +23,9 @@
 - `tokens.colors` — две темы, `light` и `dark`: `background`, `surface`, `surface_elevated`, `text_primary`, `text_secondary`, `text_muted`, `primary`, `primary_hover`, `primary_foreground`, `secondary`, `secondary_foreground`, `border`, `success`, `warning`, `danger`, `focus_ring`, `overlay`.
 - `tokens.typography`, `tokens.spacing`, `tokens.radii`, `tokens.shadows`, `tokens.motion` — шкалы размеров, отступов, радиусов, теней и анимаций.
 - `tokens.breakpoints` — mobile-first контрольные точки: {{ spec.tokens.breakpoints.mobile }}, {{ spec.tokens.breakpoints.tablet }}, {{ spec.tokens.breakpoints.desktop }}, {{ spec.tokens.breakpoints.wide }} px.
-- `components` — список компонентов. У каждого есть `name`, `description`, `variants`, `states`, `a11y` (`role`, `aria`, `keyboard`, `min_contrast`), `responsive` и `tokens` (ссылки на токены).
+- `components` — список компонентов. У каждого есть `name`, `description`, `variants`, `states`, `a11y` (`role`, `aria`, `keyboard`, `min_contrast`), `responsive`, `tokens` (ссылки на токены), `assets` и `visual`.
+- `components[].visual` — премиальный визуал: `icon` (ассет), `background` (CSS-градиент или ассет), `shadow`, `blur`, `animation` (`hover-lift`, `hover-glow`, `border-sweep`, `fade-in`, `scale-pop`, `3d-press`, `slide-up`, `scale-in`, `pulse`, `shimmer`, `spin` или `none`) и `typography_accent`. Сгенерированные компоненты уже читают эти поля: иконку, фон, тень, анимацию и акцент текста.
+- `components[].assets` — список `AssetRef`: `id`, `url` (может быть `null`), `source` (`media-assets`, `fallback`, `builtin`), `type` (`icon`, `illustration`, `gradient`, `background`, `decor`), `alt` и `fallback_reason`. Если `url` пуст или `source` не `media-assets`, компонент использует CSS/SVG-фолбэк, а случай отражён в `assets-report.json`.
 - `page_composition.sections` — секции демо-страницы в порядке `order`: компонент, вариант, назначение. `page_composition.rules` — правила композиции.
 - `accessibility` — `min_contrast` ({{ spec.accessibility.min_contrast }}), `focus_visible`, `reduced_motion`, `focus_ring_width`, `focus_ring_offset`, `touch_target_min` ({{ spec.accessibility.touch_target_min }}), `skip_link`.
 - `references_summary` — сколько референсов использовалось, агрегированный анализ и зафиксированные конфликты референса с промтом.
@@ -36,12 +41,13 @@
 
 ## Подключение React
 
-1. Установите зависимости: `npm install react react-dom tailwindcss postcss autoprefixer`.
+1. Установите зависимости: `npm install framer-motion gsap lucide-react react react-dom tailwindcss postcss autoprefixer`. Готовый список зависимостей — в `package.json` пакета.
 2. Скопируйте каталог `react/` в проект, например в `src/design-system/`.
 3. Подключите `src/design-system/tailwind.config.ts` как конфиг Tailwind или перенесите его `theme.extend` в свой конфиг. В `content` должны попасть файлы компонентов и демо-страницы.
 4. Добавьте `@tailwind base; @tailwind components; @tailwind utilities;` (файл `styles.css`) и импортируйте `tokens.css` в глобальную точку входа приложения.
 5. Импортируйте компоненты из `index.ts`: `import { Button, Card } from "./design-system";`.
-6. Для демо-страницы отрендерите `DemoPage` из `demo/DemoPage.tsx`. Директива `"use client"` уже стоит у компонентов с хуками.
+6. Обёртка анимаций лежит в `react/lib/motion.tsx`: `MotionSafe` (`MotionConfig reducedMotion="user"`), `FadeIn`, `usePrefersReducedMotion`, `loadGsap` (ленивая загрузка GSAP только вне reduced motion) и `useGsapReveal`. Компоненты с хуками помечены `"use client"`. Все анимации и блюры дополнительно имеют классы `motion-safe:`/`motion-reduce:`, а `styles.css` отключает движение при `prefers-reduced-motion: reduce`.
+7. Демо-страница всех компонентов: `DemoPage` из `demo/DemoPage.tsx`. Она показывает все компоненты и варианты по 12 категориям, состояния и переключатель Desktop/Tablet/Mobile; используйте её как эталон приёмки.
 
 Тема переключается атрибутом `data-theme="dark"` или `data-theme="light"` на корневом элементе; по умолчанию используется `{{ spec.meta.default_theme }}`. Цвета, радиусы, тени, шрифты и анимации приходят из CSS-переменных `tokens.css` и конфига Tailwind. Сырые hex-значения в разметку не пишите.
 {% endif %}
@@ -49,11 +55,12 @@
 
 ## Подключение Astro
 
-1. Установите Tailwind для Astro и подключите `astro/tailwind.config.mjs` как конфиг проекта.
+1. Установите Tailwind для Astro, `framer-motion`, `gsap`, `lucide-react` (если планируете React-острова) и подключите `astro/tailwind.config.mjs` как конфиг проекта. Список зависимостей — в `package.json` пакета.
 2. Скопируйте каталог `astro/` в проект, например в `src/design-system/`.
 3. Импортируйте `styles.css` и `tokens.css` в общий layout или в каждую страницу.
-4. Импортируйте компонент напрямую: `import Button from "../design-system/components/Button.astro";`. Компоненты с интерактивностью (`Modal`, `Tabs`, `Toast` с `dismissible`, `Switch`) содержат собственные небольшие скрипты и не требуют фреймворка.
-5. Файл `demo/DemoPage.astro` — полноценная страница: положите его в `src/pages` или используйте как образец сборки.
+4. Импортируйте компонент напрямую: `import Button from "../design-system/components/Button.astro";`. Компоненты с интерактивностью (`Modal`, `Tabs`, `Toast` с `dismissible`, `Switch`, `Dropdown`, `Tooltip`) содержат собственные небольшие скрипты и не требуют фреймворка.
+5. Обёртка reduced motion для Astro — `astro/lib/motion.ts`: `prefersReducedMotion()` и `bindReducedMotion(root)`; компоненты выставляют `data-animation` и `data-blur`, а CSS-правила `prefers-reduced-motion: reduce` и `motion-reduce:` отключают анимации и блюры.
+6. Демо-страница всех компонентов: `astro/pages/demo.astro` (все компоненты, варианты, состояния и по 12 категориям, переключатель Desktop/Tablet/Mobile). `astro/demo/DemoPage.astro` — вариант страницы по `page_composition`.
 
 Тема переключается атрибутом `data-theme` на элементе `body` или обёртке страницы.
 {% endif %}
@@ -74,17 +81,19 @@
 - Контраст текста и фона не ниже {{ spec.accessibility.min_contrast }}: проверяйте пары `text_*` с `background` и `surface`, `primary_foreground` с `primary`, статусные цвета с `surface`.
 - Видимый фокус: `focus-visible` с кольцом цвета `focus-ring`, ширина {{ spec.accessibility.focus_ring_width }}, отступ {{ spec.accessibility.focus_ring_offset }}.
 - Минимальная область нажатия интерактивных элементов: {{ spec.accessibility.touch_target_min }}.
-- `prefers-reduced-motion` отключает анимации и переходы; не добавляйте движение, которое нельзя отключить.
+- `prefers-reduced-motion` отключает анимации и переходы; не добавляйте движение, которое нельзя отключить. В React используйте `MotionSafe`/`usePrefersReducedMotion` из `react/lib/motion.tsx`, в Astro — `astro/lib/motion.ts` и атрибуты `data-animation`/`data-blur`.
 - Используйте семантические роли, `aria-*`, управление с клавиатуры и возврат фокуса из модальных окон. Описание для каждого компонента — в `design-system.json`, поле `a11y`.
 {% if spec.accessibility.skip_link %}
 - На странице должен быть skip-link к `#main`.
 {% endif %}
 
-## Демо-страница и проверка полноты
+## Демо-страница, отчёты и проверка полноты
 
-- Демо-страница показывает {{ demo_component_count }} компонентов из `page_composition`: `{{ demo_component_names | join(", ") }}`.
-- `manifest.json` содержит `incomplete` и `missing_components`. Если `incomplete` равен `true`, пакет не готов: догенерируйте отсутствующие компоненты из `components` и пересоберите экспорт. Поле `issues` перечисляет ошибки сборки.
-- Все компоненты из `components` должны существовать в `react/components/` и `astro/components/` (для включённых целей). Проверка также контролирует баланс скобок, разметку Astro и наличие экспортов React.
+- Демо-страница всех компонентов: `react/demo/DemoPage.tsx` для React и `astro/pages/demo.astro` для Astro. Она группирует компоненты по 12 категориям (`{{ component_categories | map(attribute="name") | join(", ") }}`), показывает все варианты и состояния и переключает ширину Desktop/Tablet/Mobile. Демо по `page_composition` показывает {{ demo_component_count }} компонентов: `{{ demo_component_names | join(", ") }}`.
+- `checklist-report.json` — авточек-лист: `score` (0–1), `passed`, `pass_score` и `components[]` с `score`, `passed`, `checks` (`icon`, `background_or_gradient`, `shadow`, `min_two_variants`, `states`, `animation`), `defects[]` (`component`, `check`, `message`) и `needs_manual_work`. Компоненты с `needs_manual_work: true` не прошли проверку после лимита повторных генераций: доработайте их вручную по списку `defects` (добавьте иконку, фон/градиент, тень, второй вариант, состояния или анимацию) и не считайте пакет готовым, пока `passed` не станет `true`.
+- `assets-report.json` — отчёт ассетов: `requested`, `resolved`, `degraded[]` (`component`, `kind`, `reason`, `fallback`) и `mcp_available`. Записи `degraded` — это осознанные фолбэки на CSS/SVG; если вместо фолбэка нужен конкретный ассет, подставьте его в `components[].visual`/`assets` и пересоберите компоненты.
+- `manifest.json` содержит `incomplete`, `missing_components`, `issues`, `files` и `reports`. Если `incomplete` равен `true`, пакет не готов: догенерируйте отсутствующие компоненты из `components` и пересоберите экспорт. Поле `issues` перечисляет ошибки сборки.
+- Все компоненты из `components` должны существовать в `react/components/` и `astro/components/` (для включённых целей). Проверка также контролирует баланс скобок, разметку Astro, наличие экспортов React, разрешение относительных импортов (включая `../lib/motion`) и валидность `package.json`.
 
 ## Запреты
 

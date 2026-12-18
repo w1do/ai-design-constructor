@@ -12,6 +12,7 @@ from app.core.settings import (
     ApiSettings,
     DatabaseSettings,
     LlmSettings,
+    MediaAssetsSettings,
     PipelineSettings,
     PlategaSettings,
     RateLimitSettings,
@@ -48,6 +49,8 @@ def build_settings(
     worker_interval_seconds: float | None = None,
     generations_per_minute: int | None = None,
     multipart_max_body_bytes: int | None = None,
+    pipeline_settings: dict[str, Any] | None = None,
+    media_assets_settings: dict[str, Any] | None = None,
 ) -> Settings:
     security = SecuritySettings(
         secret_key=SecretStr(TEST_SECRET_KEY),
@@ -76,6 +79,8 @@ def build_settings(
         pipeline_fields["worker_interval_seconds"] = worker_interval_seconds
     if generations_per_minute is not None:
         pipeline_fields["generations_per_minute"] = generations_per_minute
+    if pipeline_settings:
+        pipeline_fields.update(pipeline_settings)
     api_fields: dict[str, Any] = {"max_body_bytes": max_body_bytes}
     if multipart_max_body_bytes is not None:
         api_fields["multipart_max_body_bytes"] = multipart_max_body_bytes
@@ -91,6 +96,7 @@ def build_settings(
         platega=PlategaSettings(),
         storage=StorageSettings(**({"root": storage_root} if storage_root else {})),
         pipeline=PipelineSettings(**pipeline_fields),
+        media_assets=MediaAssetsSettings(**(media_assets_settings or {})),
     )
 
 

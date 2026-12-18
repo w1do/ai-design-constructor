@@ -2,11 +2,13 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
+from typing import cast
 from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from uiforge_design_system import (
+    Defect,
     DesignSystemSpec,
     OpenSpecParseResult,
     ReferenceAnalysis,
@@ -14,6 +16,7 @@ from uiforge_design_system import (
     SpecIssue,
     aggregate_reference_analyses,
     analyze_reference_image,
+    defect_prompt_block,
     parse_openspec_response,
     render_openspec_prompt,
     validate_reference_batch,
@@ -32,8 +35,14 @@ from app.core.contracts import (
 from app.core.db import utc_now
 from app.core.errors import AppError, ErrorCode
 from app.core.settings import Settings
+from app.modules.pipeline.assets import AssetsSearchClient
 from app.modules.pipeline.code_agent import CodeAgentError
 from app.modules.pipeline.llm import LlmError, LlmPartialResponseError
+from app.modules.pipeline.premium import (
+    apply_assets,
+    fetch_spec_assets,
+    run_checklist_cycle,
+)
 from app.modules.pipeline.repository import (
     ArtifactRepository,
     ProjectRepository,
@@ -45,6 +54,8 @@ from app.modules.pipeline.repository import (
 
 STAGE_ANALYZE_REQUEST = "analyze_request"
 STAGE_BUILD_DESIGN_SYSTEM = "build_design_system"
+STAGE_FETCH_ASSETS = "fetch_assets"
+STAGE_CHECKLIST = "checklist"
 STAGE_GENERATE_COMPONENTS = "generate_components"
 PARTIAL_CODES = frozenset({"partial_response", "missing_sections"})
 MAX_SPEC_REPAIR_ATTEMPTS = 2
@@ -269,7 +280,76 @@ class GenerationProcessor:
             )
             await self._fail(workspace_id, run_id, "failed", first_code, message)
             return
-        spec_payload = validated.spec.model_dump(mode="json")
+        spec = validated.spec
+        spec_payload = spec.model_dump(mode="json")
+        openspec_payload["json_spec"] = spec_payload
+        await self._set_stage(workspace_id, run_id, STAGE_FETCH_ASSETS)
+        assets_client = cast(
+            AssetsSearchClient | None,
+            self._container.ports.get(AssetsSearchClient),
+        )
+        bundle = await fetch_spec_assets(
+            spec,
+            assets_client,
+            timeout_s=self._settings.media_assets.timeout_s,
+            trusted_hosts=self._settings.media_assets.trusted_hosts,
+        )
+        with_assets = spec
+        try:
+            candidate = apply_assets(spec, bundle)
+            candidate_check = validate_spec(candidate.model_dump(mode="json"))
+            if candidate_check.spec is not None:
+                with_assets = candidate_check.spec
+        except Exception:
+            structlog.get_logger("pipeline.worker").warning(
+                "assets_apply_failed",
+                run_id=str(run_id),
+            )
+        await self._set_stage(workspace_id, run_id, STAGE_CHECKLIST)
+
+        async def regenerate(
+            _current: DesignSystemSpec, defects: list[Defect]
+        ) -> DesignSystemSpec | None:
+            regenerate_messages = render_openspec_prompt(
+                prompt,
+                references_analysis=analysis,
+                project_type_hint=project_type_hint,
+                preset=preset,
+            )
+            payload_messages = [
+                {"role": message.role, "content": message.content}
+                for message in regenerate_messages
+            ]
+            payload_messages[-1]["content"] = (
+                payload_messages[-1]["content"] + "\n\n" + defect_prompt_block(defects)
+            )
+            try:
+                regenerate_text = await llm.chat(payload_messages)
+            except LlmError:
+                structlog.get_logger("pipeline.worker").warning(
+                    "checklist_regeneration_failed",
+                    run_id=str(run_id),
+                )
+                return None
+            parsed_candidate = parse_openspec_response(regenerate_text)
+            if not parsed_candidate.ok or parsed_candidate.spec is None:
+                return None
+            checked_candidate = validate_spec(parsed_candidate.spec.model_dump(mode="json"))
+            if checked_candidate.spec is None:
+                return None
+            try:
+                merged_candidate = apply_assets(checked_candidate.spec, bundle)
+                final_check = validate_spec(merged_candidate.model_dump(mode="json"))
+            except Exception:
+                return None
+            return final_check.spec
+
+        best_spec, checklist_report = await run_checklist_cycle(
+            with_assets,
+            regenerate,
+            max_iterations=self._settings.pipeline.checklist_max_iterations,
+        )
+        spec_payload = best_spec.model_dump(mode="json")
         openspec_payload["json_spec"] = spec_payload
         await self._set_stage(workspace_id, run_id, STAGE_GENERATE_COMPONENTS)
         code_agent: CodeAgentPort = self._container.resolve(CodeAgentPort)
@@ -277,6 +357,8 @@ class GenerationProcessor:
             openspec=openspec_payload,
             spec=spec_payload,
             targets=("react", "astro"),
+            checklist_report=checklist_report.model_dump(mode="json"),
+            assets_report=bundle.report.model_dump(mode="json"),
         )
         if code_result.issues:
             await self._fail(
@@ -296,6 +378,8 @@ class GenerationProcessor:
             code_result.files,
             code_result.incomplete,
             code_result.missing_components,
+            bundle.report.model_dump(mode="json"),
+            checklist_report.model_dump(mode="json"),
         )
 
     async def _request_openspec(
@@ -351,6 +435,8 @@ class GenerationProcessor:
         files: Mapping[str, str],
         incomplete: bool,
         missing_components: tuple[str, ...],
+        assets_report: dict[str, object],
+        checklist_report: dict[str, object],
     ) -> None:
         storage: StoragePort = self._container.resolve(StoragePort)
         file_map = dict(files)
@@ -388,6 +474,8 @@ class GenerationProcessor:
                 )
             run.status = "partial" if incomplete else "succeeded"
             run.stage = STAGE_GENERATE_COMPONENTS
+            run.assets_report = assets_report
+            run.checklist_report = checklist_report
             run.spec_version = version
             run.error_code = "incomplete_components" if incomplete else None
             run.error_message = (

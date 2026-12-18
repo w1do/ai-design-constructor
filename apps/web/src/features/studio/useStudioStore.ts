@@ -3,12 +3,15 @@
 import { create } from "zustand";
 import { ru } from "@/shared/config/ru";
 
+export type PreviewTab = "preview" | "editor" | "components" | "design-system" | "demo";
+
 interface StudioState {
   prompt: string;
   selectedPresetId: string;
   selectedTags: string[];
   currentProjectId: string | null;
   activeRunId: string | null;
+  previewTab: PreviewTab;
   referenceCount: number;
   referenceFiles: File[];
   lastSubmittedPrompt: string;
@@ -17,6 +20,7 @@ interface StudioState {
   toggleTag: (tag: string) => void;
   setCurrentProjectId: (projectId: string | null) => void;
   setActiveRunId: (runId: string | null) => void;
+  setPreviewTab: (tab: PreviewTab) => void;
   setReferenceCount: (count: number) => void;
   setReferenceFiles: (files: File[]) => void;
   clearReferences: () => void;
@@ -29,6 +33,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   selectedTags: [],
   currentProjectId: null,
   activeRunId: null,
+  previewTab: "preview",
   referenceCount: 0,
   referenceFiles: [],
   lastSubmittedPrompt: "",
@@ -44,6 +49,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
   setCurrentProjectId: (currentProjectId) => set({ currentProjectId }),
   setActiveRunId: (activeRunId) => set({ activeRunId }),
+  setPreviewTab: (previewTab) => set({ previewTab }),
   setReferenceCount: (referenceCount) => set({ referenceCount }),
   setReferenceFiles: (referenceFiles) =>
     set({ referenceFiles, referenceCount: referenceFiles.length }),

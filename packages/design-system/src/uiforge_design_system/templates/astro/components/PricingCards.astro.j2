@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'slide-up' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set layouts = {
   "three-tier": "grid gap-lg tablet:grid-cols-2 desktop:grid-cols-3",
   "two-tier": "grid gap-lg tablet:grid-cols-2",
@@ -45,21 +48,32 @@ const paddingClasses = {
 {% endfor %}
 } as const;
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
-const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-colors duration-fast ease-standard hover:bg-surface motion-reduce:transition-none";
+const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground uiforge-3d-button hover:bg-primary-hover active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
+const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-all duration-fast ease-standard hover:-translate-y-0.5 hover:bg-surface active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 ---
-<section class:list={["flex flex-col gap-lg", className]}>
+<section style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative flex flex-col gap-lg overflow-hidden rounded-xl p-md uiforge-surface uiforge-shadow", className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -right-16 -top-16 h-48 w-48 bg-primary/25"></span>
   {title || description ? (
-    <div class="flex max-w-2xl flex-col gap-sm">
-      {title ? <h2 class="text-2xl font-semibold tracking-tight text-foreground">{title}</h2> : null}
+    <div class="relative z-10 flex max-w-2xl flex-col gap-sm">
+      <span class="inline-flex items-center gap-sm">
+        {visualIconUrl ? (
+          <img src={visualIconUrl} alt="" aria-hidden="true" class="h-5 w-5" />
+        ) : (
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-primary">
+            <path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+        )}
+        {title ? <h2 class:list={["text-2xl font-semibold tracking-tight text-foreground", accentClass]}>{title}</h2> : null}
+      </span>
       {description ? <p class="text-base text-muted">{description}</p> : null}
     </div>
   ) : null}
-  <div class={layoutClasses[variant]}>
+  <div class:list={["relative z-10", layoutClasses[variant]]}>
     {plans.map((plan) => (
       <article
         aria-current={plan.featured ? "true" : undefined}
-        class:list={["flex flex-col gap-md rounded-lg border bg-surface", plan.featured ? "border-primary shadow-lg" : "border-border", paddingClasses[variant]]}
+        tabindex="0"
+        class:list={["flex flex-col gap-md rounded-lg border bg-surface uiforge-surface transition-transform duration-normal ease-standard hover:-translate-y-1 hover:border-primary/60 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", plan.featured ? "border-primary uiforge-shadow uiforge-glow" : "border-border uiforge-shadow", paddingClasses[variant]]}
       >
         <div class="flex flex-col gap-xs">
           <h3 class="text-lg font-semibold text-foreground">{plan.name}</h3>

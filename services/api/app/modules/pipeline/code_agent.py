@@ -56,12 +56,19 @@ class DeterministicCodeAgent:
         openspec: Mapping[str, Any] | None,
         spec: Mapping[str, Any],
         targets: Sequence[str],
+        checklist_report: Mapping[str, Any] | None = None,
+        assets_report: Mapping[str, Any] | None = None,
     ) -> CodeAgentResult:
         validated = validate_spec(spec)
         if validated.spec is None:
             raise CodeAgentError("Спека не прошла валидацию перед генерацией компонентов")
         selected = _selected_targets(targets)
-        package = build_export_package(validated.spec, selected)
+        package = build_export_package(
+            validated.spec,
+            selected,
+            checklist_report=checklist_report,
+            assets_report=assets_report,
+        )
         manifest = package.manifest()
         return _result_from_package(
             package,
@@ -101,12 +108,19 @@ class LlmCodeAgent:
         openspec: Mapping[str, Any] | None,
         spec: Mapping[str, Any],
         targets: Sequence[str],
+        checklist_report: Mapping[str, Any] | None = None,
+        assets_report: Mapping[str, Any] | None = None,
     ) -> CodeAgentResult:
         validated = validate_spec(spec)
         if validated.spec is None:
             raise CodeAgentError("Спека не прошла валидацию перед генерацией компонентов")
         selected = _selected_targets(targets)
-        base = build_export_package(validated.spec, selected)
+        base = build_export_package(
+            validated.spec,
+            selected,
+            checklist_report=checklist_report,
+            assets_report=assets_report,
+        )
         names = [component.name for component in validated.spec.components]
         files = dict(base.files)
         for target in selected:

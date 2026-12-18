@@ -117,5 +117,9 @@ export const demo = {
   cardsTitle: "Карточки",
   cardText: "Пример контентной карточки на токенах дизайн-системы.",
   showcaseBadge: "UI Kit",
+  catalogTitle: "Демо-страница компонентов",
+  catalogSubtitle: "Все компоненты, варианты и состояния по двенадцати категориям.",
+  catalogEmpty: "В этой категории нет компонентов в текущей спеке.",
+  catalogStates: "Состояния",
   footer: "Собрано в UI Forge",
 };

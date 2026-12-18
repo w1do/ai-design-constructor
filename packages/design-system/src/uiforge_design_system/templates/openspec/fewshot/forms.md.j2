@@ -1,0 +1,42 @@
+
+#### Forms
+Плотная категория. Уместно: тонкие поверхности, один акцент — градиентная рамка у активного шага или свечение кнопки отправки, иконка-статус, плавный переход ошибок transform/opacity. Неуместно: backdrop-blur, 3D-кнопки, conic sweep на каждом поле, градиентный текст, несколько теней.
+```json
+{
+  "name": "Form",
+  "description": "Форма с шагами, статусами и одним акцентом на действии.",
+  "variants": ["stacked", "inline", "grid"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-shield-check",
+      "url": "https://media.uiforge.app/icons/shield-check.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Защищённая отправка"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-shield-check",
+      "url": "https://media.uiforge.app/icons/shield-check.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Защищённая отправка"
+    },
+    "background": "surface #121525 на фоне #0B0D17, без градиентной заливки полей",
+    "shadow": "одна мягкая тень контейнера, без цветного свечения у полей",
+    "blur": false,
+    "animation": "fade-in",
+    "typography_accent": "Inter 600 у заголовка формы, 400 у подсказок"
+  },
+  "tokens": [
+    "colors.dark.background",
+    "colors.dark.surface",
+    "colors.dark.text_secondary",
+    "spacing.md",
+    "radii.lg",
+    "shadows.sm"
+  ]
+}
+```

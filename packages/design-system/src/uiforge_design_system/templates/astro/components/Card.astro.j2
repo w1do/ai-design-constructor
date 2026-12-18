@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'hover-lift' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set variant_classes = {
   "default": "border border-border bg-surface",
   "elevated": "border border-border bg-surface-elevated shadow-lg",
@@ -18,8 +21,18 @@ const variantClasses = {
 {% endfor %}
 } as const;
 ---
-<article class:list={["rounded-lg p-lg text-foreground", variantClasses[variant], className]}>
-  {title ? <h3 class="text-xl font-semibold tracking-tight text-foreground">{title}</h3> : null}
-  {description ? <p class="mt-xs text-sm text-muted">{description}</p> : null}
-  <div class="mt-md"><slot /></div>
+<article tabindex="0" style={visualStyle} data-animation={visualAnimation} data-blur={visualBlur ? "true" : "false"} class:list={["relative overflow-hidden rounded-lg p-lg text-foreground uiforge-surface uiforge-shadow uiforge-border-sweep transition-transform duration-normal ease-standard hover:-translate-y-1 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", variantClasses[variant], className]}>
+  <span aria-hidden="true" class="uiforge-blur-layer -right-10 -top-10 h-32 w-32 bg-primary/25"></span>
+  <div class="relative z-10 flex items-center gap-sm">
+    {visualIconUrl ? (
+      <img src={visualIconUrl} alt="" aria-hidden="true" class="h-5 w-5" />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-primary">
+        <path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+      </svg>
+    )}
+    {title ? <h3 class:list={["text-xl font-semibold tracking-tight text-foreground", accentClass]}>{title}</h3> : null}
+  </div>
+  {description ? <p class="relative z-10 mt-xs text-sm text-muted">{description}</p> : null}
+  <div class="relative z-10 mt-md"><slot /></div>
 </article>

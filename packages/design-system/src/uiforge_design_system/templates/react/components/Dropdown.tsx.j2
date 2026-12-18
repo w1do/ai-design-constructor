@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { MotionSafe } from "../lib/motion";
+
+{% set default_animation = "border-sweep" %}
+{% include "base/react_visual.ts.j2" %}
+
+export type DropdownVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+export interface DropdownItem {
+  id: string;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+}
+
+export interface DropdownProps {
+  label: string;
+  items: DropdownItem[];
+  variant?: DropdownVariant;
+  selectedId?: string;
+  align?: "left" | "right";
+  disabled?: boolean;
+  onSelect?: (id: string) => void;
+  className?: string;
+}
+
+{% set panel_classes = {
+  "default": "w-56 flex flex-col gap-xs",
+  "mega": "w-[min(36rem,90vw)] grid gap-sm tablet:grid-cols-2",
+  "context": "w-48 flex flex-col gap-xs",
+} %}
+const panelClasses: Record<DropdownVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ panel_classes[variant] }}",
+{% endfor %}
+};
+
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const triggerClasses = "inline-flex min-h-[{{ touch_target }}] w-fit items-center justify-center gap-sm rounded-lg border border-border bg-surface-elevated px-md py-sm text-sm font-semibold text-foreground uiforge-border-sweep hover:border-primary/60 hover:text-primary active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
+
+export function Dropdown({
+  label,
+  items,
+  variant = {{ variants[0] | tojson }},
+  selectedId,
+  align = "left",
+  disabled = false,
+  onSelect,
+  className = "",
+}: DropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const baseId = useId();
+  const menuId = `${baseId}-menu`;
+  const closeMenu = (returnFocus = false) => {
+    setOpen(false);
+    setActiveIndex(-1);
+    if (returnFocus) triggerRef.current?.focus();
+  };
+  const focusItem = (index: number) => {
+    if (items.length === 0) return;
+    let next = index;
+    let attempts = 0;
+    while (attempts < items.length) {
+      const candidate = items[(next + items.length) % items.length];
+      if (candidate && !candidate.disabled) {
+        setActiveIndex((next + items.length) % items.length);
+        itemRefs.current[(next + items.length) % items.length]?.focus();
+        return;
+      }
+      next += index >= 0 ? 1 : -1;
+      attempts += 1;
+    }
+  };
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    itemRefs.current[activeIndex]?.focus();
+  }, [open, activeIndex]);
+  useEffect(() => {
+    if (!open) return;
+    const handlePointer = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) closeMenu();
+    };
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
+  const openMenu = (index = 0) => {
+    if (disabled) return;
+    setOpen(true);
+    const start = selectedId ? items.findIndex((item) => item.id === selectedId) : index;
+    focusItem(start >= 0 ? start : index);
+  };
+  const selectItem = (item: DropdownItem) => {
+    if (item.disabled) return;
+    onSelect?.(item.id);
+    closeMenu(true);
+  };
+  const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      openMenu(0);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      openMenu(items.length - 1);
+    }
+  };
+  const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusItem(activeIndex + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusItem(activeIndex - 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      focusItem(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      focusItem(items.length - 1);
+    } else if (event.key === "Tab") {
+      closeMenu();
+    }
+  };
+  return (
+    <MotionSafe>
+      <div
+        ref={rootRef}
+        style={visualStyle}
+        {...visualState}
+        className={["relative inline-flex flex-col", className].filter(Boolean).join(" ")}
+      >
+        <span aria-hidden="true" className="uiforge-blur-layer -right-6 -top-6 h-24 w-24 bg-primary/25" />
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          onClick={() => (open ? closeMenu() : openMenu())}
+          onKeyDown={handleTriggerKeyDown}
+          className={[focusVisible, triggerClasses].join(" ")}
+        >
+          {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-4 w-4" /> : null}
+          <span>{label}</span>
+          <ChevronDown aria-hidden="true" className={["h-4 w-4 transition-transform duration-fast ease-standard motion-reduce:transition-none", open ? "rotate-180" : ""].join(" ")} />
+        </button>
+        {open ? (
+          <div
+            id={menuId}
+            role="menu"
+            aria-label={label}
+            tabIndex={-1}
+            onKeyDown={handleMenuKeyDown}
+            className={["absolute top-full z-40 mt-sm rounded-xl border border-border bg-surface-elevated p-sm text-foreground uiforge-surface uiforge-shadow uiforge-blur-backdrop animate-scale-in motion-reduce:animate-none", align === "right" ? "right-0" : "left-0", panelClasses[variant]].join(" ")}
+          >
+            {items.map((item, index) => {
+              const isSelected = item.id === selectedId;
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  ref={(element) => {
+                    itemRefs.current[index] = element;
+                  }}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  aria-disabled={item.disabled ? "true" : undefined}
+                  tabIndex={-1}
+                  onMouseEnter={() => {
+                    if (!item.disabled) setActiveIndex(index);
+                  }}
+                  onClick={() => selectItem(item)}
+                  className={["flex w-full items-center justify-between gap-sm rounded-lg px-sm py-xs text-left text-sm text-foreground transition-colors duration-fast ease-standard hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none", isActive ? "bg-surface text-primary" : ""].join(" ")}
+                >
+                  <span className="flex flex-col">
+                    <span className="font-medium">{item.label}</span>
+                    {item.description ? <span className="text-xs text-faint">{item.description}</span> : null}
+                  </span>
+                  {isSelected ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    </MotionSafe>
+  );
+}

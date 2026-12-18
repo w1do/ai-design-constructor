@@ -1,4 +1,7 @@
 ---
+{% set default_animation = 'scale-in' %}
+{% set default_blur = true %}
+{% include "base/astro_visual.ts.j2" %}
 {% set widths = {
   "dialog": "max-w-lg rounded-xl",
   "drawer": "max-w-md rounded-t-xl tablet:rounded-xl",
@@ -32,32 +35,62 @@ const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visi
 <button
   type="button"
   data-modal-open={id}
-  class:list={["inline-flex min-h-[{{ touch_target }}] w-fit items-center justify-center rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none", focusVisible, className]}
+  class:list={["inline-flex min-h-[{{ touch_target }}] w-fit items-center justify-center gap-sm rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground uiforge-3d-button hover:bg-primary-hover active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible, className]}
 >
   {triggerLabel}
 </button>
 <dialog
   id={id}
   aria-labelledby={`${id}-title`}
-  class:list={["m-auto max-h-[90vh] w-full overflow-y-auto border border-border bg-surface-elevated p-lg text-foreground shadow-xl backdrop:bg-overlay", widthClasses[variant]]}
+  aria-modal="true"
+  style={visualStyle}
+  data-animation={visualAnimation}
+  data-blur={visualBlur ? "true" : "false"}
+  class:list={["relative m-auto max-h-[90vh] w-full overflow-hidden overflow-y-auto rounded-xl border border-border bg-surface-elevated p-lg text-foreground uiforge-surface uiforge-shadow uiforge-blur-backdrop animate-scale-in backdrop:bg-overlay motion-reduce:animate-none", widthClasses[variant]]}
 >
-  <div class="flex flex-col gap-xs">
-    <h2 id={`${id}-title`} class="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
-    {description ? <p class="text-sm text-muted">{description}</p> : null}
+  <span aria-hidden="true" class="uiforge-blur-layer -right-12 -top-12 h-40 w-40 bg-primary/25"></span>
+  <div class="relative z-10 flex items-center gap-sm text-sm font-semibold text-primary">
+    {visualIconUrl ? (
+      <img src={visualIconUrl} alt="" aria-hidden="true" class="h-5 w-5" />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+        <path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+      </svg>
+    )}
+    <h2 id={`${id}-title`} class:list={["text-xl font-semibold tracking-tight text-foreground", accentClass]}>{title}</h2>
   </div>
-  <div class="mt-md"><slot /></div>
-  <form method="dialog" class="mt-lg">
-    <button type="submit" class:list={["inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border px-md py-sm text-sm font-semibold text-foreground transition-colors duration-fast ease-standard hover:bg-surface motion-reduce:transition-none", focusVisible]}>{closeLabel}</button>
+  {description ? <p class="relative z-10 mt-xs text-sm text-muted">{description}</p> : null}
+  <div class="relative z-10 mt-md"><slot /></div>
+  <form method="dialog" class="relative z-10 mt-lg">
+    <button type="submit" class:list={["inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border px-md py-sm text-sm font-semibold text-foreground transition-all duration-fast ease-standard hover:-translate-y-0.5 hover:bg-surface active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible]}>{closeLabel}</button>
   </form>
 </dialog>
 <script>
   document.querySelectorAll<HTMLButtonElement>("[data-modal-open]").forEach((trigger) => {
     if (trigger.dataset.bound === "true") return;
     trigger.dataset.bound = "true";
+    const dialogId = trigger.getAttribute("data-modal-open");
+    const dialog = dialogId ? document.getElementById(dialogId) : null;
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    const prefersReducedMotion = () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     trigger.addEventListener("click", () => {
-      const dialogId = trigger.getAttribute("data-modal-open");
-      const dialog = dialogId ? document.getElementById(dialogId) : null;
-      if (dialog instanceof HTMLDialogElement) dialog.showModal();
+      dialog.dataset.motion = prefersReducedMotion() ? "reduce" : "full";
+      dialog.showModal();
     });
+    if (dialog.dataset.bound !== "true") {
+      dialog.dataset.bound = "true";
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+      dialog.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          dialog.close();
+        }
+      });
+      dialog.addEventListener("close", () => trigger.focus());
+    }
   });
 </script>

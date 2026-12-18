@@ -1,11 +1,8 @@
 "use client";
 
-{% set stateful = "Modal" in demo_component_names or "Switch" in demo_component_names or "Tabs" in demo_component_names or "Toast" in demo_component_names %}
-{% if stateful %}
 import { useState } from "react";
-{% endif %}
 import {
-{% for name in demo_component_names %}
+{% for name in component_names %}
   {{ name }},
 {% endfor %}
 } from "../components";
@@ -15,16 +12,20 @@ import "../tokens.css";
 const brandName = {{ brand_name | tojson }};
 
 export function DemoPage() {
-{% if "Modal" in demo_component_names %}
+  const [demoDevice, setDemoDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
+{% if "Modal" in component_names %}
   const [modalOpen, setModalOpen] = useState(false);
 {% endif %}
-{% if "Tabs" in demo_component_names %}
+{% if "Modal" in component_names %}
+  const [catalogModal, setCatalogModal] = useState<string | null>(null);
+{% endif %}
+{% if "Tabs" in component_names %}
   const [tabsValue, setTabsValue] = useState("overview");
 {% endif %}
-{% if "Switch" in demo_component_names %}
+{% if "Switch" in component_names %}
   const [switchChecked, setSwitchChecked] = useState(true);
 {% endif %}
-{% if "Toast" in demo_component_names %}
+{% if "Toast" in component_names %}
   const [toastVisible, setToastVisible] = useState(true);
 {% endif %}
 
@@ -44,6 +45,7 @@ export function DemoPage() {
 {% include "react/demo/sections/" ~ section.file ~ ".tsx.j2" %}
 {% endif %}
 {% endfor %}
+{% include "react/demo/sections/catalog.tsx.j2" %}
       </main>
 {% for section in sections %}
 {% if section.component == "Footer" %}

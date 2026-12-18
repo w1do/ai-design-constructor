@@ -1,3 +1,10 @@
+import { Sparkles } from "lucide-react";
+
+{% set default_animation = 'slide-up' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
+
 export type PricingCardsVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
 export interface PricingPlan {
@@ -41,8 +48,8 @@ const paddingClasses: Record<PricingCardsVariant, string> = {
 };
 
 const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
-const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-colors duration-fast ease-standard hover:bg-surface motion-reduce:transition-none";
+const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground uiforge-3d-button hover:bg-primary-hover active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
+const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-all duration-fast ease-standard hover:-translate-y-0.5 hover:bg-surface active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 
 export function PricingCards({
   variant = {{ variants[0] | tojson }},
@@ -54,19 +61,24 @@ export function PricingCards({
   className = "",
 }: PricingCardsProps) {
   return (
-    <section className={["flex flex-col gap-lg", className].filter(Boolean).join(" ")}>
+    <section style={visualStyle} {...visualState} className={["relative flex flex-col gap-lg overflow-hidden rounded-xl p-md uiforge-surface uiforge-shadow", className].filter(Boolean).join(" ")}>
+      <span aria-hidden="true" className="uiforge-blur-layer -right-16 -top-16 h-48 w-48 bg-primary/25" />
       {title || description ? (
-        <div className="flex max-w-2xl flex-col gap-sm">
-          {title ? <h2 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h2> : null}
+        <div className="relative z-10 flex max-w-2xl flex-col gap-sm">
+          <span className="inline-flex items-center gap-sm">
+            {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-5 w-5" /> : <Sparkles aria-hidden="true" className="h-5 w-5 text-primary" />}
+            {title ? <h2 className={["text-2xl font-semibold tracking-tight text-foreground", accentClass].join(" ")}>{title}</h2> : null}
+          </span>
           {description ? <p className="text-base text-muted">{description}</p> : null}
         </div>
       ) : null}
-      <div className={layoutClasses[variant]}>
+      <div className={["relative z-10", layoutClasses[variant]].join(" ")}>
         {plans.map((plan) => (
           <article
             key={plan.name}
             aria-current={plan.featured ? "true" : undefined}
-            className={["flex flex-col gap-md rounded-lg border bg-surface", plan.featured ? "border-primary shadow-lg" : "border-border", paddingClasses[variant]].join(" ")}
+            tabIndex={0}
+            className={["flex flex-col gap-md rounded-lg border bg-surface uiforge-surface transition-transform duration-normal ease-standard hover:-translate-y-1 hover:border-primary/60 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", plan.featured ? "border-primary uiforge-shadow uiforge-glow" : "border-border uiforge-shadow", paddingClasses[variant]].join(" ")}
           >
             <div className="flex flex-col gap-xs">
               <h3 className="text-lg font-semibold text-foreground">{plan.name}</h3>

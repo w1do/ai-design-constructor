@@ -146,6 +146,44 @@ class PipelineSettings(NestedSettings):
     worker_interval_seconds: float = Field(default=1.0, ge=0.05, le=60.0)
     worker_batch_size: int = Field(default=2, ge=1, le=20)
     code_agent: Literal["deterministic", "llm"] = "deterministic"
+    checklist_max_iterations: int = Field(default=2, ge=0, le=5)
+
+
+class MediaAssetsSettings(NestedSettings):
+    mcp_url: str = ""
+    mcp_token: SecretStr | None = None
+    timeout_s: float = Field(default=20.0, ge=0.5, le=60.0)
+    enabled: bool = True
+    max_requests_per_kit: int = Field(default=40, ge=0, le=1000)
+    trusted_hosts: list[str] = Field(default_factory=list)
+
+    @field_validator("mcp_url")
+    @classmethod
+    def validate_mcp_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            return ""
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("MCP media assets mcp_url должен быть адресом http:// или https://")
+        return cleaned
+
+    @field_validator("mcp_token", mode="before")
+    @classmethod
+    def empty_mcp_token_to_none(cls, value: Any) -> Any:
+        if value == "":
+            return None
+        return value
+
+    @field_validator("trusted_hosts")
+    @classmethod
+    def normalize_trusted_hosts(cls, values: list[str]) -> list[str]:
+        normalized: list[str] = []
+        for value in values:
+            host = _normalize_trusted_host(value)
+            if host not in normalized:
+                normalized.append(host)
+        return normalized
 
 
 class SecuritySettings(NestedSettings):
@@ -328,6 +366,7 @@ class Settings(BaseSettings):
     billing: BillingSettings = Field(default_factory=BillingSettings)
     storage: StorageSettings = Field(default_factory=StorageSettings)
     pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
+    media_assets: MediaAssetsSettings = Field(default_factory=MediaAssetsSettings)
 
     @field_validator("enabled_modules")
     @classmethod

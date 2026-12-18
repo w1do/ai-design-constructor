@@ -35,6 +35,8 @@
 | `presets_show` | `presets.view` | Пресет с JSON-спекой | встроенный `builtin:<slug>` или UUID workspace | `test_pipeline_mcp_tools_end_to_end` |
 | `presets_create` | `presets.manage` | Пользовательский пресет workspace | валидация спеки, теги; `idempotency_key`; аудит `preset.created` | `test_pipeline_mcp_tools_end_to_end` |
 | `presets_apply` | `presets.manage` | Применяет пресет к проекту | новая версия спеки; аудит `preset.applied` | `test_pipeline_mcp_tools_end_to_end` |
+| `presets_revisions_list` | `presets.view` | История ревизий встроенного или пользовательского пресета | курсорная пагинация; встроенные ревизии из файлов, пользовательские из `preset_revisions` | `test_preset_revision_mcp_tools_and_scopes` |
+| `presets_rollback` | `presets.manage` | Откат пресета к указанной ревизии | новая активная ревизия-копия, история сохраняется; спеки проектов не меняются; аудит `preset.rolled_back` | `test_preset_revision_mcp_tools_and_scopes` |
 | `export_build` | `exports.build` | Собирает zip-пакет React/Astro/README | `idempotency_key`; `incomplete` и `missing_components`; аудит `export.built` | `test_pipeline_mcp_tools_end_to_end` |
 | `export_download_info` | `projects.view` | Манифест пакета и `download_url` | чужой экспорт — `not_found` | `test_pipeline_mcp_tools_end_to_end` |
 | `billing_plans_list` | `billing.view` | Тарифы Free/Pro/Studio с ценами и лимитами | порядок по цене | `test_mcp_billing_tools` |

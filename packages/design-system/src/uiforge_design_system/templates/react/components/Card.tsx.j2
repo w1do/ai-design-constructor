@@ -2,6 +2,12 @@
 
 import { useId } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
+import { Sparkles } from "lucide-react";
+
+{% set default_animation = 'hover-lift' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
 
 export type CardVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
@@ -36,12 +42,19 @@ export function Card({
   return (
     <article
       aria-labelledby={title ? headingId : undefined}
-      className={["rounded-lg p-lg text-foreground", variantClasses[variant], className].filter(Boolean).join(" ")}
+      style={visualStyle}
+      {...visualState}
+      tabIndex={0}
+      className={["relative overflow-hidden rounded-lg p-lg text-foreground uiforge-surface uiforge-shadow uiforge-border-sweep transition-transform duration-normal ease-standard hover:-translate-y-1 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", variantClasses[variant], className].filter(Boolean).join(" ")}
       {...props}
     >
-      {title ? <h3 id={headingId} className="text-xl font-semibold tracking-tight text-foreground">{title}</h3> : null}
-      {description ? <p className="mt-xs text-sm text-muted">{description}</p> : null}
-      {children ? <div className="mt-md">{children}</div> : null}
+      <span aria-hidden="true" className="uiforge-blur-layer -right-10 -top-10 h-32 w-32 bg-primary/25" />
+      <div className="relative z-10 flex items-center gap-sm">
+        {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-5 w-5" /> : <Sparkles aria-hidden="true" className="h-5 w-5 text-primary" />}
+        {title ? <h3 id={headingId} className={["text-xl font-semibold tracking-tight text-foreground", accentClass].join(" ")}>{title}</h3> : null}
+      </div>
+      {description ? <p className="relative z-10 mt-xs text-sm text-muted">{description}</p> : null}
+      {children ? <div className="relative z-10 mt-md">{children}</div> : null}
     </article>
   );
 }

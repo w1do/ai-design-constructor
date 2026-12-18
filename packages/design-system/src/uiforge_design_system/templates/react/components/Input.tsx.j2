@@ -2,6 +2,12 @@
 
 import { useId } from "react";
 import type { InputHTMLAttributes } from "react";
+import { CircleAlert } from "lucide-react";
+
+{% set default_animation = 'hover-lift' %}
+{% set default_blur = false %}
+{% include "base/react_visual.ts.j2" %}
+
 
 export type InputVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
@@ -16,7 +22,7 @@ const variantClasses: Record<InputVariant, string> = {
 {% endfor %}
 };
 
-const base = "w-full min-h-[{{ touch_target }}] rounded-md border px-sm py-xs text-base text-foreground placeholder:text-faint transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+const base = "w-full min-h-[{{ touch_target }}] rounded-md border px-sm py-xs text-base text-foreground placeholder:text-faint transition-all duration-fast ease-standard hover:border-primary/60 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -38,8 +44,12 @@ export function Input({
   const inputId = id ?? generatedId;
   const describedBy = error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined;
   return (
-    <div className="flex w-full flex-col gap-xs">
-      <label htmlFor={inputId} className="text-sm font-medium text-foreground">{label}</label>
+    <div style={visualStyle} {...visualState} className="relative flex w-full flex-col gap-xs overflow-hidden rounded-xl border border-border bg-surface/60 p-sm uiforge-surface uiforge-shadow">
+      <span aria-hidden="true" className="uiforge-blur-layer -right-10 -top-10 h-24 w-24 bg-primary/20" />
+      <label htmlFor={inputId} className="relative z-10 inline-flex items-center gap-xs text-sm font-medium text-foreground">
+        {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-4 w-4" /> : <CircleAlert aria-hidden="true" className="h-4 w-4 text-primary" />}
+        {label}
+      </label>
       <input
         id={inputId}
         aria-invalid={error ? "true" : undefined}

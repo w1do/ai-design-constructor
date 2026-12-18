@@ -2,6 +2,7 @@ import json
 import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from pathlib import PurePosixPath
 
 from pydantic import ValidationError
 
@@ -29,6 +30,8 @@ VOID_ELEMENTS = frozenset(
 OPENERS = {"(": ")", "[": "]", "{": "}"}
 CLOSERS = {")": "(", "]": "[", "}": "{"}
 EXPORTED_COMPONENT = re.compile(r"^export function [A-Za-z<]", re.MULTILINE)
+RELATIVE_IMPORT = re.compile(r"""(?:from\s+|import\s*\(\s*|import\s+)["'](\.{1,2}/[^"']+)["']""")
+SOURCE_SUFFIXES = (".tsx", ".ts", ".jsx", ".js", ".mjs", ".astro", ".css", ".json")
 
 
 @dataclass(frozen=True)
@@ -168,14 +171,83 @@ def _base_files(target: Target) -> tuple[str, ...]:
             "react/tailwind.config.ts",
             "react/index.ts",
             "react/components/index.ts",
+            "react/lib/motion.tsx",
+            "react/package.json",
+            "react/tsconfig.json",
+            "react/vite-env.d.ts",
+            "tsconfig.json",
             "react/demo/DemoPage.tsx",
         )
     return (
         "astro/tokens.css",
         "astro/styles.css",
         "astro/tailwind.config.mjs",
+        "astro/lib/motion.ts",
+        "astro/package.json",
         "astro/demo/DemoPage.astro",
+        "astro/pages/demo.astro",
     )
+
+
+def _resolve_relative_import(files: dict[str, str], source: str, specifier: str) -> bool:
+    base = PurePosixPath(source).parent
+    raw_parts: list[str] = []
+    for part in (base / specifier).parts:
+        if part == "..":
+            if not raw_parts:
+                return False
+            raw_parts.pop()
+        elif part not in {"", "."}:
+            raw_parts.append(part)
+    target = PurePosixPath(*raw_parts).as_posix()
+    if target in files:
+        return True
+    candidates = [f"{target}{suffix}" for suffix in SOURCE_SUFFIXES]
+    candidates += [f"{target}/index{suffix}" for suffix in (".ts", ".tsx", ".js", ".jsx")]
+    return any(candidate in files for candidate in candidates)
+
+
+def _check_imports(package: ExportPackage) -> list[str]:
+    issues: list[str] = []
+    for path, content in package.files.items():
+        if not path.endswith((".tsx", ".ts", ".jsx", ".js", ".mjs", ".astro")):
+            continue
+        for match in RELATIVE_IMPORT.finditer(content):
+            specifier = match.group(1)
+            if not _resolve_relative_import(package.files, path, specifier):
+                issues.append(f"{path}: импорт {specifier} не резолвится")
+    return issues
+
+
+def _check_package_json(package: ExportPackage) -> list[str]:
+    issues: list[str] = []
+    paths = [path for path in package.files if PurePosixPath(path).name == "package.json"]
+    if not paths:
+        issues.append("package.json: файл отсутствует")
+        return issues
+    for path in paths:
+        try:
+            payload = json.loads(package.files[path])
+        except (json.JSONDecodeError, ValueError) as error:
+            issues.append(f"{path}: package.json не читается ({error})")
+            continue
+        if not isinstance(payload, dict):
+            issues.append(f"{path}: package.json должен быть объектом")
+    return issues
+
+
+def _check_tsconfig(package: ExportPackage) -> list[str]:
+    issues: list[str] = []
+    paths = [path for path in package.files if PurePosixPath(path).name == "tsconfig.json"]
+    for path in paths:
+        try:
+            payload = json.loads(package.files[path])
+        except (json.JSONDecodeError, ValueError) as error:
+            issues.append(f"{path}: tsconfig.json не читается ({error})")
+            continue
+        if not isinstance(payload, dict):
+            issues.append(f"{path}: tsconfig.json должен быть объектом")
+    return issues
 
 
 def _check_component(
@@ -217,6 +289,13 @@ def check_export(package: ExportPackage) -> ExportReport:
             issues.append(f"manifest.json: не читается ({error})")
     if manifest is None:
         manifest = build_manifest(package.spec, package.targets)
+    for required in (
+        "package.json",
+        "checklist-report.json",
+        "assets-report.json",
+    ):
+        if required not in package.files:
+            issues.append(f"{required}: файл отсутствует")
     for target in package.targets:
         for required in _base_files(target):
             if required not in package.files:
@@ -227,7 +306,11 @@ def check_export(package: ExportPackage) -> ExportReport:
                 missing.append(f"{target}/{component.name}")
                 continue
             issues.extend(_check_component(package, target, component.name))
+    issues.extend(_check_imports(package))
+    issues.extend(_check_package_json(package))
+    issues.extend(_check_tsconfig(package))
     incomplete = bool(missing)
+    files = sorted(package.files)
     updated = manifest.model_copy(
         update={
             "targets": list(package.targets),
@@ -241,6 +324,10 @@ def check_export(package: ExportPackage) -> ExportReport:
             "incomplete": incomplete,
             "missing_components": missing,
             "issues": issues,
+            "files": files,
+            "reports": [
+                path for path in files if path in {"checklist-report.json", "assets-report.json"}
+            ],
         }
     )
     package.files["manifest.json"] = (

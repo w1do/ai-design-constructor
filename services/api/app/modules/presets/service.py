@@ -4,17 +4,27 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from uiforge_design_system import PresetCatalog, SpecIssue, validate_spec
+from uiforge_design_system.preset_revisions import (
+    PresetRevisionError,
+    PresetRevisionNotFoundError,
+    PresetRevisionRecord,
+)
+from uiforge_design_system.preset_revisions import list_revisions as list_file_revisions
+from uiforge_design_system.preset_revisions import rollback as rollback_file_revision
+from uiforge_design_system.preset_revisions import save_revision as save_file_revision
+from uiforge_design_system.presets import DEFAULT_PRESETS_DIR
 
 from app.core.container import Container
 from app.core.contracts import ActorContext, AuditEvent, DesignSystemsPort, SpecRecord
 from app.core.errors import AppError, ErrorCode
-from app.modules.presets.models import Preset
-from app.modules.presets.repository import PresetRepository
+from app.modules.presets.models import Preset, PresetRevision
+from app.modules.presets.repository import PresetRepository, PresetRevisionRepository
 
 TAG_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
 BUILTIN_PREFIX = "builtin:"
@@ -32,9 +42,24 @@ class PresetView:
     created_at: datetime | None
 
 
+@dataclass(frozen=True)
+class PresetRevisionView:
+    preset_key: str
+    revision: int
+    content: dict[str, Any]
+    checklist_report: dict[str, Any] | None
+    created_at: datetime
+    reason: str
+    is_active: bool
+
+
+def builtin_presets_root() -> Path:
+    return DEFAULT_PRESETS_DIR
+
+
 @lru_cache
 def default_catalog() -> PresetCatalog:
-    return PresetCatalog.load_default()
+    return PresetCatalog.from_directory(builtin_presets_root())
 
 
 def builtin_slug(name: str) -> str:
@@ -97,12 +122,56 @@ def _decode_cursor(cursor: str) -> tuple[str, str]:
         raise AppError(ErrorCode.VALIDATION_FAILED, "Некорректный курсор пагинации") from exc
 
 
+def _encode_revision_cursor(revision: int) -> str:
+    raw = json.dumps({"revision": revision}, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _decode_revision_cursor(cursor: str) -> int:
+    try:
+        padding = "=" * (-len(cursor) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(cursor + padding))
+        revision = int(payload["revision"])
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise AppError(ErrorCode.VALIDATION_FAILED, "Некорректный курсор пагинации") from exc
+    if revision < 1:
+        raise AppError(ErrorCode.VALIDATION_FAILED, "Некорректный курсор пагинации")
+    return revision
+
+
+def _revision_view_from_record(record: PresetRevisionRecord) -> PresetRevisionView:
+    return PresetRevisionView(
+        preset_key=record.preset_key,
+        revision=record.revision,
+        content=dict(record.content),
+        checklist_report=(
+            dict(record.checklist_report) if record.checklist_report is not None else None
+        ),
+        created_at=record.created_at,
+        reason=record.reason,
+        is_active=record.is_active,
+    )
+
+
+def _revision_view_from_row(row: PresetRevision) -> PresetRevisionView:
+    return PresetRevisionView(
+        preset_key=row.preset_key,
+        revision=row.revision,
+        content=dict(row.content),
+        checklist_report=(dict(row.checklist_report) if row.checklist_report is not None else None),
+        created_at=row.created_at,
+        reason=row.reason,
+        is_active=row.is_active,
+    )
+
+
 class PresetService:
     def __init__(self, session: AsyncSession, container: Container, workspace_id: UUID) -> None:
         self._session = session
         self._container = container
         self._workspace_id = workspace_id
         self._presets = PresetRepository(session, workspace_id)
+        self._revisions = PresetRevisionRepository(session, workspace_id)
 
     async def _all_views(self) -> list[PresetView]:
         custom = [_custom_view(preset) for preset in await self._presets.list_all()]
@@ -167,6 +236,161 @@ class PresetService:
 
     async def show(self, preset_ref: str) -> PresetView:
         return await self._resolve(preset_ref)
+
+    async def _resolve_revision_target(self, preset_key: str) -> tuple[bool, str]:
+        if preset_key.startswith(BUILTIN_PREFIX):
+            for view in _builtin_views():
+                if view.id == preset_key:
+                    return True, preset_key[len(BUILTIN_PREFIX) :]
+            raise AppError(ErrorCode.NOT_FOUND, "Пресет не найден")
+        try:
+            preset_id = UUID(preset_key)
+        except ValueError as exc:
+            candidate = f"{BUILTIN_PREFIX}{preset_key}"
+            for view in _builtin_views():
+                if view.id == candidate:
+                    return True, preset_key
+            raise AppError(
+                ErrorCode.VALIDATION_FAILED, "Некорректный идентификатор пресета"
+            ) from exc
+        preset = await self._presets.get(preset_id)
+        if preset is None:
+            raise AppError(ErrorCode.NOT_FOUND, "Пресет не найден")
+        return False, str(preset.id)
+
+    async def list_revisions(
+        self,
+        preset_key: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 30,
+    ) -> tuple[list[PresetRevisionView], str | None]:
+        is_builtin, key = await self._resolve_revision_target(preset_key)
+        if is_builtin:
+            views = [
+                _revision_view_from_record(record)
+                for record in list_file_revisions(key, directory=builtin_presets_root())
+            ]
+        else:
+            rows = await self._revisions.list_for_key(key)
+            views = [_revision_view_from_row(row) for row in rows]
+        if cursor is not None:
+            before = _decode_revision_cursor(cursor)
+            views = [view for view in views if view.revision < before]
+        page = views[:limit]
+        next_cursor = None
+        if len(views) > limit and page:
+            next_cursor = _encode_revision_cursor(page[-1].revision)
+        return page, next_cursor
+
+    async def save_revision(
+        self,
+        *,
+        preset_key: str,
+        content: dict[str, Any],
+        reason: str = "",
+        checklist_report: dict[str, Any] | None = None,
+    ) -> PresetRevisionView:
+        is_builtin, key = await self._resolve_revision_target(preset_key)
+        validated = validate_spec(content)
+        if validated.spec is None:
+            raise AppError(
+                ErrorCode.VALIDATION_FAILED,
+                "Спека ревизии не прошла валидацию",
+                details={"errors": issues_payload(validated.errors)},
+            )
+        if is_builtin:
+            record = save_file_revision(
+                key,
+                content,
+                reason=reason,
+                checklist_report=checklist_report,
+                directory=builtin_presets_root(),
+            )
+            return _revision_view_from_record(record)
+        clean_reason = reason.strip()[:255]
+        revision = await self._revisions.next_revision(key)
+        await self._revisions.deactivate_all(key)
+        clean_content = validated.spec.model_dump(mode="json")
+        row = await self._revisions.create(
+            preset_key=key,
+            revision=revision,
+            content=clean_content,
+            checklist_report=(dict(checklist_report) if checklist_report is not None else None),
+            reason=clean_reason,
+        )
+        preset = await self._presets.get(UUID(key))
+        if preset is not None:
+            await self._presets.update_content(preset, clean_content)
+        return _revision_view_from_row(row)
+
+    async def rollback(
+        self,
+        *,
+        actor: ActorContext,
+        preset_key: str,
+        revision: int,
+    ) -> PresetView:
+        is_builtin, key = await self._resolve_revision_target(preset_key)
+        if is_builtin:
+            try:
+                record = rollback_file_revision(
+                    key,
+                    revision,
+                    directory=builtin_presets_root(),
+                    reason=f"Откат к ревизии {revision}",
+                )
+            except PresetRevisionNotFoundError as exc:
+                raise AppError(ErrorCode.NOT_FOUND, "Ревизия не найдена") from exc
+            except PresetRevisionError as exc:
+                raise AppError(ErrorCode.VALIDATION_FAILED, str(exc)) from exc
+            default_catalog.cache_clear()
+            view = await self._resolve(f"{BUILTIN_PREFIX}{key}")
+            new_revision = record.revision
+        else:
+            preset_id = UUID(key)
+            preset = await self._presets.get(preset_id)
+            if preset is None:
+                raise AppError(ErrorCode.NOT_FOUND, "Пресет не найден")
+            target = await self._revisions.get_revision(key, revision)
+            if target is None:
+                raise AppError(ErrorCode.NOT_FOUND, "Ревизия не найдена")
+            restored_content = self._clean_content(preset.name, dict(target.content))
+            rows = await self._revisions.list_for_key(key)
+            active = next((row for row in rows if row.is_active), None)
+            if active is None or dict(active.content) != dict(preset.content):
+                await self.save_revision(
+                    preset_key=key,
+                    content=dict(preset.content),
+                    reason="Версия перед откатом",
+                )
+            created = await self.save_revision(
+                preset_key=key,
+                content=restored_content,
+                reason=f"Откат к ревизии {revision}",
+                checklist_report=(
+                    dict(target.checklist_report) if target.checklist_report is not None else None
+                ),
+            )
+            view = _custom_view(preset)
+            new_revision = created.revision
+        await self._container.audit.record(
+            self._session,
+            AuditEvent(
+                workspace_id=self._workspace_id,
+                actor=actor.kind,
+                user_id=actor.user_id,
+                action="preset.rolled_back",
+                entity="preset",
+                entity_id=view.id,
+                details={
+                    "preset_key": preset_key,
+                    "revision": revision,
+                    "new_revision": new_revision,
+                },
+            ),
+        )
+        return view
 
     def _clean_tags(self, tags: list[str]) -> list[str]:
         cleaned: list[str] = []
@@ -247,6 +471,11 @@ class PresetService:
             description=clean_description,
             tags=clean_tags,
             content=clean_content,
+        )
+        await self.save_revision(
+            preset_key=str(preset.id),
+            content=clean_content,
+            reason="Создание пресета",
         )
         await self._container.audit.record(
             self._session,

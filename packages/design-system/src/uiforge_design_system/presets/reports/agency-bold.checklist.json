@@ -1,0 +1,308 @@
+{
+  "components": [
+    {
+      "component": "Button",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Input",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Select",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Switch",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Card",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Badge",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Navbar",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Hero",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "FeatureGrid",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "PricingCards",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Accordion",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Modal",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Tabs",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Table",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Toast",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Footer",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Form",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Dropdown",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Tooltip",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    },
+    {
+      "component": "Avatar",
+      "score": 1.0,
+      "passed": true,
+      "checks": {
+        "icon": true,
+        "background_or_gradient": true,
+        "shadow": true,
+        "min_two_variants": true,
+        "states": true,
+        "animation": true
+      },
+      "defects": [],
+      "needs_manual_work": false
+    }
+  ],
+  "score": 1.0,
+  "passed": true,
+  "pass_score": 1.0,
+  "missing_categories": []
+}

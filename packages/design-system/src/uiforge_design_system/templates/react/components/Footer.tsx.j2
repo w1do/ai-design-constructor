@@ -1,3 +1,10 @@
+import { Sparkles } from "lucide-react";
+
+{% set default_animation = 'fade-in' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
+
 export type FooterVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
 export interface FooterLink {
@@ -51,11 +58,15 @@ export function Footer({
   className = "",
 }: FooterProps) {
   return (
-    <footer className={["border-t border-border bg-surface", className].filter(Boolean).join(" ")}>
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+    <footer style={visualStyle} {...visualState} className={["relative overflow-hidden border-t border-border bg-surface uiforge-surface uiforge-shadow", className].filter(Boolean).join(" ")}>
+      <span aria-hidden="true" className="uiforge-blur-layer -left-16 -top-16 h-48 w-48 bg-primary/25" />
+      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
         <div className={[layoutClasses[variant], "gap-lg"].join(" ")}>
           <div className="flex max-w-md flex-col gap-sm">
-            <p className="text-lg font-bold tracking-tight text-foreground">{brand}</p>
+            <p className="inline-flex items-center gap-sm text-lg font-bold tracking-tight text-foreground">
+              {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-5 w-5" /> : <Sparkles aria-hidden="true" className="h-5 w-5 text-primary" />}
+              {brand}
+            </p>
             {description ? <p className="text-sm text-muted">{description}</p> : null}
           </div>
           <div className={columnLayoutClasses[variant]}>
@@ -65,7 +76,7 @@ export function Footer({
                 <ul role="list" className="flex flex-col gap-xs">
                   {column.links.map((link) => (
                     <li key={link.href}>
-                      <a href={link.href} className={["w-fit rounded-sm text-sm text-muted transition-colors duration-fast ease-standard hover:text-foreground motion-reduce:transition-none", focusVisible].join(" ")}>
+                      <a href={link.href} className={["w-fit rounded-sm text-sm text-muted transition-all duration-fast ease-standard hover:translate-x-0.5 hover:text-foreground active:translate-x-0 disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", focusVisible].join(" ")}>
                         {link.label}
                       </a>
                     </li>

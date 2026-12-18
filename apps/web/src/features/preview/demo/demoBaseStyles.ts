@@ -53,6 +53,7 @@ svg{display:block}
 .dm-btn--sm{height:32px;padding:0 11px;font-size:calc(var(--dm-base)*.75);border-radius:var(--dm-radius-sm)}
 .dm-btn--block{width:100%}
 .dm-btn--hover{filter:brightness(1.1);transform:translateY(-1px)}
+.dm-btn--active{filter:brightness(.95);transform:translateY(0) scale(.98)}
 .dm-btn--focus{outline:2px solid var(--dm-primary);outline-offset:2px}
 .dm-btn--active{filter:brightness(.92)}
 .dm-btn--disabled,.dm-btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;filter:none}

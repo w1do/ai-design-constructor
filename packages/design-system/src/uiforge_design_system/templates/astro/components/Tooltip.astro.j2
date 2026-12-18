@@ -1,0 +1,96 @@
+---
+{% set default_animation = "fade-in" %}
+{% include "base/astro_visual.ts.j2" %}
+{% set variant_classes = {
+  "dark": "border-border bg-surface-elevated text-foreground",
+  "light": "border-border bg-background text-foreground",
+  "accent": "border-primary/40 bg-primary text-primary-foreground",
+} %}
+interface Props {
+  text: string;
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  placement?: "top" | "bottom";
+  disabled?: boolean;
+  class?: string;
+}
+const {
+  text,
+  variant = {{ variants[0] | tojson }},
+  placement = "top",
+  disabled = false,
+  class: className,
+} = Astro.props;
+const tooltipId = `tooltip-${Math.random().toString(36).slice(2, 9)}`;
+const variantClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ variant_classes[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const visualState = [
+  visualBackground ? `background:${visualBackground}` : "",
+  visualShadow ? `box-shadow:${visualShadow}` : "",
+].filter(Boolean).join(";");
+---
+<span
+  data-tooltip
+  data-tooltip-id={tooltipId}
+  data-animation={visualAnimation}
+  data-blur={visualBlur ? "true" : "false"}
+  style={visualState}
+  tabindex={disabled ? "-1" : "0"}
+  aria-describedby={tooltipId}
+  aria-disabled={disabled ? "true" : "false"}
+  class:list={["relative inline-flex items-center gap-xs rounded-sm text-foreground transition-transform duration-fast ease-standard hover:-translate-y-0.5 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", className]}
+>
+  <slot />
+  <span
+    id={tooltipId}
+    role="tooltip"
+    hidden
+    class:list={["absolute left-1/2 z-50 w-max max-w-xs -translate-x-1/2 rounded-lg border px-sm py-xs text-xs font-medium uiforge-surface uiforge-shadow animate-fade-in motion-reduce:animate-none", placement === "bottom" ? "top-full mt-xs" : "bottom-full mb-xs", variantClasses[variant]]}
+  >
+    <span class="inline-flex items-center gap-xs">
+      {visualIconUrl ? (
+        <img src={visualIconUrl} alt="" aria-hidden="true" class="h-3.5 w-3.5" />
+      ) : (
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5 shrink-0">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.8" />
+          <path d="M10 9v4M10 6.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      )}
+      {text}
+    </span>
+  </span>
+</span>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-tooltip]").forEach((root) => {
+    if (root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tooltipId = root.getAttribute("data-tooltip-id");
+    const panel = tooltipId ? document.getElementById(tooltipId) : null;
+    if (!(panel instanceof HTMLElement)) return;
+    const disabled = root.getAttribute("aria-disabled") === "true";
+    const prefersReducedMotion = () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const setOpen = (next: boolean) => {
+      if (disabled && next) return;
+      panel.hidden = !next;
+      root.setAttribute("aria-expanded", next ? "true" : "false");
+      panel.dataset.motion = prefersReducedMotion() ? "reduce" : "full";
+    };
+    root.addEventListener("mouseenter", () => setOpen(true));
+    root.addEventListener("mouseleave", () => setOpen(false));
+    root.addEventListener("focusin", () => setOpen(true));
+    root.addEventListener("focusout", (event) => {
+      if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
+    });
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setOpen(false);
+    });
+    document.addEventListener("mousedown", (event) => {
+      if (!root.contains(event.target as Node)) setOpen(false);
+    });
+  });
+</script>

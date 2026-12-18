@@ -1,12 +1,14 @@
 import json
 import re
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from jinja2 import Environment
 
+from ..categories import COMPONENT_CATEGORIES, category_of
+from ..checklist import ChecklistReport, run_checklist
 from ..colors import css_color_with_alpha
 from ..models import (
     FONT_SIZE_KEYS,
@@ -16,7 +18,7 @@ from ..models import (
     DesignSystemSpec,
     ShadowSpec,
 )
-from ..templating import build_template_env
+from ..templating import TEMPLATES_DIR, build_template_env
 from ..validation import SpecValidationError, validate_spec
 from .checks import check_export
 from .package import TARGETS, ExportPackage, ExportPathError, Target, build_manifest
@@ -152,6 +154,96 @@ def _template_context(spec: DesignSystemSpec) -> dict[str, Any]:
         ],
         "demo_component_names": sorted({section.component for section in sections}),
         "demo_component_count": len({section.component for section in sections}),
+        "component_states": {
+            component.name: list(component.states) for component in spec.components
+        },
+        "component_categories": [
+            {
+                "name": category,
+                "components": [
+                    {
+                        "name": component.name,
+                        "variants": list(component.variants),
+                        "states": list(component.states),
+                    }
+                    for component in spec.components
+                    if component.name in names
+                ],
+            }
+            for category, names in COMPONENT_CATEGORIES.items()
+        ],
+    }
+
+
+def _package_json(environment: Environment) -> str:
+    return _render(environment, "base/package.json.j2", {})
+
+
+def _asset_report_payload(
+    spec: DesignSystemSpec,
+    assets_report: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    if assets_report is not None:
+        return dict(assets_report)
+    requested = 0
+    resolved = 0
+    degraded: list[dict[str, str]] = []
+    mcp_available = False
+    for component in spec.components:
+        for asset in component.assets:
+            requested += 1
+            if asset.source == "media-assets" and asset.url:
+                resolved += 1
+                mcp_available = True
+            else:
+                if asset.source == "media-assets":
+                    mcp_available = True
+                reason = asset.fallback_reason or (
+                    "asset_url_missing"
+                    if asset.source == "media-assets"
+                    else f"{asset.source}_fallback"
+                )
+                degraded.append(
+                    {
+                        "component": component.name,
+                        "kind": asset.type,
+                        "reason": reason,
+                        "fallback": asset.id,
+                    }
+                )
+    return {
+        "requested": requested,
+        "resolved": resolved,
+        "degraded": degraded,
+        "mcp_available": mcp_available,
+    }
+
+
+def _checklist_report_payload(
+    spec: DesignSystemSpec,
+    checklist_report: ChecklistReport | Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    if checklist_report is None:
+        return run_checklist(spec).model_dump(mode="json")
+    if isinstance(checklist_report, ChecklistReport):
+        return checklist_report.model_dump(mode="json")
+    return dict(checklist_report)
+
+
+def _json_report(payload: Mapping[str, Any]) -> str:
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
+def _component_context(
+    context: dict[str, Any],
+    component: Any,
+) -> dict[str, Any]:
+    return {
+        **context,
+        "variants": list(component.variants),
+        "visual": component.visual,
+        "assets": component.assets,
+        "category": category_of(component.name),
     }
 
 
@@ -187,11 +279,23 @@ def _build_react(
         "react/tailwind.config.ts.j2",
         context,
     )
+    files["react/lib/motion.tsx"] = (TEMPLATES_DIR / "react/lib/motion.tsx").read_text(
+        encoding="utf-8"
+    )
+    files["react/package.json"] = _package_json(environment)
+    files["react/tsconfig.json"] = _render(
+        environment,
+        "base/tsconfig.json.j2",
+        {**context, "tsconfig_include": ["components", "demo", "lib", "vite-env.d.ts"]},
+    )
+    files["react/vite-env.d.ts"] = (TEMPLATES_DIR / "react/vite-env.d.ts").read_text(
+        encoding="utf-8"
+    )
     for component in spec.components:
         files[f"react/components/{component.name}.tsx"] = _render(
             environment,
             f"react/components/{component.name}.tsx.j2",
-            {**context, "variants": list(component.variants)},
+            _component_context(context, component),
         )
     files["react/components/index.ts"] = _render(
         environment,
@@ -218,15 +322,24 @@ def _build_astro(
         "astro/tailwind.config.mjs.j2",
         context,
     )
+    files["astro/lib/motion.ts"] = (TEMPLATES_DIR / "astro/lib/motion.ts").read_text(
+        encoding="utf-8"
+    )
+    files["astro/package.json"] = _package_json(environment)
     for component in spec.components:
         files[f"astro/components/{component.name}.astro"] = _render(
             environment,
             f"astro/components/{component.name}.astro.j2",
-            {**context, "variants": list(component.variants)},
+            _component_context(context, component),
         )
     files["astro/demo/DemoPage.astro"] = _render(
         environment,
         "astro/demo/DemoPage.astro.j2",
+        context,
+    )
+    files["astro/pages/demo.astro"] = _render(
+        environment,
+        "astro/pages/demo.astro.j2",
         context,
     )
 
@@ -234,6 +347,8 @@ def _build_astro(
 def build_export_package(
     spec: DesignSystemSpec,
     targets: Sequence[Target] = TARGETS,
+    checklist_report: ChecklistReport | Mapping[str, Any] | None = None,
+    assets_report: Mapping[str, Any] | None = None,
 ) -> ExportPackage:
     result = validate_spec(spec)
     if result.spec is None:
@@ -244,6 +359,11 @@ def build_export_package(
     context = _template_context(validated)
     files: dict[str, str] = {
         "design-system.json": _json_spec(validated),
+        "package.json": _package_json(environment),
+        "checklist-report.json": _json_report(
+            _checklist_report_payload(validated, checklist_report)
+        ),
+        "assets-report.json": _json_report(_asset_report_payload(validated, assets_report)),
         "manifest.json": (
             json.dumps(
                 build_manifest(validated, selected).model_dump(mode="json"),
@@ -255,6 +375,19 @@ def build_export_package(
     }
     if "react" in selected:
         _build_react(validated, files, context, environment)
+        files["tsconfig.json"] = _render(
+            environment,
+            "base/tsconfig.json.j2",
+            {
+                **context,
+                "tsconfig_include": [
+                    "react/components",
+                    "react/demo",
+                    "react/lib",
+                    "react/vite-env.d.ts",
+                ],
+            },
+        )
     if "astro" in selected:
         _build_astro(validated, files, context, environment)
     tokens_css = _render(environment, "base/tokens.css.j2", context)

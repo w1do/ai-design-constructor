@@ -1,0 +1,42 @@
+
+#### Tables
+Плотная категория. Уместно: тонкая граница, лёгкая тень контейнера, иконки сортировки и действий, hover-подсветка строки, компактная типографика с контрастом весов, опционально один градиентный акцент в шапке. Неуместно: backdrop-blur, conic sweep, 3D-press, градиентный текст, цветные свечения, несколько теней.
+```json
+{
+  "name": "Table",
+  "description": "Таблица с плотными строками и минимальными эффектами.",
+  "variants": ["default", "striped", "compact"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-arrow-up-down",
+      "url": "https://media.uiforge.app/icons/arrow-up-down.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Сортировка"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-arrow-up-down",
+      "url": "https://media.uiforge.app/icons/arrow-up-down.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Сортировка"
+    },
+    "background": "surface #121525, шапка #171B2D, чётные строки без градиентов",
+    "shadow": "0 1px 0 rgba(255,255,255,.06), одна лёгкая тень без свечения",
+    "blur": false,
+    "animation": "fade-in",
+    "typography_accent": "Inter 600 заголовки столбцов, 400 ячейки, табличные цифры"
+  },
+  "tokens": [
+    "colors.dark.surface",
+    "colors.dark.surface_elevated",
+    "colors.dark.border",
+    "colors.dark.text_secondary",
+    "spacing.sm",
+    "typography.sizes.sm"
+  ]
+}
+```

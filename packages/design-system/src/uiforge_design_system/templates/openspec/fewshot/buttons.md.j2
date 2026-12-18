@@ -1,0 +1,43 @@
+
+#### Buttons
+Уместно: градиентная заливка, многослойное цветное свечение, conic border sweep, 3D press-эффект, иконка из набора, градиентный акцент. Неуместно: backdrop-blur, фоновая иллюстрация внутри кнопки, эмодзи вместо иконки.
+```json
+{
+  "name": "Button",
+  "description": "Основная CTA-кнопка с градиентом, свечением и 3D press-эффектом.",
+  "variants": ["primary", "secondary", "ghost"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-arrow-right",
+      "url": "https://media.uiforge.app/icons/arrow-right.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Стрелка вправо"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-arrow-right",
+      "url": "https://media.uiforge.app/icons/arrow-right.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Стрелка вправо"
+    },
+    "background": "linear-gradient(135deg, #713CFF, #A855F7)",
+    "shadow": "0 1px 0 rgba(255,255,255,.18) inset, 0 8px 24px -8px rgba(113,60,255,.65)",
+    "blur": false,
+    "animation": "3d-press",
+    "typography_accent": "Inter 600, контраст текста к градиенту не ниже min_contrast"
+  },
+  "tokens": [
+    "colors.dark.primary",
+    "colors.dark.primary_hover",
+    "colors.dark.primary_foreground",
+    "radii.md",
+    "shadows.glow",
+    "motion.durations.fast",
+    "typography.weights.semibold"
+  ]
+}
+```

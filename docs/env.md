@@ -98,6 +98,19 @@ UIFORGE_SECURITY__COOKIE_SAMESITE=lax
 
 Ключ хранится только в `SecretStr`, не логируется и не возвращается API. Проверка соединения — `POST /api/v1/llm/check` и MCP `llm_check` с `max_tokens=256`; генерация использует `max_output_tokens` (40000, чтобы reasoning и полный JSON-спека помещались в один ответ) и `reasoning_effort` (по умолчанию `low`). Запросы идут с `stream=true`: контент собирается из SSE-чанков, `reasoning_content` игнорируется и не логируется. Ответ с `finish_reason=length` считается `partial_response` (накопленный текст передаётся в цикл исправления), пустой `content` — ошибкой `llm_empty_response`. Вызовы идут через `safe_http`-проверку `base_url`; ретраи — только для HTTP 5xx/429 и сетевых ошибок (`max_attempts`, `backoff_seconds`), таймаут не повторяется и даёт `llm_timeout`, ошибки 4xx — `llm_http_error` без ретрая, сетевые после попыток — `llm_connection_error`. Причина отказа пишется в structlog с типом исключения, HTTP-статусом и длительностью, без тела запроса и секретов. `UIFORGE_LLM__TRUSTED_HOSTS` снимает только проверку публичности IP для точно совпадающего хоста `base_url`; редиректы на другие хосты проверяются как обычно.
 
+## MCP media assets
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `UIFORGE_MEDIA_ASSETS__MCP_URL` | пусто | Streamable HTTP адрес MCP-сервера media assets (`http://` или `https://`); пусто — MCP выключен, генерация использует фолбэки |
+| `UIFORGE_MEDIA_ASSETS__MCP_TOKEN` | не задан | Bearer-токен MCP-сервера, `SecretStr`; в логах и `safe_dump()` маскируется |
+| `UIFORGE_MEDIA_ASSETS__TIMEOUT_S` | `5` | таймаут одного запроса к MCP и проверки URL ассета, 0.5–60 |
+| `UIFORGE_MEDIA_ASSETS__ENABLED` | `true` | разрешить запросы к MCP; недоступность и ошибки не блокируют генерацию |
+| `UIFORGE_MEDIA_ASSETS__MAX_REQUESTS_PER_KIT` | `24` | квота фактических запросов `assets_search` на один UI-кит; попадания в кэш не считаются |
+| `UIFORGE_MEDIA_ASSETS__TRUSTED_HOSTS` | `[]` | JSON-список хостов ассетов, для которых пропускается проверка публичности IP (loopback, link-local и metadata запрещены всегда); например `["n8n.w1do.ru"]`, если домен резолвится в fake-IP локального прокси |
+
+Клиент `services/api/app/modules/pipeline/assets/client.py` ходит в инструмент `assets_search` по Streamable HTTP (`mcp` SDK), ведёт сессию с `mcp-session-id` из `initialize` (при ошибке `Session not found` один раз переинициализирует сессию), понимает ответ SSE с JSON-текстом в виде массива групп `[{count, results}]` и прежние формы, кэширует подборки в памяти по ключу `(query, kind)` и считает квоту на кит. URL каждого ассета перед использованием проверяется через `safe_http` (`validate_public_url`, fetch с таймаутом), формат — по `Content-Type` или расширению (`svg`, `png`, `webp`, `jpeg`, `avif`, `gif`). Недоступность MCP, пустая выдача, ошибка URL или формата дают фолбэк на CSS-градиент из токенов `#713CFF`/`#A855F7` или встроенную SVG-иконку и запись в `AssetsReport.degraded`.
+
 ## Хранилище
 
 | Переменная | По умолчанию | Назначение |

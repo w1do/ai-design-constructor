@@ -1,4 +1,10 @@
 import type { HTMLAttributes } from "react";
+import { Tag } from "lucide-react";
+
+{% set default_animation = 'scale-pop' %}
+{% set default_blur = true %}
+{% include "base/react_visual.ts.j2" %}
+
 
 export type BadgeVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
 
@@ -29,10 +35,16 @@ export function Badge({
   return (
     <span
       role="status"
-      className={["inline-flex w-fit items-center rounded-full px-sm py-xs text-xs font-medium", variantClasses[variant], className].filter(Boolean).join(" ")}
+      style={visualStyle}
+      {...visualState}
+      className={["relative inline-flex w-fit items-center gap-xs overflow-hidden rounded-full px-sm py-xs text-xs font-medium uiforge-surface uiforge-shadow uiforge-border-sweep transition-transform duration-fast ease-standard hover:-translate-y-0.5 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-transform motion-reduce:transition-none motion-reduce:animate-none", variantClasses[variant], className].filter(Boolean).join(" ")}
       {...props}
     >
-      {children}
+      <span aria-hidden="true" className="uiforge-blur-layer -right-4 -top-4 h-10 w-10 bg-primary/30" />
+      <span className="relative z-10 inline-flex items-center gap-xs">
+        {visualIconUrl ? <img src={visualIconUrl} alt="" aria-hidden="true" className="h-3 w-3" /> : <Tag aria-hidden="true" className="h-3 w-3" />}
+        {children}
+      </span>
     </span>
   );
 }

@@ -79,14 +79,14 @@ class OpenSpecComponent(StrictModel):
     name: ComponentName
     purpose: ShortText
     variants: Annotated[list[VariantName], Field(min_length=1, max_length=20)]
-    states: Annotated[list[StateName], Field(min_length=1, max_length=5)]
+    states: Annotated[list[StateName], Field(min_length=1, max_length=6)]
     accessibility: ShortText
 
 
 class OpenSpecBehavior(StrictModel):
     component: ComponentName
     summary: OpenSpecText
-    states: Annotated[list[StateName], Field(min_length=1, max_length=5)]
+    states: Annotated[list[StateName], Field(min_length=1, max_length=6)]
 
 
 class OpenSpecAccessibility(StrictModel):

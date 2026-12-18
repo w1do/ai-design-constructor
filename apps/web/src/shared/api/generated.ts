@@ -1146,6 +1146,14 @@ export interface components {
             references_analysis: {
                 [key: string]: unknown;
             } | null;
+            /** Assets Report */
+            assets_report?: {
+                [key: string]: unknown;
+            } | null;
+            /** Checklist Report */
+            checklist_report?: {
+                [key: string]: unknown;
+            } | null;
             /** Spec Version */
             spec_version: number | null;
             /** Attempt */

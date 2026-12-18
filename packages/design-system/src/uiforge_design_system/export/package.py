@@ -24,6 +24,8 @@ class ExportManifest(StrictModel):
     incomplete: bool = False
     missing_components: list[str] = Field(default_factory=list)
     issues: list[str] = Field(default_factory=list)
+    files: list[str] = Field(default_factory=list)
+    reports: list[str] = Field(default_factory=list)
 
 
 @dataclass

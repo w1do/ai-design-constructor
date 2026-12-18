@@ -13,6 +13,7 @@ export const allStates: readonly ComponentState[] = componentStates;
 
 export const componentStateLabels: Record<ComponentState, string> = {
   hover: ru.studio.components.stateHover,
+  active: ru.studio.components.stateActive,
   focus: ru.studio.components.stateFocus,
   disabled: ru.studio.components.stateDisabled,
   loading: ru.studio.components.stateLoading,

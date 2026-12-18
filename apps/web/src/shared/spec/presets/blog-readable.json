@@ -6,7 +6,12 @@
     "version": "1.0.0",
     "schema_version": "1.0",
     "default_theme": "light",
-    "tags": ["blog", "light", "readable", "editorial"]
+    "tags": [
+      "blog",
+      "light",
+      "readable",
+      "editorial"
+    ]
   },
   "tokens": {
     "colors": {
@@ -148,7 +153,9 @@
         "standard": "cubic-bezier(0.25, 0.1, 0.25, 1)",
         "emphasized": "cubic-bezier(0.3, 0, 0, 1)"
       },
-      "animations": ["fade-in"]
+      "animations": [
+        "fade-in"
+      ]
     },
     "breakpoints": {
       "mobile": 360,
@@ -161,11 +168,27 @@
     {
       "name": "Button",
       "description": "Кнопка действия: основной, вторичный, призрачный, опасный и контурный варианты.",
-      "variants": ["primary", "secondary", "ghost", "danger", "outline"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "primary",
+        "secondary",
+        "ghost",
+        "danger",
+        "outline"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "button",
-        "aria": ["aria-busy", "aria-disabled"],
+        "aria": [
+          "aria-busy",
+          "aria-disabled"
+        ],
         "keyboard": "Enter и Space запускают действие; Tab переводит фокус.",
         "min_contrast": 4.5
       },
@@ -182,16 +205,63 @@
         "spacing.sm",
         "motion.durations.fast",
         "typography.sizes.sm"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-arrow-right",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Действие",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-button",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Button из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-arrow-right",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Действие",
+          "fallback_reason": null
+        },
+        "background": "linear-gradient(135deg, #1e40af, #1e3a8a)",
+        "shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px 0 rgba(0, 0, 0, 0.32), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": false,
+        "animation": "3d-press",
+        "typography_accent": "Inter 600, контраст текста к градиенту не ниже min_contrast"
+      }
     },
     {
       "name": "Input",
       "description": "Поле ввода с подписью, подсказкой и сообщением об ошибке.",
-      "variants": ["default", "filled", "invalid"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "filled",
+        "invalid"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "textbox",
-        "aria": ["aria-invalid", "aria-describedby"],
+        "aria": [
+          "aria-invalid",
+          "aria-describedby"
+        ],
         "keyboard": "Tab переводит фокус, ввод идёт с клавиатуры; ошибка озвучивается через aria-describedby.",
         "min_contrast": 4.5
       },
@@ -208,16 +278,63 @@
         "radii.md",
         "spacing.md",
         "typography.sizes.base"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-search",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Поиск",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-input",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Input из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-search",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Поиск",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff с границей #e3ddd3",
+        "shadow": "0 1px 2px 0 rgba(0, 0, 0, 0.24)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 400 базовый текст, label 500"
+      }
     },
     {
       "name": "Select",
       "description": "Выпадающий список с нативной семантикой, подписью и состоянием ошибки.",
-      "variants": ["default", "filled", "invalid"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "filled",
+        "invalid"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "combobox",
-        "aria": ["aria-expanded", "aria-controls"],
+        "aria": [
+          "aria-expanded",
+          "aria-controls"
+        ],
         "keyboard": "Space и Enter раскрывают список, стрелки выбирают пункт, Esc закрывает.",
         "min_contrast": 4.5
       },
@@ -233,16 +350,62 @@
         "radii.md",
         "spacing.sm",
         "typography.sizes.base"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-chevron-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Раскрыть список",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-select",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Select из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-chevron-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Раскрыть список",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff с границей #e3ddd3",
+        "shadow": "0 1px 2px 0 rgba(0, 0, 0, 0.24)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 400 базовый текст, label 500"
+      }
     },
     {
       "name": "Switch",
       "description": "Переключатель с подписью и состояниями checked, disabled и focus.",
-      "variants": ["default", "compact"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "compact"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "switch",
-        "aria": ["aria-checked", "aria-disabled"],
+        "aria": [
+          "aria-checked",
+          "aria-disabled"
+        ],
         "keyboard": "Space переключает состояние, Tab переводит фокус.",
         "min_contrast": 4.5
       },
@@ -258,16 +421,63 @@
         "radii.full",
         "spacing.sm",
         "motion.durations.fast"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-toggle-left",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Переключатель",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-switch",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Switch из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-toggle-left",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Переключатель",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff с границей #e3ddd3",
+        "shadow": "0 1px 2px 0 rgba(0, 0, 0, 0.24)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 400 базовый текст, label 500"
+      }
     },
     {
       "name": "Card",
       "description": "Карточка контента с вариантами по умолчанию, приподнятым, контурным и интерактивным.",
-      "variants": ["default", "elevated", "outlined", "interactive"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "elevated",
+        "outlined",
+        "interactive"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "group",
-        "aria": ["aria-labelledby"],
+        "aria": [
+          "aria-labelledby"
+        ],
         "keyboard": "Интерактивная карточка доступна через Tab, Enter открывает вложенную ссылку.",
         "min_contrast": 4.5
       },
@@ -283,16 +493,65 @@
         "radii.lg",
         "spacing.lg",
         "shadows.md"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-sparkles",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Искры",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-card",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Card из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-sparkles",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Искры",
+          "fallback_reason": null
+        },
+        "background": "radial-gradient(120% 80% at 100% 0%, rgba(30, 64, 175, 0.28), transparent 60%), #ffffff",
+        "shadow": "0 24px 64px 0 rgba(0, 0, 0, 0.48), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": true,
+        "animation": "hover-lift",
+        "typography_accent": "заголовок 600 с градиентным акцентом primary через background-clip:text"
+      }
     },
     {
       "name": "Badge",
       "description": "Небольшая метка статуса или категории с цветовыми вариантами.",
-      "variants": ["default", "primary", "success", "warning", "danger", "outline"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "primary",
+        "success",
+        "warning",
+        "danger",
+        "outline"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "status",
-        "aria": ["aria-label"],
+        "aria": [
+          "aria-label"
+        ],
         "keyboard": "Статический элемент, читается скринридером без фокуса.",
         "min_contrast": 4.5
       },
@@ -308,16 +567,63 @@
         "radii.full",
         "spacing.xs",
         "typography.sizes.xs"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-check-circle",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Готово",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-badge",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Badge из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-check-circle",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Готово",
+          "fallback_reason": null
+        },
+        "background": "linear-gradient(135deg, rgba(30, 64, 175, 0.28), rgba(231, 233, 245, 0.14)), #ffffff",
+        "shadow": "0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": false,
+        "animation": "pulse",
+        "typography_accent": "Inter 600, uppercase-подпись с увеличенным letter-spacing"
+      }
     },
     {
       "name": "Navbar",
       "description": "Верхняя навигация с логотипом, ссылками, мобильным меню и CTA.",
-      "variants": ["default", "centered", "transparent"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "centered",
+        "transparent"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "navigation",
-        "aria": ["aria-label", "aria-expanded"],
+        "aria": [
+          "aria-label",
+          "aria-expanded"
+        ],
         "keyboard": "Tab идёт по ссылкам; Enter и Space открывают мобильное меню, Esc закрывает.",
         "min_contrast": 4.5
       },
@@ -333,16 +639,62 @@
         "radii.lg",
         "spacing.md",
         "breakpoints.tablet"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-menu",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Меню",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-navbar",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Navbar из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-menu",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Меню",
+          "fallback_reason": null
+        },
+        "background": "linear-gradient(180deg, rgba(250, 248, 244, 0.72), rgba(250, 248, 244, 0.72)), #faf8f4",
+        "shadow": "0 4px 12px 0 rgba(0, 0, 0, 0.32)",
+        "blur": true,
+        "animation": "fade-in",
+        "typography_accent": "Inter 500 пункты, 600 активный пункт"
+      }
     },
     {
       "name": "Hero",
       "description": "Первый экран с оффером, подзаголовком, действиями и визуальным акцентом.",
-      "variants": ["split", "centered", "minimal"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "split",
+        "centered",
+        "minimal"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "region",
-        "aria": ["aria-labelledby"],
+        "aria": [
+          "aria-labelledby"
+        ],
         "keyboard": "Кнопки действий доступны с клавиатуры; декоративный визуал скрыт от скринридеров.",
         "min_contrast": 4.5
       },
@@ -358,16 +710,62 @@
         "colors.dark.primary",
         "typography.sizes.4xl",
         "spacing.xxxl"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-sparkles",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Первый экран",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-hero",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Hero из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-sparkles",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Первый экран",
+          "fallback_reason": null
+        },
+        "background": "radial-gradient(120% 80% at 100% 0%, rgba(30, 64, 175, 0.28), transparent 60%), #ffffff",
+        "shadow": "0 24px 64px 0 rgba(0, 0, 0, 0.48), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": true,
+        "animation": "hover-lift",
+        "typography_accent": "заголовок 600 с градиентным акцентом primary через background-clip:text"
+      }
     },
     {
       "name": "FeatureGrid",
       "description": "Сетка преимуществ продукта с иконками и краткими описаниями.",
-      "variants": ["cards", "list", "icons"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "cards",
+        "list",
+        "icons"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "list",
-        "aria": ["aria-labelledby"],
+        "aria": [
+          "aria-labelledby"
+        ],
         "keyboard": "Элементы списка читаются по порядку; ссылки в карточках доступны с клавиатуры.",
         "min_contrast": 4.5
       },
@@ -383,16 +781,62 @@
         "spacing.lg",
         "radii.lg",
         "typography.sizes.lg"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-layout-grid",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Сетка возможностей",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-featuregrid",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента FeatureGrid из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-layout-grid",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Сетка возможностей",
+          "fallback_reason": null
+        },
+        "background": "radial-gradient(120% 80% at 100% 0%, rgba(30, 64, 175, 0.28), transparent 60%), #ffffff",
+        "shadow": "0 24px 64px 0 rgba(0, 0, 0, 0.48), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": true,
+        "animation": "hover-lift",
+        "typography_accent": "заголовок 600 с градиентным акцентом primary через background-clip:text"
+      }
     },
     {
       "name": "PricingCards",
       "description": "Карточки тарифов с выделенным планом, списком возможностей и CTA.",
-      "variants": ["three-tier", "two-tier", "compact"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "three-tier",
+        "two-tier",
+        "compact"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "list",
-        "aria": ["aria-labelledby"],
+        "aria": [
+          "aria-labelledby"
+        ],
         "keyboard": "Кнопки тарифов доступны с клавиатуры, выбранный тариф помечен aria-current.",
         "min_contrast": 4.5
       },
@@ -408,16 +852,63 @@
         "spacing.xl",
         "radii.lg",
         "typography.sizes.2xl"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-credit-card",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Тариф",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-pricingcards",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента PricingCards из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-credit-card",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Тариф",
+          "fallback_reason": null
+        },
+        "background": "radial-gradient(120% 80% at 100% 0%, rgba(30, 64, 175, 0.28), transparent 60%), #ffffff",
+        "shadow": "0 24px 64px 0 rgba(0, 0, 0, 0.48), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": true,
+        "animation": "hover-lift",
+        "typography_accent": "заголовок 600 с градиентным акцентом primary через background-clip:text"
+      }
     },
     {
       "name": "Accordion",
       "description": "Раскрывающиеся пункты для частых вопросов и пояснений.",
-      "variants": ["default", "contained", "separated"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "contained",
+        "separated"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "group",
-        "aria": ["aria-expanded", "aria-controls"],
+        "aria": [
+          "aria-expanded",
+          "aria-controls"
+        ],
         "keyboard": "Enter и Space раскрывают пункт, стрелки переходят между заголовками.",
         "min_contrast": 4.5
       },
@@ -433,16 +924,63 @@
         "spacing.md",
         "radii.md",
         "motion.durations.normal"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-chevron-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Раскрыть раздел",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-accordion",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Accordion из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-chevron-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Раскрыть раздел",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff с границей #e3ddd3",
+        "shadow": "0 12px 32px 0 rgba(0, 0, 0, 0.4)",
+        "blur": true,
+        "animation": "fade-in",
+        "typography_accent": "Inter 500 пункты, 600 выбранный пункт"
+      }
     },
     {
       "name": "Modal",
       "description": "Модальное окно с ловушкой фокуса, закрытием по Esc и возвратом фокуса.",
-      "variants": ["dialog", "drawer", "confirm"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "dialog",
+        "drawer",
+        "confirm"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "dialog",
-        "aria": ["aria-modal", "aria-labelledby"],
+        "aria": [
+          "aria-modal",
+          "aria-labelledby"
+        ],
         "keyboard": "Esc закрывает, Tab удерживается внутри окна, фокус возвращается на триггер.",
         "min_contrast": 4.5
       },
@@ -458,16 +996,63 @@
         "radii.xl",
         "spacing.lg",
         "shadows.xl"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-x",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Закрыть",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-modal",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Modal из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-x",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Закрыть",
+          "fallback_reason": null
+        },
+        "background": "radial-gradient(120% 90% at 100% 0%, rgba(30, 64, 175, 0.32), transparent 60%), #ffffff",
+        "shadow": "0 24px 64px 0 rgba(0, 0, 0, 0.48), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": true,
+        "animation": "scale-pop",
+        "typography_accent": "заголовок Inter 600, градиентный акцент только в иконке-бейдже"
+      }
     },
     {
       "name": "Tabs",
       "description": "Вкладки с ролями tab, tablist и tabpanel и управлением с клавиатуры.",
-      "variants": ["underline", "pills", "contained"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "underline",
+        "pills",
+        "contained"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "tablist",
-        "aria": ["aria-selected", "aria-controls"],
+        "aria": [
+          "aria-selected",
+          "aria-controls"
+        ],
         "keyboard": "Стрелки влево и вправо переключают вкладки, Home и End идут к краям.",
         "min_contrast": 4.5
       },
@@ -483,16 +1068,63 @@
         "spacing.sm",
         "radii.md",
         "typography.sizes.sm"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-layout-grid",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Вкладки",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-tabs",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Tabs из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-layout-grid",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Вкладки",
+          "fallback_reason": null
+        },
+        "background": "linear-gradient(135deg, rgba(30, 64, 175, 0.24), rgba(231, 233, 245, 0.12)), #ffffff",
+        "shadow": "0 4px 12px 0 rgba(0, 0, 0, 0.32)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 600 активная вкладка, 400 остальные"
+      }
     },
     {
       "name": "Table",
       "description": "Таблица данных с заголовком, зеброй и мобильным представлением карточками.",
-      "variants": ["default", "striped", "compact"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "default",
+        "striped",
+        "compact"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "table",
-        "aria": ["aria-labelledby", "aria-describedby"],
+        "aria": [
+          "aria-labelledby",
+          "aria-describedby"
+        ],
         "keyboard": "Строки и ссылки доступны с клавиатуры; на мобильных строки складываются в карточки.",
         "min_contrast": 4.5
       },
@@ -508,16 +1140,64 @@
         "spacing.sm",
         "radii.md",
         "typography.sizes.sm"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-arrow-up-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Сортировка",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-table",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Table из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-arrow-up-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Сортировка",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff, шапка #ffffff, без градиентов",
+        "shadow": "0 1px 2px 0 rgba(0, 0, 0, 0.24)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 600 заголовки столбцов, 400 ячейки, табличные цифры"
+      }
     },
     {
       "name": "Toast",
       "description": "Всплывающее уведомление с вариантами info, success, warning и danger.",
-      "variants": ["info", "success", "warning", "danger"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "status",
-        "aria": ["aria-live", "aria-atomic"],
+        "aria": [
+          "aria-live",
+          "aria-atomic"
+        ],
         "keyboard": "Уведомление не перехватывает фокус; кнопка закрытия доступна с Tab.",
         "min_contrast": 4.5
       },
@@ -533,16 +1213,62 @@
         "colors.dark.danger",
         "spacing.md",
         "shadows.lg"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-bell",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Уведомление",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-toast",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Toast из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-bell",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Уведомление",
+          "fallback_reason": null
+        },
+        "background": "radial-gradient(120% 90% at 100% 0%, rgba(30, 64, 175, 0.32), transparent 60%), #ffffff",
+        "shadow": "0 24px 64px 0 rgba(0, 0, 0, 0.48), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": true,
+        "animation": "scale-pop",
+        "typography_accent": "заголовок Inter 600, градиентный акцент только в иконке-бейдже"
+      }
     },
     {
       "name": "Footer",
       "description": "Подвал с логотипом, колонками ссылок и служебной подписью.",
-      "variants": ["simple", "columns", "compact"],
-      "states": ["hover", "focus", "disabled", "loading", "error"],
+      "variants": [
+        "simple",
+        "columns",
+        "compact"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
       "a11y": {
         "role": "contentinfo",
-        "aria": ["aria-label"],
+        "aria": [
+          "aria-label"
+        ],
         "keyboard": "Ссылки подвала доступны по Tab в порядке колонок.",
         "min_contrast": 4.5
       },
@@ -558,7 +1284,330 @@
         "spacing.xl",
         "typography.sizes.sm",
         "motion.durations.fast"
-      ]
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-link",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Ссылка",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-footer",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Footer из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-link",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Ссылка",
+          "fallback_reason": null
+        },
+        "background": "linear-gradient(180deg, rgba(250, 248, 244, 0.72), rgba(250, 248, 244, 0.72)), #faf8f4",
+        "shadow": "0 4px 12px 0 rgba(0, 0, 0, 0.32)",
+        "blur": true,
+        "animation": "fade-in",
+        "typography_accent": "Inter 500 пункты, 600 активный пункт"
+      }
+    },
+    {
+      "name": "Form",
+      "description": "Форма сбора заявки: заголовок, поля, подсказки и защищённая отправка.",
+      "variants": [
+        "stacked",
+        "inline",
+        "grid"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
+      "a11y": {
+        "role": "form",
+        "aria": [
+          "aria-labelledby",
+          "aria-describedby"
+        ],
+        "keyboard": "Tab обходит поля по порядку; Enter отправляет форму с валидными данными.",
+        "min_contrast": 4.5
+      },
+      "responsive": {
+        "mobile": "Один столбец, поля на всю ширину, кнопка отправки внизу.",
+        "tablet": "Два столбца для коротких полей, кнопка прижата к правому краю.",
+        "desktop": "Сетка полей по ширине формы, подсказки под полями.",
+        "wide": "Ширина формы ограничена, поля и кнопка выровнены по сетке."
+      },
+      "tokens": [
+        "colors.light.surface",
+        "colors.dark.surface",
+        "radii.lg",
+        "spacing.md",
+        "shadows.sm",
+        "typography.sizes.sm"
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-shield-check",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Защищённая отправка",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-form",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Form из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-shield-check",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Защищённая отправка",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff на фоне #faf8f4, без градиентной заливки полей",
+        "shadow": "0 1px 2px 0 rgba(0, 0, 0, 0.24)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 600 у заголовка формы, 400 у подсказок"
+      }
+    },
+    {
+      "name": "Dropdown",
+      "description": "Выпадающее меню действий с выбранным пунктом и закрытием по Escape.",
+      "variants": [
+        "default",
+        "mega",
+        "context"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
+      "a11y": {
+        "role": "menu",
+        "aria": [
+          "aria-haspopup",
+          "aria-expanded"
+        ],
+        "keyboard": "Enter и стрелки открывают и перемещают по пунктам; Escape закрывает меню.",
+        "min_contrast": 4.5
+      },
+      "responsive": {
+        "mobile": "Меню раскрывается на всю ширину экрана под триггером.",
+        "tablet": "Меню шириной триггера, пункты с увеличенной областью нажатия.",
+        "desktop": "Меню шириной по содержимому, выравнивание по правому краю триггера.",
+        "wide": "Меню с увеличенными отступами, мега-вариант в несколько колонок."
+      },
+      "tokens": [
+        "colors.light.surface_elevated",
+        "colors.dark.surface_elevated",
+        "radii.md",
+        "spacing.sm",
+        "shadows.lg",
+        "typography.sizes.sm"
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-chevron-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Раскрыть меню",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-dropdown",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Dropdown из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-chevron-down",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Раскрыть меню",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff с границей #e3ddd3",
+        "shadow": "0 12px 32px 0 rgba(0, 0, 0, 0.4)",
+        "blur": true,
+        "animation": "fade-in",
+        "typography_accent": "Inter 500 пункты, 600 выбранный пункт"
+      }
+    },
+    {
+      "name": "Tooltip",
+      "description": "Всплывающая подсказка к элементу с закрытием по Escape и клику вне области.",
+      "variants": [
+        "dark",
+        "light",
+        "accent"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
+      "a11y": {
+        "role": "tooltip",
+        "aria": [
+          "aria-describedby"
+        ],
+        "keyboard": "Подсказка показывается при фокусе и скрывается по Escape.",
+        "min_contrast": 4.5
+      },
+      "responsive": {
+        "mobile": "Подсказка над элементом, ширина ограничена шириной экрана.",
+        "tablet": "Подсказка над элементом по центру триггера.",
+        "desktop": "Подсказка над элементом с отступом от края области.",
+        "wide": "Подсказка с увеличенным отступом и максимальной шириной текста."
+      },
+      "tokens": [
+        "colors.light.surface_elevated",
+        "colors.dark.surface_elevated",
+        "radii.sm",
+        "spacing.xs",
+        "shadows.md",
+        "typography.sizes.xs"
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-info",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Подсказка",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-tooltip",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Tooltip из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-info",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Подсказка",
+          "fallback_reason": null
+        },
+        "background": "surface #ffffff с границей #e3ddd3",
+        "shadow": "0 4px 12px 0 rgba(0, 0, 0, 0.32)",
+        "blur": false,
+        "animation": "fade-in",
+        "typography_accent": "Inter 400 12–13px, высокий контраст к поверхности"
+      }
+    },
+    {
+      "name": "Avatar",
+      "description": "Аватар пользователя: изображение, инициалы на градиенте и группа участников.",
+      "variants": [
+        "image",
+        "initials",
+        "group"
+      ],
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "loading",
+        "error",
+        "active"
+      ],
+      "a11y": {
+        "role": "img",
+        "aria": [
+          "aria-label"
+        ],
+        "keyboard": "Аватар доступен для чтения; интерактивная группа переключается Tab и Enter.",
+        "min_contrast": 4.5
+      },
+      "responsive": {
+        "mobile": "Аватар 40px, группа показывает первых участников и счётчик.",
+        "tablet": "Аватар 44px, группа переносит элементы на следующую строку.",
+        "desktop": "Аватар 48px, группа выровнена в один ряд.",
+        "wide": "Аватар 56px, увеличенные отступы между элементами группы."
+      },
+      "tokens": [
+        "colors.light.primary",
+        "colors.dark.primary",
+        "colors.light.secondary",
+        "colors.dark.secondary",
+        "radii.full",
+        "typography.sizes.sm"
+      ],
+      "assets": [
+        {
+          "id": "builtin-icon-user",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Пользователь",
+          "fallback_reason": null
+        },
+        {
+          "id": "gradient-avatar",
+          "url": null,
+          "source": "fallback",
+          "type": "gradient",
+          "alt": "Градиент компонента Avatar из токенов пресета",
+          "fallback_reason": "MCP media assets недоступен: градиент собран из токенов пресета"
+        }
+      ],
+      "visual": {
+        "icon": {
+          "id": "builtin-icon-user",
+          "url": null,
+          "source": "builtin",
+          "type": "icon",
+          "alt": "Пользователь",
+          "fallback_reason": null
+        },
+        "background": "conic-gradient(#1e40af, #e7e9f5, #1e40af), #ffffff",
+        "shadow": "0 1px 2px 0 rgba(0, 0, 0, 0.24), 0 0 32px 0 rgba(30, 64, 175, 0.2)",
+        "blur": false,
+        "animation": "hover-lift",
+        "typography_accent": "инициалы Inter 600 на градиенте primary → secondary"
+      }
     }
   ],
   "page_composition": {

@@ -1,0 +1,17 @@
+      <div id={{ section.id | tojson }} className="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+        <div className="flex flex-wrap items-start gap-md">
+{% for variant in component_variants["Avatar"] %}
+          <Avatar
+            variant={{ variant | tojson }}
+            name="Алексей Петров"
+            alt="Алексей Петров"
+            initials="АП"
+            items={[
+              { id: "one", name: "Анна" },
+              { id: "two", name: "Илья" },
+            ]}
+          />
+{% endfor %}
+        </div>
+      </div>

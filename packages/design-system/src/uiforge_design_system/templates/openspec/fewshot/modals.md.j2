@@ -1,0 +1,48 @@
+
+#### Modals
+Уместно: затемнённый оверлей, backdrop-blur 1–2 слоя на весь экран, многослойная тень, вход scale/opacity, focus trap, закрытие по Escape и клику вне, декоративная иллюстрация или иконка. Неуместно: 3D-press, conic sweep по всему окну, градиентный текст в основном тексте, blur без оверлея ради читаемости.
+```json
+{
+  "name": "Modal",
+  "description": "Диалог с размытым оверлеем, анимацией входа scale/opacity и закрытием по Escape и клику вне; motion-reduce:без анимации.",
+  "variants": ["dialog", "drawer", "confirm"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-x",
+      "url": "https://media.uiforge.app/icons/x.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Закрыть"
+    },
+    {
+      "id": "decor-modal-glow",
+      "url": "https://media.uiforge.app/decor/modal-glow.png",
+      "source": "media-assets",
+      "type": "decor",
+      "alt": "Фиолетовое свечение в углу диалога"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-x",
+      "url": "https://media.uiforge.app/icons/x.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Закрыть"
+    },
+    "background": "surface #171B2D с радиальным свечением #713CFF в углу, оверлей rgba(11,13,23,.6)",
+    "shadow": "0 24px 64px -24px rgba(0,0,0,.8), 0 0 48px -24px rgba(113,60,255,.6)",
+    "blur": true,
+    "animation": "scale-pop",
+    "typography_accent": "заголовок Inter 600, градиентный акцент только в иконке-бейдже"
+  },
+  "tokens": [
+    "colors.dark.overlay",
+    "colors.dark.surface_elevated",
+    "radii.xl",
+    "shadows.xl",
+    "motion.durations.normal"
+  ]
+}
+```

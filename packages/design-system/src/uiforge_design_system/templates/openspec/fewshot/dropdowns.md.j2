@@ -1,0 +1,42 @@
+
+#### Dropdowns
+Уместно: анимация открытия opacity/translateY, многослойная тень панели, один слой blur на панели, иконка-стрелка, закрытие по Escape и клику вне, roving focus со стрелками. Неуместно: 3D-press, conic sweep, градиентный текст, больше одного blur-слоя, скрытый фокус.
+```json
+{
+  "name": "Dropdown",
+  "description": "Выпадающее меню с анимацией, клавиатурой и закрытием по Escape и клику вне; motion-reduce:instant.",
+  "variants": ["default", "mega", "context"],
+  "states": ["hover", "active", "focus", "disabled", "loading", "error"],
+  "assets": [
+    {
+      "id": "icon-chevron-down",
+      "url": "https://media.uiforge.app/icons/chevron-down.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Раскрыть список"
+    }
+  ],
+  "visual": {
+    "icon": {
+      "id": "icon-chevron-down",
+      "url": "https://media.uiforge.app/icons/chevron-down.svg",
+      "source": "media-assets",
+      "type": "icon",
+      "alt": "Раскрыть список"
+    },
+    "background": "surface #171B2D с тонкой границей colors.dark.border",
+    "shadow": "0 1px 0 rgba(255,255,255,.06) inset, 0 16px 32px -16px rgba(0,0,0,.7)",
+    "blur": true,
+    "animation": "fade-in",
+    "typography_accent": "Inter 500 пункты, 600 выбранный пункт"
+  },
+  "tokens": [
+    "colors.dark.surface_elevated",
+    "colors.dark.border",
+    "colors.dark.text_primary",
+    "radii.lg",
+    "shadows.lg",
+    "motion.durations.fast"
+  ]
+}
+```

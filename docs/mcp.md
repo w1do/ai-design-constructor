@@ -49,8 +49,8 @@ async with httpx.AsyncClient(
 | `branding.manage` | `branding_update` |
 | `projects.view` | `projects_list`, `projects_show`, `projects_references_list`, `generation_status`, `generations_list`, `specs_show`, `export_download_info` |
 | `projects.manage` | `projects_create`, `projects_update`, `projects_delete`, `projects_reference_upload` |
-| `presets.view` | `presets_list`, `presets_show` |
-| `presets.manage` | `presets_create`, `presets_apply` |
+| `presets.view` | `presets_list`, `presets_show`, `presets_revisions_list` |
+| `presets.manage` | `presets_create`, `presets_apply`, `presets_rollback` |
 | `generation.run` | `generation_start`, `generation_retry` |
 | `specs.manage` | `specs_patch` |
 | `exports.build` | `export_build` |
@@ -83,7 +83,7 @@ async with httpx.AsyncClient(
 
 ### Пайплайн, пресеты и экспорт
 
-Инструменты `projects_*`, `generation_*`, `generations_list`, `specs_*`, `presets_*`, `export_*`, `llm_check` — тонкие адаптеры над теми же сервисами, что и REST. `projects_create`, `projects_reference_upload`, `generation_start`, `presets_create`, `export_build` требуют `idempotency_key`; `projects_delete` — `confirm=true`. Генерация выполняется фоновым воркером: `generation_start` возвращает `queued`-прогон, дальнейшее состояние — `generation_status`. Лимиты тарифов идут через `EntitlementsPort.check_limit`. Референсы в MCP передаются base64 (`projects_reference_upload`), генерация принимает их идентификаторы. Ошибки `llm_not_configured`, `llm_unavailable`, `build_failed`, `limit_exceeded` описаны в [docs/pipeline.md](pipeline.md).
+Инструменты `projects_*`, `generation_*`, `generations_list`, `specs_*`, `presets_*`, `export_*`, `llm_check` — тонкие адаптеры над теми же сервисами, что и REST. `projects_create`, `projects_reference_upload`, `generation_start`, `presets_create`, `export_build` требуют `idempotency_key`; `projects_delete` — `confirm=true`. Генерация выполняется фоновым воркером: `generation_start` возвращает `queued`-прогон, дальнейшее состояние — `generation_status`. Лимиты тарифов идут через `EntitlementsPort.check_limit`. Референсы в MCP передаются base64 (`projects_reference_upload`), генерация принимает их идентификаторы. `presets_revisions_list` читает файловые ревизии встроенных пресетов и таблицу `preset_revisions` пользовательских, `presets_rollback` создаёт новую ревизию-копию и не меняет спеки проектов. Ошибки `llm_not_configured`, `llm_unavailable`, `build_failed`, `limit_exceeded` описаны в [docs/pipeline.md](pipeline.md).
 
 ## Брендирование
 

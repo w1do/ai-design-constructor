@@ -19,6 +19,7 @@ from app.core.contracts import (
 from app.core.errors import AppError, ErrorCode
 from app.modules.export.models import ExportPackage
 from app.modules.export.repository import ExportRepository
+from app.modules.pipeline.repository import RunRepository
 
 
 def safe_archive(files: Mapping[str, str]) -> bytes:
@@ -71,10 +72,20 @@ class ExportService:
                 },
             )
         code_agent: CodeAgentPort = self._container.resolve(CodeAgentPort)
+        latest_run = await RunRepository(self._session, self._workspace_id).latest_with_reports(
+            project_id
+        )
+        reports: dict[str, dict[str, object]] = {}
+        if latest_run is not None:
+            if latest_run.checklist_report is not None:
+                reports["checklist_report"] = dict(latest_run.checklist_report)
+            if latest_run.assets_report is not None:
+                reports["assets_report"] = dict(latest_run.assets_report)
         result = await code_agent.generate(
             openspec=spec_record.openspec,
             spec=spec_record.content,
             targets=("react", "astro"),
+            **reports,
         )
         if result.issues:
             raise AppError(
