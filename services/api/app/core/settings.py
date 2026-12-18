@@ -1,0 +1,239 @@
+from functools import lru_cache
+from typing import Any, Literal
+from urllib.parse import urlparse
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_DEV_SECRET_KEY = "dev-only-secret-key-change-me-0123456789"
+
+
+class NestedSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class LlmSettings(NestedSettings):
+    base_url: str = "https://opencode.ai/inference/go/openai/v1"
+    api_key: SecretStr | None = None
+    model: str = "deepseek-v4.1-flash"
+    timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
+
+    @field_validator("api_key", mode="before")
+    @classmethod
+    def empty_api_key_to_none(cls, value: Any) -> Any:
+        if value == "":
+            return None
+        return value
+
+    @field_validator("base_url")
+    @classmethod
+    def validate_base_url(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("LLM base_url должен быть адресом http:// или https://")
+        return value.rstrip("/")
+
+
+class ServicesSettings(NestedSettings):
+    frontend_url: str = "http://localhost:3000"
+    background_jobs_enabled: bool = True
+
+    @field_validator("frontend_url")
+    @classmethod
+    def validate_frontend_url(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("frontend_url должен быть адресом http:// или https://")
+        return value.rstrip("/")
+
+
+class ApiSettings(NestedSettings):
+    title: str = "UI Forge API"
+    version: str = "0.1.0"
+    prefix: str = "/api/v1"
+    mcp_path: str = "/mcp"
+    docs_enabled: bool = True
+    max_body_bytes: int = Field(default=2 * 1024 * 1024, ge=4096)
+
+    @field_validator("prefix")
+    @classmethod
+    def validate_prefix(cls, value: str) -> str:
+        cleaned = value.rstrip("/")
+        if not cleaned.startswith("/") or len(cleaned) < 2:
+            raise ValueError("API prefix должен начинаться с '/' и не быть пустым")
+        return cleaned
+
+    @field_validator("mcp_path")
+    @classmethod
+    def validate_mcp_path(cls, value: str) -> str:
+        cleaned = value.rstrip("/")
+        if not cleaned.startswith("/") or len(cleaned) < 2:
+            raise ValueError("mcp_path должен начинаться с '/' и не быть пустым")
+        return cleaned
+
+
+class RateLimitSettings(NestedSettings):
+    enabled: bool = True
+    api_per_minute: int = Field(default=600, ge=1)
+    auth_attempts_per_minute: int = Field(default=10, ge=1)
+    window_seconds: int = Field(default=60, ge=1, le=3600)
+
+
+class SecuritySettings(NestedSettings):
+    secret_key: SecretStr = SecretStr(DEFAULT_DEV_SECRET_KEY)
+    jwt_issuer: str = "uiforge"
+    jwt_audience: str = "uiforge-api"
+    access_token_ttl_seconds: int = Field(default=900, ge=60, le=86400)
+    refresh_token_ttl_seconds: int = Field(default=2592000, ge=300, le=31536000)
+    cookie_secure: bool = True
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    cookie_domain: str | None = None
+    session_cookie_name: str = "uiforge_refresh"
+    csrf_cookie_name: str = "uiforge_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+    invitation_ttl_hours: int = Field(default=168, ge=1, le=720)
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    hsts_enabled: bool = True
+    rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
+
+    @field_validator("secret_key")
+    @classmethod
+    def validate_secret_key(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("secret_key должен быть не короче 32 символов")
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_cors_origins(cls, value: list[str]) -> list[str]:
+        origins: list[str] = []
+        for origin in value:
+            if "*" in origin or origin == "null":
+                raise ValueError("CORS не допускает '*' и 'null' в качестве origin")
+            parsed = urlparse(origin)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.netloc
+                or parsed.path not in {"", "/"}
+            ):
+                raise ValueError(f"CORS origin должен быть вида scheme://host[:port]: {origin!r}")
+            if parsed.query or parsed.fragment or parsed.username or parsed.password:
+                raise ValueError(
+                    f"CORS origin не должен содержать параметры и учётные данные: {origin!r}"
+                )
+            normalized = f"{parsed.scheme}://{parsed.netloc}"
+            if normalized not in origins:
+                origins.append(normalized)
+        return origins
+
+    @model_validator(mode="after")
+    def validate_cookie_flags(self) -> "SecuritySettings":
+        if self.cookie_samesite == "none" and not self.cookie_secure:
+            raise ValueError("cookie_samesite=none требует cookie_secure=true")
+        return self
+
+
+class DatabaseSettings(NestedSettings):
+    url: str = "postgresql+asyncpg://uiforge:uiforge@localhost:5432/uiforge"
+    echo: bool = False
+    pool_size: int = Field(default=5, ge=1)
+    max_overflow: int = Field(default=10, ge=0)
+    pool_timeout_seconds: float = Field(default=30.0, gt=0)
+    pool_recycle_seconds: int = Field(default=1800, ge=60)
+
+    @field_validator("url")
+    @classmethod
+    def validate_async_driver(cls, value: str) -> str:
+        if not value.startswith(("postgresql+asyncpg://", "sqlite+aiosqlite://")):
+            raise ValueError(
+                "database.url должен использовать postgresql+asyncpg:// или sqlite+aiosqlite://"
+            )
+        return value
+
+
+class PlategaSettings(NestedSettings):
+    merchant_id: str | None = None
+    secret: SecretStr | None = None
+    base_url: str = "https://api.platega.io"
+    webhook_secret: SecretStr | None = None
+
+    @field_validator("merchant_id", mode="before")
+    @classmethod
+    def empty_merchant_to_none(cls, value: Any) -> Any:
+        if value == "":
+            return None
+        return value
+
+    @field_validator("secret", "webhook_secret", mode="before")
+    @classmethod
+    def empty_secret_to_none(cls, value: Any) -> Any:
+        if value == "":
+            return None
+        return value
+
+    @field_validator("base_url")
+    @classmethod
+    def validate_base_url(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Platega base_url должен быть адресом http:// или https://")
+        return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def validate_credentials(self) -> "PlategaSettings":
+        if self.merchant_id is not None and (self.secret is None or self.webhook_secret is None):
+            raise ValueError("Для Platega задайте merchant_id, secret и webhook_secret вместе")
+        return self
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="UIFORGE_",
+        env_nested_delimiter="__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="forbid",
+        case_sensitive=False,
+    )
+
+    environment: Literal["development", "test", "production"] = "development"
+    enabled_modules: list[str] = Field(default_factory=lambda: ["identity", "workspaces", "audit"])
+    llm: LlmSettings = Field(default_factory=LlmSettings)
+    services: ServicesSettings = Field(default_factory=ServicesSettings)
+    api: ApiSettings = Field(default_factory=ApiSettings)
+    security: SecuritySettings = Field(default_factory=SecuritySettings)
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
+    platega: PlategaSettings = Field(default_factory=PlategaSettings)
+
+    @field_validator("enabled_modules")
+    @classmethod
+    def validate_enabled_modules(cls, value: list[str]) -> list[str]:
+        modules: list[str] = []
+        for module in value:
+            candidate = module.strip()
+            if (
+                not candidate
+                or not candidate.replace("_", "").isalnum()
+                or not candidate[0].islower()
+            ):
+                raise ValueError(f"Некорректное имя модуля: {module!r}")
+            if candidate not in modules:
+                modules.append(candidate)
+        return modules
+
+    @model_validator(mode="after")
+    def validate_production_environment(self) -> "Settings":
+        if self.environment == "production":
+            if self.security.secret_key.get_secret_value() == DEFAULT_DEV_SECRET_KEY:
+                raise ValueError("В production задайте собственный UIFORGE_SECURITY__SECRET_KEY")
+            if not self.security.cookie_secure:
+                raise ValueError("В production cookie_secure должен быть true")
+        return self
+
+    def safe_dump(self) -> dict[str, Any]:
+        return self.model_dump(mode="json")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
