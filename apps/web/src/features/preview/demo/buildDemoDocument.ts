@@ -17,7 +17,7 @@ export function buildDemoDocument(spec: DesignSystemSpec, fontFaceCss: string): 
     return "";
   }
   const safeSpec = parsed.data;
-  const styles = `${buildBaseStyles(safeSpec.tokens)}${demoSectionStyles}`;
+  const styles = `${buildBaseStyles(safeSpec)}${demoSectionStyles}`;
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>${ru.studio.preview.frameTitle}</title><style>${fontFaceCss}${styles}</style></head><body>
 ${buildNav()}<main>${buildHero()}${buildFeatures()}${buildBenefits()}${buildPricing()}${buildFaq()}${buildTabsAndTable()}${buildShowcase(safeSpec)}</main>${buildFooter()}</body></html>`;
 }

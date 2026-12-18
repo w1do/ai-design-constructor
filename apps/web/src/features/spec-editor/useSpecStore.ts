@@ -4,7 +4,11 @@ import { create } from "zustand";
 import { createBaseSpec } from "@/shared/spec/base";
 import { contrastIssues, type ContrastIssue } from "@/shared/spec/colors";
 import { applyJsonPatch, invertJsonPatch, type JsonPatch } from "@/shared/spec/patch";
-import { designSystemSpecSchema, type DesignSystemSpec } from "@/shared/spec/schema";
+import {
+  designSystemShapeSchema,
+  designSystemSpecSchema,
+  type DesignSystemSpec,
+} from "@/shared/spec/schema";
 
 export interface SpecEditError {
   kind: "schema" | "contrast";
@@ -20,10 +24,14 @@ interface HistoryEntry {
 interface SpecStore {
   spec: DesignSystemSpec;
   baseline: DesignSystemSpec;
+  serverVersion: number | null;
+  dirty: boolean;
   past: HistoryEntry[];
   future: HistoryEntry[];
   error: SpecEditError | null;
   replaceSpec: (spec: DesignSystemSpec) => boolean;
+  loadServerSpec: (spec: DesignSystemSpec, version: number) => boolean;
+  markSaved: (spec: DesignSystemSpec, version: number) => void;
   resetToBaseline: () => void;
   applyPatch: (patch: JsonPatch) => boolean;
   changeToken: (path: string, value: unknown) => boolean;
@@ -37,7 +45,19 @@ interface CandidateResult {
 }
 
 function checkCandidate(candidate: unknown): CandidateResult {
-  const parsed = designSystemSpecSchema.safeParse(candidate);
+  const shaped = designSystemShapeSchema.safeParse(candidate);
+  if (!shaped.success) {
+    const issuePath = shaped.error.issues[0]?.path.join("/") ?? "";
+    return {
+      spec: null,
+      error: { kind: "schema", path: issuePath ? `/${issuePath}` : null },
+    };
+  }
+  const issue = contrastIssues(shaped.data)[0];
+  if (issue) {
+    return { spec: null, error: { kind: "contrast", path: issue.foregroundPath, issue } };
+  }
+  const parsed = designSystemSpecSchema.safeParse(shaped.data);
   if (!parsed.success) {
     const issuePath = parsed.error.issues[0]?.path.join("/") ?? "";
     return {
@@ -45,16 +65,18 @@ function checkCandidate(candidate: unknown): CandidateResult {
       error: { kind: "schema", path: issuePath ? `/${issuePath}` : null },
     };
   }
-  const issue = contrastIssues(parsed.data)[0];
-  if (issue) {
-    return { spec: null, error: { kind: "contrast", path: issue.foregroundPath, issue } };
-  }
   return { spec: parsed.data, error: null };
+}
+
+function differs(left: DesignSystemSpec, right: DesignSystemSpec): boolean {
+  return JSON.stringify(left) !== JSON.stringify(right);
 }
 
 export const useSpecStore = create<SpecStore>((set, get) => ({
   spec: createBaseSpec(),
   baseline: createBaseSpec(),
+  serverVersion: null,
+  dirty: false,
   past: [],
   future: [],
   error: null,
@@ -64,19 +86,56 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
       set({ error: result.error });
       return false;
     }
-    set({ spec: result.spec, baseline: result.spec, past: [], future: [], error: null });
+    set({
+      spec: result.spec,
+      baseline: result.spec,
+      serverVersion: null,
+      dirty: false,
+      past: [],
+      future: [],
+      error: null,
+    });
     return true;
+  },
+  loadServerSpec: (nextSpec, version) => {
+    const result = checkCandidate(nextSpec);
+    if (!result.spec) {
+      set({ error: result.error });
+      return false;
+    }
+    set({
+      spec: result.spec,
+      baseline: result.spec,
+      serverVersion: version,
+      dirty: false,
+      past: [],
+      future: [],
+      error: null,
+    });
+    return true;
+  },
+  markSaved: (nextSpec, version) => {
+    set({
+      spec: nextSpec,
+      baseline: nextSpec,
+      serverVersion: version,
+      dirty: false,
+      past: [],
+      future: [],
+      error: null,
+    });
   },
   resetToBaseline: () => {
     set((state) => ({
       spec: structuredClone(state.baseline),
+      dirty: false,
       past: [],
       future: [],
       error: null,
     }));
   },
   applyPatch: (patch) => {
-    const { spec, past } = get();
+    const { spec, past, baseline } = get();
     let candidate: DesignSystemSpec;
     let backward: JsonPatch;
     try {
@@ -94,6 +153,7 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
     }
     set({
       spec: result.spec,
+      dirty: differs(result.spec, baseline),
       past: [...past.slice(-99), { forward: patch, backward }],
       future: [],
       error: null,
@@ -102,7 +162,7 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
   },
   changeToken: (path, value) => get().applyPatch([{ op: "replace", path, value }]),
   undo: () => {
-    const { past, future, spec } = get();
+    const { past, future, spec, baseline } = get();
     const entry = past[past.length - 1];
     if (!entry) {
       return;
@@ -114,13 +174,14 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
     }
     set({
       spec: result.spec,
+      dirty: differs(result.spec, baseline),
       past: past.slice(0, -1),
       future: [entry, ...future],
       error: null,
     });
   },
   redo: () => {
-    const { past, future, spec } = get();
+    const { past, future, spec, baseline } = get();
     const entry = future[0];
     if (!entry) {
       return;
@@ -132,6 +193,7 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
     }
     set({
       spec: result.spec,
+      dirty: differs(result.spec, baseline),
       past: [...past, entry],
       future: future.slice(1),
       error: null,

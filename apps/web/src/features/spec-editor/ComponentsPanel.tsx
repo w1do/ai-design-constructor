@@ -1,114 +1,55 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
-import type { ComponentCategory, ComponentState } from "@/shared/spec/schema";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
 import { toast } from "@/shared/ui/toast";
 import { useSpecStore } from "./useSpecStore";
+import { componentStateLabels, variantsFor } from "./componentLabels";
 
-const categoryLabels: Record<ComponentCategory, string> = {
-  navigation: ru.studio.components.categoryNavigation,
-  hero: ru.studio.components.categoryHero,
-  content: ru.studio.components.categoryContent,
-  commerce: ru.studio.components.categoryCommerce,
-  feedback: ru.studio.components.categoryFeedback,
-  form: ru.studio.components.categoryForm,
-  layout: ru.studio.components.categoryLayout,
-  data: ru.studio.components.categoryData,
-};
-
-const allStates: ComponentState[] = [
-  "default",
-  "hover",
-  "focus",
-  "active",
-  "disabled",
-  "loading",
-  "error",
-  "success",
-];
-
-const stateLabels: Record<ComponentState, string> = {
-  default: ru.studio.components.stateDefault,
-  hover: ru.studio.components.stateHover,
-  focus: ru.studio.components.stateFocus,
-  active: ru.studio.components.stateActive,
-  disabled: ru.studio.components.stateDisabled,
-  loading: ru.studio.components.stateLoading,
-  error: ru.studio.components.stateError,
-  success: ru.studio.components.stateSuccess,
-};
+const c = ru.studio.components;
 
 export function ComponentsPanel() {
   const spec = useSpecStore((state) => state.spec);
   const applyPatch = useSpecStore((state) => state.applyPatch);
-  const [selectedId, setSelectedId] = useState(
-    () => spec.components.find((item) => item.id === "button")?.id ?? spec.components[0]?.id ?? "",
+  const [selectedName, setSelectedName] = useState(
+    () =>
+      spec.components.find((item) => item.name === "Button")?.name ??
+      spec.components[0]?.name ??
+      "",
   );
-  const [variantName, setVariantName] = useState("");
-  const [addError, setAddError] = useState<string | null>(null);
-  const component = spec.components.find((item) => item.id === selectedId) ?? spec.components[0];
+  const component =
+    spec.components.find((item) => item.name === selectedName) ?? spec.components[0];
   if (!component) {
     return null;
   }
-  const componentIndex = spec.components.findIndex((item) => item.id === component.id);
-  const c = ru.studio.components;
+  const componentIndex = spec.components.findIndex((item) => item.name === component.name);
+  const allowed = variantsFor(component.name);
 
-  const toggleState = (variantIndex: number, state: ComponentState) => {
-    const variant = component.variants[variantIndex];
-    if (!variant) {
+  const toggleVariant = (variant: string) => {
+    const selected = component.variants.includes(variant);
+    if (selected && component.variants.length === 1) {
+      toast({ title: c.requiresOneVariant, variant: "error" });
       return;
     }
-    const hasState = variant.states.includes(state);
-    if (hasState && variant.states.length === 1) {
-      return;
+    const nextSet = new Set(component.variants);
+    if (selected) {
+      nextSet.delete(variant);
+    } else {
+      nextSet.add(variant);
     }
-    const baseStates = hasState
-      ? variant.states.filter((item) => item !== state)
-      : [...variant.states, state];
-    const nextStates = allStates.filter((item) => baseStates.includes(item));
+    const nextVariants = allowed.filter((item) => nextSet.has(item));
     const ok = applyPatch([
       {
         op: "replace",
-        path: `/components/${componentIndex}/variants/${variantIndex}/states`,
-        value: nextStates,
+        path: `/components/${componentIndex}/variants`,
+        value: [...nextVariants],
       },
     ]);
     if (!ok) {
       toast({ title: c.addError, variant: "error" });
     }
-  };
-
-  const handleAddVariant = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const name = variantName.trim();
-    if (!name) {
-      setAddError(c.addError);
-      return;
-    }
-    if (component.variants.some((item) => item.name.trim().toLowerCase() === name.toLowerCase())) {
-      setAddError(c.duplicate);
-      return;
-    }
-    const ok = applyPatch([
-      {
-        op: "add",
-        path: `/components/${componentIndex}/variants/-`,
-        value: { name, description: "", states: ["default"] },
-      },
-    ]);
-    if (!ok) {
-      setAddError(c.addError);
-      return;
-    }
-    setVariantName("");
-    setAddError(null);
-    toast({ title: c.variantAdded, description: name, variant: "success", durationMs: 2500 });
   };
 
   return (
@@ -120,17 +61,13 @@ export function ComponentsPanel() {
       <div role="group" aria-label={c.listLabel} className="flex flex-wrap gap-1.5">
         {spec.components.map((item) => (
           <button
-            key={item.id}
+            key={item.name}
             type="button"
-            aria-pressed={item.id === component.id}
-            onClick={() => {
-              setSelectedId(item.id);
-              setVariantName("");
-              setAddError(null);
-            }}
+            aria-pressed={item.name === component.name}
+            onClick={() => setSelectedName(item.name)}
             className={cn(
               "focus-visible:ring-ring rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-              item.id === component.id
+              item.name === component.name
                 ? "border-primary/60 bg-primary/15 text-foreground"
                 : "border-border text-muted hover:border-primary/40 hover:text-foreground",
             )}
@@ -139,76 +76,118 @@ export function ComponentsPanel() {
           </button>
         ))}
       </div>
-      <div className="border-border bg-surface rounded-2xl border p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-semibold">{component.name}</h4>
-          <Badge>{categoryLabels[component.category]}</Badge>
-        </div>
-        <p className="text-muted mt-1 text-xs leading-relaxed">{component.description}</p>
-        <ul className="mt-3 space-y-2">
-          {component.variants.map((variant, variantIndex) => (
-            <li key={variant.name} className="border-border bg-card rounded-xl border px-3 py-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium">{variant.name}</span>
-                {variant.description ? (
-                  <span className="text-muted text-[11px]">{variant.description}</span>
-                ) : null}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-muted text-[11px]">{c.states}:</span>
-                {allStates.map((state) => {
-                  const pressed = variant.states.includes(state);
-                  return (
-                    <button
-                      key={state}
-                      type="button"
-                      aria-pressed={pressed}
-                      disabled={pressed && variant.states.length === 1}
-                      onClick={() => toggleState(variantIndex, state)}
-                      className={cn(
-                        "focus-visible:ring-ring rounded-full border px-2 py-0.5 text-[10px] leading-4 transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed",
-                        pressed
-                          ? "border-primary/50 bg-primary/15 text-foreground"
-                          : "border-border text-muted hover:border-primary/40 hover:text-foreground",
-                      )}
-                    >
-                      {stateLabels[state]}
-                    </button>
-                  );
-                })}
-              </div>
-            </li>
-          ))}
-        </ul>
-        <form className="mt-3 flex flex-col gap-2" onSubmit={handleAddVariant}>
-          <label htmlFor={`add-variant-${component.id}`} className="text-muted text-[11px]">
-            {c.variantName}
-          </label>
-          <div className="flex gap-2">
-            <Input
-              id={`add-variant-${component.id}`}
-              value={variantName}
-              onChange={(event) => {
-                setVariantName(event.target.value);
-                if (addError) {
-                  setAddError(null);
-                }
-              }}
-              placeholder={c.variantNamePlaceholder}
-              aria-invalid={Boolean(addError)}
-              className="h-9 sm:text-xs"
-            />
-            <Button type="submit" size="md" className="shrink-0">
-              <Plus className="size-4" />
-              {c.addVariant}
-            </Button>
+      <div className="border-border bg-surface space-y-4 rounded-2xl border p-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="text-sm font-semibold">{component.name}</h4>
+            <Badge>{component.a11y.role}</Badge>
           </div>
-          {addError ? (
-            <p role="alert" className="text-danger text-[11px]">
-              {addError}
+          <p className="text-muted mt-1 text-xs leading-relaxed">{component.description}</p>
+        </div>
+        <div>
+          <p className="text-muted text-[11px] font-medium tracking-wide uppercase">
+            {c.allowedVariants}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {allowed.map((variant) => {
+              const pressed = component.variants.includes(variant);
+              return (
+                <button
+                  key={variant}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => toggleVariant(variant)}
+                  className={cn(
+                    "focus-visible:ring-ring rounded-full border px-2.5 py-1 text-[11px] leading-4 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    pressed
+                      ? "border-primary/50 bg-primary/15 text-foreground"
+                      : "border-border text-muted hover:border-primary/40 hover:text-foreground",
+                  )}
+                >
+                  {variant}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div>
+          <p className="text-muted text-[11px] font-medium tracking-wide uppercase">
+            {c.statesFixed}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {component.states.map((state) => (
+              <span
+                key={state}
+                className="border-primary/30 bg-primary/10 text-foreground rounded-full border px-2 py-0.5 text-[10px] leading-4"
+              >
+                {componentStateLabels[state]}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <p className="text-muted text-[11px] font-medium tracking-wide uppercase">
+              {c.a11yTitle}
             </p>
-          ) : null}
-        </form>
+            <dl className="mt-1.5 space-y-1 text-xs">
+              <div className="flex gap-2">
+                <dt className="text-muted">{c.roleLabel}:</dt>
+                <dd>{component.a11y.role}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-muted">{c.ariaLabel}:</dt>
+                <dd>{component.a11y.aria.join(", ")}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-muted">{c.minContrastLabel}:</dt>
+                <dd>{component.a11y.min_contrast}:1</dd>
+              </div>
+              <div>
+                <dt className="text-muted">{c.keyboardLabel}:</dt>
+                <dd className="mt-0.5">{component.a11y.keyboard}</dd>
+              </div>
+            </dl>
+          </div>
+          <div>
+            <p className="text-muted text-[11px] font-medium tracking-wide uppercase">
+              {c.responsiveTitle}
+            </p>
+            <dl className="mt-1.5 space-y-1 text-xs">
+              <div>
+                <dt className="text-muted">{c.responsiveMobile}</dt>
+                <dd>{component.responsive.mobile}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">{c.responsiveTablet}</dt>
+                <dd>{component.responsive.tablet}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">{c.responsiveDesktop}</dt>
+                <dd>{component.responsive.desktop}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">{c.responsiveWide}</dt>
+                <dd>{component.responsive.wide}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <div>
+          <p className="text-muted text-[11px] font-medium tracking-wide uppercase">
+            {c.tokensTitle}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {component.tokens.map((token) => (
+              <span
+                key={token}
+                className="border-border text-muted rounded-full border px-2 py-0.5 font-mono text-[10px]"
+              >
+                {token}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

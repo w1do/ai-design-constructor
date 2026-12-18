@@ -134,3 +134,72 @@ export function invertJsonPatch<T>(root: T, patch: JsonPatch): JsonPatch {
   }
   return inverse;
 }
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function buildDiff(previous: unknown, next: unknown, path: string, patch: JsonPatch): void {
+  if (previous === next) {
+    return;
+  }
+  if (Array.isArray(previous) && Array.isArray(next)) {
+    const shared = Math.min(previous.length, next.length);
+    for (let index = 0; index < shared; index += 1) {
+      buildDiff(previous[index], next[index], `${path}/${index}`, patch);
+    }
+    if (next.length > previous.length) {
+      for (let index = previous.length; index < next.length; index += 1) {
+        patch.push({ op: "add", path: `${path}/-`, value: stripUndefined(next[index]) });
+      }
+    } else if (next.length < previous.length) {
+      for (let index = previous.length - 1; index >= next.length; index -= 1) {
+        patch.push({ op: "remove", path: `${path}/${index}` });
+      }
+    }
+    return;
+  }
+  if (isPlainObject(previous) && isPlainObject(next)) {
+    const previousKeys = Object.keys(previous);
+    const nextKeys = Object.keys(next);
+    for (const key of previousKeys) {
+      if (!(key in next)) {
+        patch.push({ op: "remove", path: `${path}/${escapePointer(key)}` });
+      }
+    }
+    for (const key of nextKeys) {
+      const pointer = `${path}/${escapePointer(key)}`;
+      if (!(key in previous)) {
+        patch.push({ op: "add", path: pointer, value: stripUndefined(next[key]) });
+      } else {
+        buildDiff(previous[key], next[key], pointer, patch);
+      }
+    }
+    return;
+  }
+  patch.push({ op: "replace", path, value: stripUndefined(next) });
+}
+
+function escapePointer(value: string): string {
+  return value.replaceAll("~", "~0").replaceAll("/", "~1");
+}
+
+function stripUndefined(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(stripUndefined);
+  }
+  if (isPlainObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, item]) => item !== undefined)
+        .map(([key, item]) => [key, stripUndefined(item)]),
+    );
+  }
+  return value;
+}
+
+export function createJsonPatch(previous: unknown, next: unknown): JsonPatch {
+  const patch: JsonPatch = [];
+  buildDiff(previous, next, "", patch);
+  return patch;
+}

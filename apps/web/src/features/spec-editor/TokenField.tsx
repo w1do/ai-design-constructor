@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ru } from "@/shared/config/ru";
 import { Input } from "@/shared/ui/input";
-import { hexColorPattern } from "@/shared/spec/schema";
+import { isValidColor } from "@/shared/spec/colors";
 import { contrastMessage } from "./contrastText";
 import type { SpecEditError } from "./useSpecStore";
 
@@ -38,9 +38,9 @@ export function TokenField({
         : ru.studio.editor.errorSchema
       : null;
   const message = localError ?? storeMessage;
-  const safeSwatch = hexColorPattern.test(shown.trim())
+  const safeSwatch = isValidColor(shown.trim())
     ? shown.trim()
-    : typeof value === "string" && hexColorPattern.test(value)
+    : typeof value === "string" && isValidColor(value)
       ? value
       : "transparent";
 

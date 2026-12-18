@@ -42,9 +42,9 @@ export function JsonSpecPanel() {
             <Badge variant="primary">{spec.meta.name}</Badge>
             <Badge>v{spec.meta.version}</Badge>
             <Badge>
-              {ru.studio.components.variants}: {spec.components.length}
+              {ru.studio.components.title}: {spec.components.length}
             </Badge>
-            <Badge>{spec.meta.slug}</Badge>
+            <Badge>{spec.meta.project_type}</Badge>
           </div>
         </div>
         <Button type="button" variant="secondary" size="sm" onClick={handleCopy}>

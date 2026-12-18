@@ -1,31 +1,84 @@
 "use client";
 
-import { Redo2, RotateCcw, Undo2 } from "lucide-react";
+import { LoaderCircle, Redo2, RotateCcw, Undo2 } from "lucide-react";
+import { useState } from "react";
+import { apiErrorMessage, conflictVersion } from "@/shared/api/errors";
+import { usePatchSpec } from "@/shared/api/hooks/useProjects";
+import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
-import { contrastFor } from "@/shared/spec/colors";
+import type { ColorPairKey } from "@/shared/spec/colors";
+import { contrastForTheme } from "@/shared/spec/colors";
+import { createJsonPatch } from "@/shared/spec/patch";
+import { parseDesignSystemSpec } from "@/shared/spec/schema";
 import { Button } from "@/shared/ui/button";
+import { toast } from "@/shared/ui/toast";
+import { useStudioStore } from "@/features/studio/useStudioStore";
 import { contrastMessage } from "./contrastText";
 import { TokenField } from "./TokenField";
 import { tokenGroups } from "./tokenGroups";
 import { useSpecStore } from "./useSpecStore";
 
+const pairLabels: Record<ColorPairKey, string> = {
+  text_primary_background: ru.studio.editor.contrastTextPrimaryBackground,
+  text_primary_surface: ru.studio.editor.contrastTextPrimarySurface,
+  text_secondary_background: ru.studio.editor.contrastTextSecondaryBackground,
+  text_secondary_surface: ru.studio.editor.contrastTextSecondarySurface,
+  text_muted_background: ru.studio.editor.contrastTextMutedBackground,
+  primary_foreground_primary: ru.studio.editor.contrastPrimaryForegroundPrimary,
+  danger_surface: ru.studio.editor.contrastDangerSurface,
+  success_surface: ru.studio.editor.contrastSuccessSurface,
+  warning_surface: ru.studio.editor.contrastWarningSurface,
+};
+
 export function SpecEditorPanel() {
   const spec = useSpecStore((state) => state.spec);
+  const baseline = useSpecStore((state) => state.baseline);
+  const serverVersion = useSpecStore((state) => state.serverVersion);
+  const dirty = useSpecStore((state) => state.dirty);
   const past = useSpecStore((state) => state.past);
   const future = useSpecStore((state) => state.future);
   const error = useSpecStore((state) => state.error);
+  const markSaved = useSpecStore((state) => state.markSaved);
   const changeToken = useSpecStore((state) => state.changeToken);
   const undo = useSpecStore((state) => state.undo);
   const redo = useSpecStore((state) => state.redo);
   const resetToBaseline = useSpecStore((state) => state.resetToBaseline);
-  const contrast = contrastFor(spec);
+  const projectId = useStudioStore((state) => state.currentProjectId);
+  const { activeWorkspaceId } = useActiveWorkspace();
+  const patchSpec = usePatchSpec(activeWorkspaceId, projectId ?? "");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const checks = contrastForTheme(spec, spec.meta.default_theme);
   const e = ru.studio.editor;
-  const contrastRows: Array<[string, number]> = [
-    [e.contrastTextOnBackground, contrast.textOnBackground],
-    [e.contrastMutedOnBackground, contrast.mutedOnBackground],
-    [e.contrastOnPrimaryOnPrimary, contrast.onPrimaryOnPrimary],
-  ];
+  const themeLabel = spec.meta.default_theme === "dark" ? e.themeDark : e.themeLight;
+
+  const handleSave = () => {
+    if (!projectId || serverVersion === null) {
+      return;
+    }
+    setSaveError(null);
+    const patch = createJsonPatch(baseline, spec);
+    if (patch.length === 0) {
+      return;
+    }
+    patchSpec.mutate(
+      { version: serverVersion, patch },
+      {
+        onSuccess: (record) => {
+          const parsed = parseDesignSystemSpec(record.content);
+          if (parsed) {
+            markSaved(parsed, record.version);
+          }
+          toast({ title: e.saved, variant: "success", durationMs: 2500 });
+        },
+        onError: (mutationError) => {
+          const currentVersion = conflictVersion(mutationError);
+          setSaveError(currentVersion === null ? apiErrorMessage(mutationError) : e.saveConflict);
+        },
+      },
+    );
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -33,7 +86,7 @@ export function SpecEditorPanel() {
           <h3 className="text-sm font-semibold">{e.title}</h3>
           <p className="text-muted mt-1 max-w-prose text-xs leading-relaxed">{e.description}</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             variant="secondary"
@@ -102,27 +155,54 @@ export function SpecEditorPanel() {
           id="token-group-contrast"
           className="text-muted text-[11px] font-semibold tracking-wide uppercase"
         >
-          {e.contrastLabel}
+          {e.contrastLabel} · {themeLabel}
         </h3>
-        <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
-          {contrastRows.map(([label, ratio]) => (
-            <div
-              key={label}
-              className="border-border bg-surface flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
-            >
-              <span className="text-muted truncate text-[11px]">{label}</span>
-              <span
-                className={cn(
-                  "shrink-0 text-xs font-medium",
-                  ratio >= 4.5 ? "text-success" : "text-danger",
-                )}
+        <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {checks.map((check) => {
+            const passed = check.ratio + 1e-9 >= spec.accessibility.min_contrast;
+            return (
+              <div
+                key={check.key}
+                className="border-border bg-surface flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
               >
-                {ratio}:1 {ratio >= 4.5 ? e.contrastPass : e.contrastFail}
-              </span>
-            </div>
-          ))}
+                <span className="text-muted truncate text-[11px]">{pairLabels[check.key]}</span>
+                <span
+                  className={cn(
+                    "shrink-0 text-xs font-medium",
+                    passed ? "text-success" : "text-danger",
+                  )}
+                >
+                  {check.ratio.toFixed(2)}:1 {passed ? e.contrastPass : e.contrastFail}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </section>
+      {projectId && serverVersion !== null ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            disabled={!dirty || patchSpec.isPending}
+            onClick={handleSave}
+          >
+            {patchSpec.isPending ? (
+              <>
+                <LoaderCircle className="animate-spin motion-reduce:animate-none" />
+                {e.saving}
+              </>
+            ) : (
+              e.save
+            )}
+          </Button>
+          {saveError ? (
+            <p role="alert" className="text-danger text-xs">
+              {saveError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

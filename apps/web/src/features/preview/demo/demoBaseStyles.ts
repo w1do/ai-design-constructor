@@ -1,24 +1,37 @@
-import type { DesignTokens } from "@/shared/spec/schema";
+import type { DesignSystemSpec, ShadowSpec } from "@/shared/spec/schema";
 
-export function buildBaseStyles(tokens: DesignTokens): string {
-  const c = tokens.colors;
-  const t = tokens.typography;
-  const m = tokens.motion;
+function shadowColor(shadow: ShadowSpec): string {
+  const percent = Math.round(shadow.opacity * 100);
+  return `color-mix(in srgb, ${shadow.color} ${percent}%, transparent)`;
+}
+
+function shadowCss(shadow: ShadowSpec | null | undefined): string {
+  if (!shadow) {
+    return "none";
+  }
+  return `${shadow.offset_x} ${shadow.offset_y} ${shadow.blur} ${shadow.spread} ${shadowColor(shadow)}`;
+}
+
+export function buildBaseStyles(spec: DesignSystemSpec): string {
+  const c = spec.tokens.colors[spec.meta.default_theme];
+  const t = spec.tokens.typography;
+  const m = spec.tokens.motion;
+  const s = spec.tokens.spacing;
   return `
 :root{
-  --dm-bg:${c.background};--dm-surface:${c.surface};--dm-surface-2:${c.surfaceRaised};
-  --dm-text:${c.text};--dm-muted:${c.textMuted};--dm-primary:${c.primary};--dm-on-primary:${c.onPrimary};
-  --dm-secondary:${c.secondary};--dm-accent:${c.accent};--dm-border:${c.border};
+  --dm-bg:${c.background};--dm-surface:${c.surface};--dm-surface-2:${c.surface_elevated};
+  --dm-text:${c.text_primary};--dm-muted:${c.text_muted};--dm-primary:${c.primary};--dm-on-primary:${c.primary_foreground};
+  --dm-secondary:${c.secondary};--dm-accent:${c.primary_hover};--dm-border:${c.border};
   --dm-success:${c.success};--dm-warning:${c.warning};--dm-danger:${c.danger};
-  --dm-font:${t.fontFamily};--dm-font-heading:${t.headingFamily};
-  --dm-base:${t.baseSize}px;--dm-ratio:${t.scaleRatio};--dm-heading-weight:${t.headingWeight};
-  --dm-body-weight:${t.bodyWeight};--dm-leading:${t.lineHeight};
-  --dm-section:${tokens.spacing.section}px;--dm-unit:${tokens.spacing.unit}px;
-  --dm-radius-sm:${tokens.radii.sm}px;--dm-radius-md:${tokens.radii.md}px;
-  --dm-radius-lg:${tokens.radii.lg}px;--dm-radius-xl:${tokens.radii.xl}px;
-  --dm-shadow-sm:${tokens.shadows.sm};--dm-shadow-md:${tokens.shadows.md};
-  --dm-shadow-lg:${tokens.shadows.lg};--dm-shadow-glow:${tokens.shadows.glow};
-  --dm-motion-fast:${m.fast}ms;--dm-motion-base:${m.base}ms;--dm-motion-slow:${m.slow}ms;--dm-ease:${m.easing};
+  --dm-font:${t.families.body};--dm-font-heading:${t.families.heading};
+  --dm-base:${t.sizes.base};--dm-heading-weight:${t.weights.bold};
+  --dm-body-weight:${t.weights.regular};--dm-leading:${t.line_heights.normal};
+  --dm-section:${s.xxxl};--dm-unit:${s.xs};
+  --dm-radius-sm:${spec.tokens.radii.sm};--dm-radius-md:${spec.tokens.radii.md};
+  --dm-radius-lg:${spec.tokens.radii.lg};--dm-radius-xl:${spec.tokens.radii.xl};
+  --dm-shadow-sm:${shadowCss(spec.tokens.shadows.sm)};--dm-shadow-md:${shadowCss(spec.tokens.shadows.md)};
+  --dm-shadow-lg:${shadowCss(spec.tokens.shadows.lg)};--dm-shadow-glow:${shadowCss(spec.tokens.shadows.glow)};
+  --dm-motion-fast:${m.durations.fast};--dm-motion-base:${m.durations.normal};--dm-motion-slow:${m.durations.slow};--dm-ease:${m.easings.standard};
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}

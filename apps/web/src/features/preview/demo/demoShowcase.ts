@@ -6,25 +6,19 @@ const d = ru.demo;
 const c = ru.studio.components;
 
 const stateLabels: Record<ComponentState, string> = {
-  default: c.stateDefault,
   hover: c.stateHover,
   focus: c.stateFocus,
-  active: c.stateActive,
   disabled: c.stateDisabled,
   loading: c.stateLoading,
   error: c.stateError,
-  success: c.stateSuccess,
 };
 
 const stateClasses: Record<ComponentState, string> = {
-  default: "",
   hover: "dm-btn--hover",
   focus: "dm-btn--focus",
-  active: "dm-btn--active",
   disabled: "dm-btn--disabled",
   loading: "dm-btn--loading",
   error: "dm-btn--error",
-  success: "dm-btn--success",
 };
 
 function buttonVariantClass(name: string): string {
@@ -105,22 +99,22 @@ export function buildTabsAndTable(): string {
 
 function buildButtonShowcase(spec: DesignSystemSpec): string {
   const button =
-    spec.components.find((component) => component.id === "button") ?? spec.components[0];
+    spec.components.find((component) => component.name === "Button") ?? spec.components[0];
   if (!button) {
     return "";
   }
   const variants = button.variants
     .map(
       (variant) =>
-        `<button type="button" class="dm-btn ${buttonVariantClass(variant.name)}">${escapeHtml(variant.name)}</button>`,
+        `<button type="button" class="dm-btn ${buttonVariantClass(variant)}">${escapeHtml(variant)}</button>`,
     )
     .join("");
   const primary = button.variants[0];
   const states = primary
-    ? primary.states
+    ? button.states
         .map(
           (state) =>
-            `<button type="button" class="dm-btn ${buttonVariantClass(primary.name)} ${stateClasses[state]}"${state === "disabled" ? " disabled" : ""}>${escapeHtml(primary.name)} · ${stateLabels[state]}</button>`,
+            `<button type="button" class="dm-btn ${buttonVariantClass(primary)} ${stateClasses[state]}"${state === "disabled" ? " disabled" : ""}>${escapeHtml(primary)} · ${stateLabels[state]}</button>`,
         )
         .join("")
     : "";
@@ -128,14 +122,14 @@ function buildButtonShowcase(spec: DesignSystemSpec): string {
 }
 
 function buildCards(spec: DesignSystemSpec): string {
-  const card = spec.components.find((component) => component.id === "card");
+  const card = spec.components.find((component) => component.name === "Card");
   if (!card) {
     return "";
   }
   return card.variants
     .map((variant) => {
-      const outlined = variant.name.toLowerCase().includes("outlined");
-      return `<div class="dm-card ${outlined ? "dm-card--outlined" : "dm-card--elevated"}"><span class="dm-card__label">Card · ${escapeHtml(variant.name)}</span><h4>${escapeHtml(d.cardsTitle)}</h4><p>${escapeHtml(d.cardText)}</p></div>`;
+      const outlined = variant.includes("outlined");
+      return `<div class="dm-card ${outlined ? "dm-card--outlined" : "dm-card--elevated"}"><span class="dm-card__label">Card · ${escapeHtml(variant)}</span><h4>${escapeHtml(d.cardsTitle)}</h4><p>${escapeHtml(d.cardText)}</p></div>`;
     })
     .join("");
 }

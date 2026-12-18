@@ -50,19 +50,22 @@
 
 ## Токены дизайн-системы в JSON-спеке
 
-Превью и редактор работают не с токенами приложения, а с токенами выбранной дизайн-системы (`src/shared/spec/schema.ts`):
+Превью и редактор работают с полной схемой `packages/design-system` (`src/shared/spec/schema.ts`):
 
-- `tokens.colors` — 13 HEX-цветов: фон, поверхности, текст, `primary`, `onPrimary`, акценты, статусы;
-- `tokens.typography` — семейства шрифтов, базовый размер, масштаб, насыщенность, интерлиньяж;
-- `tokens.spacing` — шаг сетки и отступ секций;
-- `tokens.radii` — `sm/md/lg/xl`;
-- `tokens.shadows` — `sm/md/lg/glow`;
-- `tokens.motion` — длительности и кривая;
-- `tokens.breakpoints` — точки перелома.
+- `meta` — имя, тип проекта, версия, схема `"1.0"`, тема по умолчанию, теги;
+- `tokens.colors.light` и `tokens.colors.dark` — по 17 цветов (фон, поверхности, текст, основной/вторичный/статусные цвета, фокус, оверлей);
+- `tokens.typography` — семейства `heading/body/mono`, размеры `xs…4xl`, межстрочные интервалы, насыщенности;
+- `tokens.spacing` — `none…xxxl` в px/rem/em до 256px;
+- `tokens.radii` — `none…full`, `none` равен нулю;
+- `tokens.shadows` — `sm/md/lg/xl` и `glow` в формате `ShadowSpec` (`offset_x`, `offset_y`, `blur`, `spread`, `color`, `opacity`);
+- `tokens.motion` — длительности, кривые и список анимаций;
+- `tokens.breakpoints` — `mobile/tablet/desktop/wide` по возрастанию;
+- `components` — 16 допустимых имён с фиксированными `variants` по имени, состояниями `hover/focus/disabled/loading/error`, `a11y`, `responsive` и списком путей токенов;
+- `page_composition` — секции с `order/variant/purpose` (минимум 10 разных компонентов) и правила;
+- `accessibility` — минимальный контраст, `focus_visible`, `reduced_motion`, размеры кольца и области нажатия;
+- `references_summary` — количество референсов, анализ и конфликты.
 
-Все значения проходят zod-валидацию с whitelist-регулярками для HEX-цветов, шрифтов, теней и easing. Дополнительно редактор проверяет контраст WCAG AA (не ниже 4.5:1) для пар «текст на фоне», «вторичный текст на фоне» и «текст на основном цвете». Некорректные значения отклоняются, спека не меняется.
-
-Превью строит CSS-переменные `--dm-*` из этих токенов. Палитра демо-страницы по умолчанию совпадает с тёмной студией: фон `#0b0b12`, поверхности `#14141f`/`#1c1c2a`, основной цвет `#6d4dff`.
+Цвета принимаются в `#RGB`, `#RRGGBB` или `oklch(L C H)`; контраст считается по WCAG после перевода oklch в sRGB в обеих темах для пар `text_primary/text_secondary/text_muted` к фону и поверхности, `primary_foreground/primary`, `danger/success/warning` к поверхности. Длины, шрифты, тени и easing проверяются теми же ограничениями, что на сервере. Превью строит CSS-переменные `--dm-*` из токенов выбранной темы (`meta.default_theme`).
 
 ## Сверка с референсом
 
