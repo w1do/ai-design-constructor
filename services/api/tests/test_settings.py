@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 import pytest
 from app.core.contracts import MembershipRole
@@ -6,16 +7,22 @@ from app.core.rbac import ROLE_PERMISSIONS, Permission, role_has_permission
 from app.core.registry import ModuleConfigurationError, ModuleContext, load_modules
 from app.core.settings import (
     DEFAULT_DEV_SECRET_KEY,
+    DatabaseSettings,
     LlmSettings,
     PlategaSettings,
+    RateLimitSettings,
     SecuritySettings,
+    ServicesSettings,
     Settings,
+    StorageSettings,
 )
 from pydantic import SecretStr, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from support import (
     DEFAULT_PASSWORD,
+    TEST_SECRET_KEY,
     build_settings,
+    create_account,
     make_client,
     register_user,
     running_app,
@@ -33,7 +40,15 @@ def test_settings_defaults_and_llm_configuration() -> None:
     assert settings.security.refresh_token_ttl_seconds == 2592000
     assert settings.security.invitation_ttl_hours == 168
     assert settings.platega.base_url == "https://api.platega.io"
-    assert settings.enabled_modules == ["identity", "workspaces", "audit", "billing"]
+    assert settings.enabled_modules == [
+        "identity",
+        "workspaces",
+        "audit",
+        "pipeline",
+        "presets",
+        "export",
+        "billing",
+    ]
     assert settings.llm.timeout_seconds == 120.0
 
 
@@ -193,3 +208,34 @@ async def test_app_without_workspaces_module_has_no_workspace_routes() -> None:
             )
             assert response.status_code == 404
             assert response.json()["error"]["code"] == "not_found"
+
+
+async def test_default_modules_serve_projects_presets_and_billing(tmp_path: Any) -> None:
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        database=DatabaseSettings(url="sqlite+aiosqlite:///:memory:"),
+        security=SecuritySettings(
+            secret_key=SecretStr(TEST_SECRET_KEY),
+            cookie_secure=False,
+            rate_limit=RateLimitSettings(
+                enabled=True,
+                api_per_minute=1000,
+                auth_attempts_per_minute=1000,
+            ),
+        ),
+        services=ServicesSettings(frontend_url="http://frontend.test"),
+        storage=StorageSettings(root=str(tmp_path / "storage")),
+    )
+    async with running_app(settings) as app:
+        account = await create_account(app)
+        try:
+            for path in (
+                "/api/v1/projects",
+                "/api/v1/presets",
+                "/api/v1/billing/subscription",
+            ):
+                response = await account.client.get(path, headers=account.headers())
+                assert response.status_code == 200
+        finally:
+            await account.client.aclose()
