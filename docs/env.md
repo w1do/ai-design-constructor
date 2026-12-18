@@ -9,7 +9,7 @@
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
 | `UIFORGE_ENVIRONMENT` | `development` | `development`, `test`, `production`; в production запрещены dev-секрет и `cookie_secure=false` |
-| `UIFORGE_ENABLED_MODULES` | `["identity","workspaces","audit"]` | JSON-список включаемых модулей |
+| `UIFORGE_ENABLED_MODULES` | `["identity","workspaces","audit","billing"]` | JSON-список включаемых модулей |
 
 ## База данных
 

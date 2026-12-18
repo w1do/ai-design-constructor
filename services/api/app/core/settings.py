@@ -264,7 +264,9 @@ class Settings(BaseSettings):
     )
 
     environment: Literal["development", "test", "production"] = "development"
-    enabled_modules: list[str] = Field(default_factory=lambda: ["identity", "workspaces", "audit"])
+    enabled_modules: list[str] = Field(
+        default_factory=lambda: ["identity", "workspaces", "audit", "billing"]
+    )
     llm: LlmSettings = Field(default_factory=LlmSettings)
     services: ServicesSettings = Field(default_factory=ServicesSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)

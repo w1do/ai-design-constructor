@@ -33,7 +33,7 @@ def test_settings_defaults_and_llm_configuration() -> None:
     assert settings.security.refresh_token_ttl_seconds == 2592000
     assert settings.security.invitation_ttl_hours == 168
     assert settings.platega.base_url == "https://api.platega.io"
-    assert settings.enabled_modules == ["identity", "workspaces", "audit"]
+    assert settings.enabled_modules == ["identity", "workspaces", "audit", "billing"]
     assert settings.llm.timeout_seconds == 120.0
 
 
