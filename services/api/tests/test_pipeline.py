@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 import httpx
@@ -511,7 +512,7 @@ async def test_tenant_isolation_and_roles(tmp_path: Path) -> None:
                 headers=viewer_headers,
             )
         ).status_code == 200
-        denied = [
+        denied: list[tuple[str, str, dict[str, Any] | None]] = [
             ("POST", "/api/v1/projects", {"name": "Нельзя"}),
             (
                 "POST",

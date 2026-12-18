@@ -168,7 +168,8 @@ async def wait_run(
             headers=account.headers(),
         )
         assert response.status_code == 200, response.text
-        last = response.json()["data"]
+        payload: dict[str, Any] = response.json()["data"]
+        last = payload
         if last["status"] in statuses:
             return last
         await asyncio.sleep(0.05)
