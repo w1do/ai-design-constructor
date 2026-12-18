@@ -45,6 +45,8 @@ uv run mypy --strict services
 uv run pytest -q
 ```
 
+Пример CI-конфигурации — [docs/ci.yml.example](docs/ci.yml.example).
+
 ## REST и MCP
 
 REST живёт под `/api/v1`, контракт описан в [docs/api.md](docs/api.md) и в OpenAPI (`/api/v1/openapi.json`), по нему фронтенд генерирует типы. Ошибки всегда приходят в конверте `{"error": {"code", "message", "details", "trace_id"}}`.
