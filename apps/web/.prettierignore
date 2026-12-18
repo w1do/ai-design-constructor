@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+pnpm-lock.yaml
+next-env.d.ts
+playwright-report
+test-results
+docs/screenshots
+public/fonts
+src/shared/api/generated.ts
+pnpm-workspace.yaml
+
