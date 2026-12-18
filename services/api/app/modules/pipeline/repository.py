@@ -244,6 +244,13 @@ class ReferenceAssetRepository:
         assets = (await self._session.execute(statement)).scalars().all()
         return {asset.id: asset for asset in assets}
 
+    async def list_storage_keys_for_project(self, project_id: UUID) -> list[str]:
+        statement = select(ReferenceAsset.storage_key).where(
+            ReferenceAsset.workspace_id == self._workspace_id,
+            ReferenceAsset.project_id == project_id,
+        )
+        return list((await self._session.execute(statement)).scalars().all())
+
     async def count_for_project(self, project_id: UUID) -> int:
         statement = (
             select(func.count())
@@ -305,6 +312,18 @@ class ArtifactRepository:
         self._session.add(artifact)
         await self._session.flush()
         return artifact
+
+    async def list_storage_keys_for_project(self, project_id: UUID) -> list[str]:
+        statement = (
+            select(GenerationArtifact.storage_key)
+            .join(GenerationRun, GenerationArtifact.generation_run_id == GenerationRun.id)
+            .where(
+                GenerationArtifact.workspace_id == self._workspace_id,
+                GenerationRun.workspace_id == self._workspace_id,
+                GenerationRun.project_id == project_id,
+            )
+        )
+        return list((await self._session.execute(statement)).scalars().all())
 
     async def list_for_run(self, run_id: UUID) -> list[GenerationArtifact]:
         statement = select(GenerationArtifact).where(

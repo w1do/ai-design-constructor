@@ -152,6 +152,12 @@ class StoragePort(Protocol):
     async def delete(self, workspace_id: UUID, storage_key: str) -> None: ...
 
 
+class ProjectFilesPort(Protocol):
+    async def list_storage_keys(
+        self, session: AsyncSession, workspace_id: UUID, project_id: UUID
+    ) -> Sequence[str]: ...
+
+
 class LlmPort(Protocol):
     async def chat(self, messages: Sequence[Mapping[str, str]]) -> str: ...
 
@@ -246,3 +252,10 @@ class NoMemberships:
 class NoApiKeys:
     async def authenticate(self, session: AsyncSession, raw_key: str) -> ApiKeyPrincipal | None:
         return None
+
+
+class NoProjectFiles:
+    async def list_storage_keys(
+        self, session: AsyncSession, workspace_id: UUID, project_id: UUID
+    ) -> Sequence[str]:
+        return ()

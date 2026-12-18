@@ -22,8 +22,10 @@ from app.core.contracts import (
     MembershipsPort,
     NoApiKeys,
     NoMemberships,
+    NoProjectFiles,
     NoUsers,
     NullAudit,
+    ProjectFilesPort,
     StoragePort,
     UsersPort,
 )
@@ -147,6 +149,7 @@ def create_app(
     ports.setdefault(EntitlementsPort, FreeEntitlements())
     ports.setdefault(AuditPort, NullAudit())
     ports.setdefault(StoragePort, LocalFileStorage(effective_settings.storage.root))
+    ports.setdefault(ProjectFilesPort, NoProjectFiles())
     validate_requirements(modules, ports)
     ports.setdefault(UsersPort, NoUsers())
     ports.setdefault(MembershipsPort, NoMemberships())

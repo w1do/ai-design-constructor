@@ -21,7 +21,7 @@
 | `projects_show` | `projects.view` | Карточка проекта | чужой проект — `not_found` | `test_pipeline_mcp_tools_end_to_end` |
 | `projects_create` | `projects.manage` | Создаёт проект | `idempotency_key` обязателен; аудит `project.created` | `test_pipeline_mcp_tools_end_to_end` |
 | `projects_update` | `projects.manage` | Меняет название или описание | аудит `project.updated` | `test_pipeline_mcp_tools_end_to_end` |
-| `projects_delete` | `projects.manage` | Удаляет проект | `confirm=true`, иначе `confirmation_required`; аудит `project.deleted` | `test_pipeline_mcp_tools_end_to_end` |
+| `projects_delete` | `projects.manage` | Удаляет проект и файлы его референсов, артефактов и экспортов | `confirm=true`, иначе `confirmation_required`; аудит `project.deleted` | `test_pipeline_mcp_tools_end_to_end`, `test_delete_project_removes_reference_artifact_and_export_files` |
 | `projects_reference_upload` | `projects.manage` | До 50 референсов PNG/JPEG/WebP в base64 | magic bytes, лимиты; `idempotency_key`; аудит `reference.uploaded` | `test_pipeline_mcp_tools_end_to_end` |
 | `projects_references_list` | `projects.view` | Референсы проекта | курсорная пагинация | `test_pipeline_mcp_tools_end_to_end` |
 | `generation_start` | `generation.run` | Запускает генерацию по промту и `reference_ids` | `idempotency_key`; rate limit; лимит `generations`; аудит `generation.started` | `test_pipeline_mcp_tools_end_to_end` |

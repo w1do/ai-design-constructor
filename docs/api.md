@@ -153,7 +153,7 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 - `POST /api/v1/projects` — запрос `{"name": "...", "description": "..." | null}`. Проверяет `EntitlementsPort.check_limit(workspace_id, "projects")`; ответ 201, проект, аудит `project.created`.
 - `GET /api/v1/projects/{project_id}` — проект.
 - `PATCH /api/v1/projects/{project_id}` — `{"name"?, "description"?}`; аудит `project.updated`.
-- `DELETE /api/v1/projects/{project_id}` — 204; аудит `project.deleted`.
+- `DELETE /api/v1/projects/{project_id}` — 204; удаляет файлы референсов, артефактов генераций и экспортов проекта из хранилища; аудит `project.deleted`.
 
 ### `POST /api/v1/projects/{project_id}/references`
 

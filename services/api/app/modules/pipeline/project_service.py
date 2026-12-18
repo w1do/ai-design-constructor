@@ -3,11 +3,15 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.container import Container
-from app.core.contracts import ActorContext, AuditEvent
+from app.core.contracts import ActorContext, AuditEvent, ProjectFilesPort, StoragePort
 from app.core.errors import AppError, ErrorCode
 from app.core.pagination import CursorPosition, decode_cursor, encode_cursor
 from app.modules.pipeline.models import Project
-from app.modules.pipeline.repository import ProjectRepository
+from app.modules.pipeline.repository import (
+    ArtifactRepository,
+    ProjectRepository,
+    ReferenceAssetRepository,
+)
 
 
 class ProjectService:
@@ -97,8 +101,21 @@ class ProjectService:
 
     async def delete(self, *, actor: ActorContext, project_id: UUID) -> None:
         project = await self.get(project_id)
+        storage: StoragePort = self._container.resolve(StoragePort)
+        export_files: ProjectFilesPort = self._container.resolve(ProjectFilesPort)
+        keys = [
+            *await ReferenceAssetRepository(
+                self._session, self._workspace_id
+            ).list_storage_keys_for_project(project_id),
+            *await ArtifactRepository(
+                self._session, self._workspace_id
+            ).list_storage_keys_for_project(project_id),
+            *await export_files.list_storage_keys(self._session, self._workspace_id, project_id),
+        ]
         await self._session.delete(project)
         await self._session.flush()
+        for key in keys:
+            await storage.delete(self._workspace_id, key)
         await self._container.audit.record(
             self._session,
             AuditEvent(

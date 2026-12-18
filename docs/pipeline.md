@@ -35,7 +35,7 @@
 
 ## Порты и границы
 
-- `StoragePort` (`app/core/contracts.py`, реализация `LocalFileStorage` в `app/core/storage.py`) — тенантное файловое хранилище; `save`/`load` проверяют `workspace_id` в ключе и запрещают выход из корня.
+- `StoragePort` (`app/core/contracts.py`, реализация `LocalFileStorage` в `app/core/storage.py`) — тенантное файловое хранилище; `save`/`load` проверяют `workspace_id` в ключе и запрещают выход из корня. При удалении проекта (`DELETE /api/v1/projects/{project_id}` и MCP `projects_delete`) удаляются файлы его референсов, артефактов генераций и экспортов; ключи экспортов отдаёт порт `ProjectFilesPort`, который реализует модуль `export`.
 - `LlmPort` — клиент LLM; `CodeAgentPort` — генерация компонентов; `DesignSystemsPort` — чтение последней спеки и версионирование для соседних модулей.
 - `EntitlementsPort.check_limit(workspace_id, resource)` — лимиты тарифов (`projects`, `generations`, `presets`); заглушка `FreeEntitlements` ничего не ограничивает, реальные лимиты подключает модуль `billing`.
 - Модули не импортируют друг друга: `presets` и `export` работают через порты ядра.

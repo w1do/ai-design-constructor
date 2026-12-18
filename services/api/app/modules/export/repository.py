@@ -47,6 +47,13 @@ class ExportRepository:
         await self._session.flush()
         return package
 
+    async def list_storage_keys_for_project(self, project_id: UUID) -> list[str]:
+        statement = select(ExportPackage.storage_key).where(
+            ExportPackage.workspace_id == self._workspace_id,
+            ExportPackage.project_id == project_id,
+        )
+        return list((await self._session.execute(statement)).scalars().all())
+
     async def get(self, project_id: UUID, export_id: UUID) -> ExportPackage | None:
         statement = select(ExportPackage).where(
             ExportPackage.workspace_id == self._workspace_id,

@@ -18,7 +18,7 @@
 - `collect_ports` собирает реализации портов, `validate_requirements` проверяет зависимости модулей. Порты по умолчанию: `FreeEntitlements` (White Label выключен), `NullAudit`, `NoUsers`, `NoMemberships`, `NoApiKeys` — чтобы отключение модуля не ломало ядро.
 - `Container` (`app/core/container.py`) хранит настройки, сервис токенов, лимитер, порты и `IdempotencyService`; доступен из зависимостей FastAPI как `ContainerDep`.
 - Фоновые задачи: протокол `BackgroundJob` (`app/core/background.py`), супервизор запускает задачи модулей в lifespan при `UIFORGE_SERVICES__BACKGROUND_JOBS_ENABLED=true`. Модуль `pipeline` регистрирует `GenerationWorker`: он забирает queued-прогоны по одному системному запросу и обрабатывает каждый через тенантные репозитории.
-- Порты пайплайна в `app/core/contracts.py`: `StoragePort` (по умолчанию `LocalFileStorage`), `LlmPort` (клиент OpenAI-совместимого `/chat/completions`), `CodeAgentPort` (детерминированная генерация через `build_export_package` или опциональный `LlmCodeAgent`), `DesignSystemsPort` (чтение последней спеки и версионирование для `presets`/`export`).
+- Порты пайплайна в `app/core/contracts.py`: `StoragePort` (по умолчанию `LocalFileStorage`), `LlmPort` (клиент OpenAI-совместимого `/chat/completions`), `CodeAgentPort` (детерминированная генерация через `build_export_package` или опциональный `LlmCodeAgent`), `DesignSystemsPort` (чтение последней спеки и версионирование для `presets`/`export`), `ProjectFilesPort` (ключи файлов экспортов проекта для очистки при удалении, реализация в `export`, по умолчанию `NoProjectFiles`).
 
 Модули:
 

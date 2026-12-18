@@ -45,7 +45,7 @@
 ## Ядро
 
 - `core/registry.py` — контракт модуля и загрузка по `enabled_modules`.
-- `core/contracts.py` — `MembershipRole`, `ActorKind`, `AuditPort`, `UsersPort`, `MembershipsPort`, `EntitlementsPort` (`can_use_white_label`, `check_limit`), `PaymentProviderPort` (`create_payment`, `get_payment`, `verify_callback`), `StoragePort`, `LlmPort`, `CodeAgentPort`, `DesignSystemsPort`, `ApiKeyAuthPort` и заглушки.
+- `core/contracts.py` — `MembershipRole`, `ActorKind`, `AuditPort`, `UsersPort`, `MembershipsPort`, `EntitlementsPort` (`can_use_white_label`, `check_limit`), `PaymentProviderPort` (`create_payment`, `get_payment`, `verify_callback`), `StoragePort`, `ProjectFilesPort`, `LlmPort`, `CodeAgentPort`, `DesignSystemsPort`, `ApiKeyAuthPort` и заглушки.
 - `core/db.py` — `Base`, `UTCDateTime`, engine/session factory и contextvar `request_session`, чтобы порты без сессии работали в транзакции текущего запроса.
 - `core/container.py` — собранные зависимости запроса.
 - `core/dependencies.py` — `get_session`, `get_current_user`, `get_workspace_access`, `require_role`, `auth_rate_limit`.

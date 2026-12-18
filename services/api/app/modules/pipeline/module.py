@@ -10,6 +10,7 @@ from app.core.contracts import (
     DesignSystemsPort,
     EntitlementsPort,
     LlmPort,
+    ProjectFilesPort,
     StoragePort,
 )
 from app.core.mcp.tools import McpTool
@@ -24,7 +25,7 @@ from app.modules.pipeline.tools import build_tools
 
 class PipelineModule(AppModule):
     name = "pipeline"
-    requires = (AuditPort, EntitlementsPort, StoragePort)
+    requires = (AuditPort, EntitlementsPort, ProjectFilesPort, StoragePort)
 
     def __init__(self, context: ModuleContext) -> None:
         self._context = context

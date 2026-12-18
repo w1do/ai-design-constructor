@@ -563,6 +563,62 @@ async def test_tenant_isolation_and_roles(tmp_path: Path) -> None:
         assert editor_patch.status_code == 200
 
 
+async def test_delete_project_removes_reference_artifact_and_export_files(
+    tmp_path: Path,
+) -> None:
+    async with pipeline_app(tmp_path, llm_handler(valid_payload())) as (app, _):
+        account = await new_account(app)
+        first = await create_project(account, name="Первый")
+        second = await create_project(account, name="Второй")
+        first_id = first["id"]
+        second_id = second["id"]
+        first_reference = await account.client.post(
+            f"/api/v1/projects/{first_id}/references",
+            files=[("files", ("ref.png", png_bytes(), "image/png"))],
+            headers=account.headers(),
+        )
+        assert first_reference.status_code == 201
+        second_reference = await account.client.post(
+            f"/api/v1/projects/{second_id}/references",
+            files=[("files", ("ref.png", png_bytes(), "image/png"))],
+            headers=account.headers(),
+        )
+        assert second_reference.status_code == 201
+        started = await account.client.post(
+            f"/api/v1/projects/{first_id}/generations",
+            data={"prompt": "Сделай SaaS"},
+            headers=account.headers(),
+        )
+        run_id = started.json()["data"]["id"]
+        done = await wait_run(account, first_id, run_id, {"succeeded", "partial", "failed"})
+        assert done["status"] == "succeeded"
+        built = await account.client.post(
+            f"/api/v1/projects/{first_id}/exports", headers=account.headers()
+        )
+        assert built.status_code == 201, built.text
+        storage_root = tmp_path / "storage"
+        before = {path for path in storage_root.rglob("*") if path.is_file()}
+        assert any(path.as_posix().endswith(".zip") for path in before)
+        assert any(f"/runs/{run_id}/artifacts/" in path.as_posix() for path in before)
+        deleted = await account.client.delete(
+            f"/api/v1/projects/{first_id}", headers=account.headers()
+        )
+        assert deleted.status_code == 204
+        after = {path for path in storage_root.rglob("*") if path.is_file()}
+        assert after
+        assert all(
+            path.is_relative_to(storage_root / "workspaces" / str(account.workspace_id))
+            and f"/projects/{second_id}/references/" in path.as_posix()
+            for path in after
+        )
+        deleted_second = await account.client.delete(
+            f"/api/v1/projects/{second_id}", headers=account.headers()
+        )
+        assert deleted_second.status_code == 204
+        remaining = [path for path in storage_root.rglob("*") if path.is_file()]
+        assert remaining == []
+
+
 async def test_pipeline_injection_and_storage_paths(tmp_path: Path) -> None:
     async with pipeline_app(tmp_path, llm_handler(valid_payload())) as (app, _):
         account = await new_account(app)
