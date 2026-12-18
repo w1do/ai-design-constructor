@@ -60,6 +60,20 @@
 | `UIFORGE_SECURITY__RATE_LIMIT__AUTH_ATTEMPTS_PER_MINUTE` | `10` | лимит попыток register/login/refresh на IP |
 | `UIFORGE_SECURITY__RATE_LIMIT__WINDOW_SECONDS` | `60` | окно лимитов |
 
+### Фронтенд на другом origin
+
+Next dev на `http://localhost:3000` и API на `http://localhost:8000` — разные origin, поэтому браузер шлёт preflight и требует CORS с credentials. Адреса фронтенда перечисляются только в `UIFORGE_SECURITY__CORS_ORIGINS` (JSON-список точных origin, `*` и `null` запрещены валидатором). `CORSMiddleware` отвечает `Access-Control-Allow-Origin` выбранным origin и `Access-Control-Allow-Credentials: true`, разрешает методы `GET`, `POST`, `PATCH`, `PUT`, `DELETE`, `OPTIONS`, заголовки `Authorization`, `Content-Type`, `X-CSRF-Token`, `X-Workspace-Id`, `Idempotency-Key` и отдаёт `X-Trace-Id`. Preflight на эти заголовки проходит с 200; чужой origin заголовков CORS не получает.
+
+Фронтенд делает запросы с `credentials: "include"`, на `/auth/refresh` и `/auth/logout` дополнительно передаёт заголовок `X-CSRF-Token` со значением cookie `uiforge_csrf`; без него — 403 `csrf_failed` даже с валидной refresh-cookie. Флаги cookie задаются в `UIFORGE_SECURITY`: `COOKIE_SECURE`, `COOKIE_SAMESITE` (`lax`, `strict`, `none`), `COOKIE_DOMAIN`. Для локальной пары `localhost:3000` → `localhost:8000` порты не меняют сайт, поэтому подходит `lax`; `none` требует `secure=true` и HTTPS. Для фронтенда на другом сайте нужны `COOKIE_SAMESITE=none` и `COOKIE_SECURE=true`, иначе браузер не отправит cookie на API.
+
+```dotenv
+UIFORGE_SECURITY__CORS_ORIGINS=["http://localhost:3000"]
+UIFORGE_SECURITY__COOKIE_SECURE=false
+UIFORGE_SECURITY__COOKIE_SAMESITE=lax
+```
+
+Тест сценария — `test_frontend_origin_preflight_csrf_and_cookie_flags`.
+
 ## Сервисы
 
 | Переменная | По умолчанию | Назначение |

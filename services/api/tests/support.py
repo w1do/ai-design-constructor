@@ -2,7 +2,7 @@ import asyncio
 import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 import httpx
@@ -36,6 +36,7 @@ def build_settings(
     max_body_bytes: int = 2 * 1024 * 1024,
     invitation_ttl_hours: int = 168,
     cookie_secure: bool = False,
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax",
     enabled_modules: list[str] | None = None,
     cors_origins: list[str] | None = None,
     llm_api_key: str | None = None,
@@ -50,6 +51,7 @@ def build_settings(
     security = SecuritySettings(
         secret_key=SecretStr(TEST_SECRET_KEY),
         cookie_secure=cookie_secure,
+        cookie_samesite=cookie_samesite,
         invitation_ttl_hours=invitation_ttl_hours,
         cors_origins=cors_origins if cors_origins is not None else ["http://localhost:3000"],
         rate_limit=RateLimitSettings(

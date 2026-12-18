@@ -1,6 +1,13 @@
 import httpx
 from fastapi import FastAPI
-from support import build_settings, error_code, make_client, running_app
+from support import (
+    DEFAULT_PASSWORD,
+    build_settings,
+    error_code,
+    make_client,
+    register_user,
+    running_app,
+)
 
 
 async def test_health_and_ready(app: FastAPI, client: httpx.AsyncClient) -> None:
@@ -80,6 +87,86 @@ async def test_cors_uses_configured_origins(app: FastAPI) -> None:
         assert preflight.headers["access-control-allow-origin"] == "http://localhost:3000"
         foreign = await client.get("/health", headers={"Origin": "http://evil.test"})
         assert "access-control-allow-origin" not in foreign.headers
+
+
+async def test_frontend_origin_preflight_csrf_and_cookie_flags() -> None:
+    settings = build_settings(
+        cors_origins=["http://localhost:3000"],
+        cookie_secure=True,
+        cookie_samesite="none",
+    )
+    origin = {"Origin": "http://localhost:3000"}
+    required_headers = {
+        "authorization",
+        "content-type",
+        "x-workspace-id",
+        "x-csrf-token",
+        "idempotency-key",
+    }
+    async with running_app(settings) as app:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="https://testserver",
+        ) as client:
+            preflight = await client.options(
+                "/api/v1/auth/login",
+                headers={
+                    **origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": (
+                        "Authorization, Content-Type, X-Workspace-Id, X-CSRF-Token, Idempotency-Key"
+                    ),
+                },
+            )
+            assert preflight.status_code == 200
+            assert preflight.headers["access-control-allow-origin"] == "http://localhost:3000"
+            assert preflight.headers["access-control-allow-credentials"] == "true"
+            allowed = {
+                header.strip().lower()
+                for header in preflight.headers["access-control-allow-headers"].split(",")
+            }
+            assert required_headers <= allowed
+            assert {"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"} <= {
+                method.strip()
+                for method in preflight.headers["access-control-allow-methods"].split(",")
+            }
+
+            email = "frontend-origin@example.com"
+            assert (await register_user(client, email)).status_code == 201
+            login = await client.post(
+                "/api/v1/auth/login",
+                json={"email": email, "password": DEFAULT_PASSWORD},
+                headers=origin,
+            )
+            assert login.status_code == 200
+            assert login.headers["access-control-allow-origin"] == "http://localhost:3000"
+            assert login.headers["access-control-allow-credentials"] == "true"
+            cookies = login.headers.get_list("set-cookie")
+            refresh_cookie = next(
+                header for header in cookies if header.startswith("uiforge_refresh=")
+            )
+            assert "samesite=none" in refresh_cookie.lower()
+            assert "secure" in refresh_cookie.lower()
+            csrf_token = str(login.json()["data"]["csrf_token"])
+            without_csrf = await client.post("/api/v1/auth/refresh", headers=origin)
+            assert without_csrf.status_code == 403
+            assert error_code(without_csrf) == "csrf_failed"
+            refreshed = await client.post(
+                "/api/v1/auth/refresh",
+                headers={**origin, "X-CSRF-Token": csrf_token},
+            )
+            assert refreshed.status_code == 200
+            assert refreshed.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+            foreign = await client.options(
+                "/api/v1/auth/login",
+                headers={
+                    "Origin": "http://evil.test",
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "x-csrf-token",
+                },
+            )
+            assert "access-control-allow-origin" not in foreign.headers
 
 
 async def test_request_body_limit_returns_413() -> None:

@@ -43,6 +43,8 @@ def test_settings_reads_nested_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UIFORGE_LLM__API_KEY", "sk-env-secret")
     monkeypatch.setenv("UIFORGE_ENABLED_MODULES", '["identity","audit"]')
     monkeypatch.setenv("UIFORGE_SECURITY__CORS_ORIGINS", '["https://app.example.com"]')
+    monkeypatch.setenv("UIFORGE_SECURITY__COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("UIFORGE_SECURITY__COOKIE_SECURE", "true")
     settings = Settings(_env_file=None)
     assert settings.security.access_token_ttl_seconds == 1200
     assert settings.llm.model == "custom-model"
@@ -50,6 +52,8 @@ def test_settings_reads_nested_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.llm.api_key.get_secret_value() == "sk-env-secret"
     assert settings.enabled_modules == ["identity", "audit"]
     assert settings.security.cors_origins == ["https://app.example.com"]
+    assert settings.security.cookie_samesite == "none"
+    assert settings.security.cookie_secure is True
 
 
 def test_settings_reject_unknown_env_and_invalid_values() -> None:
