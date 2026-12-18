@@ -1,90 +1,95 @@
-import { createPresetSpecs } from "@/shared/spec/presets";
-import type { Preset, Project, SpecRecord, User } from "../types";
+import type {
+  Branding,
+  Invitation,
+  Member,
+  Payment,
+  Plan,
+  PresetDetail,
+  Project,
+  Reference,
+  SpecRecord,
+  Subscription,
+  Workspace,
+} from "../types";
 import {
+  mockIds,
+  seedBrandings,
   seedInvitations,
-  seedLlm,
-  seedMemberships,
+  seedPayments,
   seedPlans,
+  seedPresets,
+  seedProjectPresets,
   seedProjects,
   seedRuns,
+  seedSpecs,
   seedSubscriptions,
+  seedUsers,
   seedWorkspaces,
+  type MockExport,
+  type MockUser,
   type RunRecord,
 } from "./seed";
 
 export interface MockDb {
-  users: User[];
-  workspaces: ReturnType<typeof seedWorkspaces>;
-  memberships: ReturnType<typeof seedMemberships>;
-  invitations: ReturnType<typeof seedInvitations>;
-  subscriptions: ReturnType<typeof seedSubscriptions>;
-  llm: ReturnType<typeof seedLlm>;
-  plans: ReturnType<typeof seedPlans>;
-  presets: Preset[];
+  users: MockUser[];
+  currentUserId: string;
+  workspaces: Workspace[];
+  memberships: Record<string, Member[]>;
+  invitations: Record<string, Invitation[]>;
+  brandings: Record<string, Branding>;
+  logos: Record<string, Blob>;
+  subscriptions: Record<string, Subscription>;
+  payments: Record<string, Payment[]>;
+  plans: Plan[];
+  presets: PresetDetail[];
   projects: Project[];
-  specs: Record<string, SpecRecord>;
+  projectPresets: Record<string, string>;
+  specs: Record<string, SpecRecord[]>;
+  references: Record<string, Reference[]>;
   runs: RunRecord[];
-  exports: import("../types").ExportJob[];
-  nextId: number;
+  exports: Record<string, MockExport>;
   sessionAuthenticated: boolean;
-}
-
-export function createPresetList(): Preset[] {
-  return createPresetSpecs().map((spec) => ({
-    id: spec.meta.slug,
-    name: spec.meta.name,
-    description: spec.meta.description,
-    tags: spec.meta.tags,
-    spec,
-  }));
-}
-
-export function buildSpecRecords(
-  projects: Project[],
-  presets: Preset[],
-): Record<string, SpecRecord> {
-  const records: Record<string, SpecRecord> = {};
-  for (const project of projects) {
-    const preset = presets.find((item) => item.id === project.presetId);
-    if (!preset) {
-      continue;
-    }
-    const spec = structuredClone(preset.spec);
-    spec.meta.name = project.name;
-    records[project.id] = {
-      id: `spec-${project.id}`,
-      projectId: project.id,
-      version: 1,
-      spec,
-      updatedAt: project.updatedAt,
-    };
-  }
-  return records;
+  checkoutFailure: boolean;
+  llmConfigured: boolean;
+  llmFailure: boolean;
+  nextId: number;
 }
 
 export function createMockDb(): MockDb {
   const now = Date.now();
-  const presets = createPresetList();
-  const projects = seedProjects(now);
+  const workspaceSeed = seedWorkspaces(now);
   return {
-    users: [{ id: "usr-denis", name: "Денис", email: "denis@uiforge.ru" }],
-    workspaces: seedWorkspaces(now),
-    memberships: seedMemberships(now),
+    users: seedUsers(),
+    currentUserId: mockIds.user,
+    workspaces: workspaceSeed.workspaces,
+    memberships: workspaceSeed.memberships,
     invitations: seedInvitations(now),
+    brandings: seedBrandings(now),
+    logos: {},
     subscriptions: seedSubscriptions(now),
-    llm: seedLlm(now),
+    payments: seedPayments(now),
     plans: seedPlans(),
-    presets,
-    projects,
-    specs: buildSpecRecords(projects, presets),
+    presets: seedPresets(),
+    projects: seedProjects(now),
+    projectPresets: seedProjectPresets(),
+    specs: seedSpecs(now),
+    references: {},
     runs: seedRuns(now),
-    exports: [],
-    nextId: 1000,
+    exports: {},
     sessionAuthenticated: true,
+    checkoutFailure: false,
+    llmConfigured: true,
+    llmFailure: false,
+    nextId: 1000,
   };
 }
 
 export function nextMockId(db: MockDb, prefix: string): string {
   db.nextId += 1;
-  return `${prefix}-${db.nextId}`;
+  const counter = db.nextId.toString(16).padStart(12, "0");
+  const normalized = prefix
+    .replace(/[^a-f0-9]/gi, "0")
+    .padEnd(8, "0")
+    .slice(0, 8);
+  return `${normalized}-0000-4000-8000-${counter}`;
 }

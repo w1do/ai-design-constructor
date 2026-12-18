@@ -12,11 +12,17 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useGenerationRun, useLatestRun, useStartGeneration } from "@/shared/api/hooks/useProjects";
+import { api } from "@/shared/api/endpoints";
+import {
+  useGenerationHistory,
+  useGenerationRun,
+  useProjects,
+  useRetryGeneration,
+} from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
-import type { GenerationStage, GenerationStageId, GenerationStageStatus } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
+import { parseDesignSystemSpec } from "@/shared/spec/schema";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { toast } from "@/shared/ui/toast";
@@ -25,19 +31,46 @@ import { useStudioStore } from "@/features/studio/useStudioStore";
 
 const g = ru.studio.generation;
 
-const stageLabels: Record<GenerationStageId, string> = {
-  analyze: g.stageAnalyze,
-  "design-system": g.stageDesignSystem,
-  components: g.stageComponents,
-};
+const stageOrder = [
+  { backend: "analyze_request", label: g.stageAnalyze },
+  { backend: "build_design_system", label: g.stageDesignSystem },
+  { backend: "generate_components", label: g.stageComponents },
+] as const;
 
-const idleStages: GenerationStage[] = [
-  { id: "analyze", status: "pending" },
-  { id: "design-system", status: "pending" },
-  { id: "components", status: "pending" },
-];
+type StageStatus = "pending" | "active" | "done" | "error";
 
-function StageIcon({ status }: { status: GenerationStageStatus }) {
+interface StageView {
+  id: string;
+  label: string;
+  status: StageStatus;
+}
+
+function stageViews(status: string, stage: string | null): StageView[] {
+  const index = stageOrder.findIndex((item) => item.backend === stage);
+  return stageOrder.map((item, itemIndex) => {
+    if (status === "succeeded") {
+      return { id: item.backend, label: item.label, status: "done" };
+    }
+    if (status === "partial") {
+      return { id: item.backend, label: item.label, status: "done" };
+    }
+    if (status === "failed") {
+      const errorIndex = index >= 0 ? index : 0;
+      const value: StageStatus =
+        itemIndex < errorIndex ? "done" : itemIndex === errorIndex ? "error" : "pending";
+      return { id: item.backend, label: item.label, status: value };
+    }
+    if (status === "queued") {
+      return { id: item.backend, label: item.label, status: "pending" };
+    }
+    const activeIndex = index >= 0 ? index : 0;
+    const value: StageStatus =
+      itemIndex < activeIndex ? "done" : itemIndex === activeIndex ? "active" : "pending";
+    return { id: item.backend, label: item.label, status: value };
+  });
+}
+
+function StageIcon({ status }: { status: StageStatus }) {
   if (status === "done") {
     return (
       <span className="bg-primary text-primary-foreground grid size-5 shrink-0 place-items-center rounded-full">
@@ -60,60 +93,86 @@ export function GenerationProgress() {
   const { activeWorkspaceId } = useActiveWorkspace();
   const activeRunId = useStudioStore((state) => state.activeRunId);
   const currentProjectId = useStudioStore((state) => state.currentProjectId);
-  const lastSubmittedPrompt = useStudioStore((state) => state.lastSubmittedPrompt);
-  const selectedPresetId = useStudioStore((state) => state.selectedPresetId);
-  const referenceCount = useStudioStore((state) => state.referenceCount);
+  const setCurrentProjectId = useStudioStore((state) => state.setCurrentProjectId);
   const setActiveRunId = useStudioStore((state) => state.setActiveRunId);
-  const replaceSpec = useSpecStore((state) => state.replaceSpec);
-  const latestQuery = useLatestRun(activeWorkspaceId, !activeRunId);
-  const runQuery = useGenerationRun(activeWorkspaceId, activeRunId);
-  const startGeneration = useStartGeneration(activeWorkspaceId);
+  const loadServerSpec = useSpecStore((state) => state.loadServerSpec);
+  const projectsQuery = useProjects(activeWorkspaceId);
+  const fallbackProjectId = projectsQuery.data?.[0]?.id ?? null;
+  const historyQuery = useGenerationHistory(activeWorkspaceId, fallbackProjectId);
+  const fallbackRun = historyQuery.data?.[0] ?? null;
+  const effectiveProjectId = currentProjectId ?? fallbackProjectId;
+  const effectiveRunId = activeRunId ?? fallbackRun?.id ?? null;
+  const runQuery = useGenerationRun(activeWorkspaceId, effectiveProjectId, effectiveRunId);
+  const retryGeneration = useRetryGeneration(activeWorkspaceId, effectiveProjectId);
   const appliedRunRef = useRef<string | null>(null);
-  const isLoading = activeRunId ? runQuery.isLoading : latestQuery.isLoading;
-  const run = activeRunId ? runQuery.data : latestQuery.data;
+  const isLoading = runQuery.isLoading && Boolean(effectiveRunId);
+  const run = effectiveRunId ? runQuery.data : null;
   const status = run?.status ?? "idle";
-  const stages = run?.stages ?? idleStages;
+  const stages = stageViews(status, run?.stage ?? null);
+  const isActive = status === "queued" || status === "running";
 
   useEffect(() => {
-    if (!activeRunId || !run || appliedRunRef.current === run.id) {
+    if (!activeRunId || !run || run.id !== activeRunId) {
       return;
     }
-    if ((run.status === "succeeded" || run.status === "partial") && run.resultSpec) {
-      appliedRunRef.current = run.id;
-      replaceSpec(run.resultSpec);
-      toast({
-        title: g.readyToast,
-        description: g.readyText,
-        variant: "success",
-        durationMs: 4000,
-      });
+    if (run.status !== "succeeded" || !effectiveProjectId) {
+      return;
     }
-  }, [activeRunId, run, replaceSpec]);
+    if (appliedRunRef.current === run.id) {
+      return;
+    }
+    appliedRunRef.current = run.id;
+    let cancelled = false;
+    void api
+      .projectSpec(effectiveProjectId)
+      .then((record) => {
+        if (cancelled) {
+          return;
+        }
+        const parsed = parseDesignSystemSpec(record.content);
+        if (parsed) {
+          loadServerSpec(parsed, record.version);
+        }
+        toast({
+          title: g.readyToast,
+          description: g.readyText,
+          variant: "success",
+          durationMs: 4000,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast({ title: g.errorToast, variant: "error" });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeRunId, run, effectiveProjectId, loadServerSpec]);
 
   const title =
     status === "succeeded"
       ? g.doneTitle
-      : status === "error"
+      : status === "failed"
         ? g.errorTitle
         : status === "partial"
           ? g.partialTitle
           : g.title;
 
-  const canRetry = Boolean(currentProjectId && lastSubmittedPrompt);
+  const canRetry = Boolean(effectiveProjectId && effectiveRunId);
   const retry = () => {
-    if (!currentProjectId || !lastSubmittedPrompt) {
+    if (!effectiveProjectId || !effectiveRunId) {
       return;
     }
-    startGeneration.mutate(
-      {
-        projectId: currentProjectId,
-        payload: { prompt: lastSubmittedPrompt, presetId: selectedPresetId, referenceCount },
+    retryGeneration.mutate(effectiveRunId, {
+      onSuccess: (nextRun) => {
+        if (currentProjectId === null) {
+          setCurrentProjectId(effectiveProjectId);
+        }
+        setActiveRunId(nextRun.id);
       },
-      {
-        onSuccess: (nextRun) => setActiveRunId(nextRun.id),
-        onError: () => toast({ title: g.errorToast, variant: "error" }),
-      },
-    );
+      onError: () => toast({ title: g.errorToast, variant: "error" }),
+    });
   };
 
   return (
@@ -129,9 +188,9 @@ export function GenerationProgress() {
         <span className="border-primary/30 bg-primary/10 grid size-9 shrink-0 place-items-center rounded-full border">
           {status === "succeeded" ? (
             <CircleCheck className="text-success size-5" />
-          ) : status === "error" ? (
+          ) : status === "failed" ? (
             <CircleAlert className="text-danger size-5" />
-          ) : status === "running" || status === "queued" ? (
+          ) : isActive ? (
             <LoaderCircle className="size-5 animate-spin text-[color:var(--accent-text)] motion-reduce:animate-none" />
           ) : (
             <Sparkles className="size-5 text-[color:var(--accent-text)]" />
@@ -165,7 +224,7 @@ export function GenerationProgress() {
                     stage.status === "error" && "text-danger",
                   )}
                 >
-                  {stageLabels[stage.id]}
+                  {stage.label}
                   {stage.status === "active" ? "..." : ""}
                 </span>
                 <span className="sr-only">
@@ -180,19 +239,19 @@ export function GenerationProgress() {
               </li>
             ))}
           </ol>
-          {status === "error" ? (
+          {status === "failed" ? (
             <div
               role="alert"
               className="border-danger/40 bg-danger/10 text-danger relative mt-3 rounded-xl border p-2.5 text-xs"
             >
-              <p className="leading-relaxed">{run?.error ?? g.errorText}</p>
+              <p className="leading-relaxed">{run?.error_message ?? g.errorText}</p>
               {canRetry ? (
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
                   className="mt-2"
-                  disabled={startGeneration.isPending}
+                  disabled={retryGeneration.isPending}
                   onClick={retry}
                 >
                   {g.retry}
@@ -205,22 +264,22 @@ export function GenerationProgress() {
               role="status"
               className="border-warning/40 bg-warning/10 text-muted relative mt-3 rounded-xl border p-2.5 text-xs"
             >
-              <p className="leading-relaxed">{g.partialText}</p>
+              <p className="leading-relaxed">{run?.error_message ?? g.partialText}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {canRetry ? (
                   <Button
                     type="button"
                     size="sm"
                     variant="secondary"
-                    disabled={startGeneration.isPending}
+                    disabled={retryGeneration.isPending}
                     onClick={retry}
                   >
                     {g.continue}
                   </Button>
                 ) : null}
-                {run ? (
+                {effectiveProjectId ? (
                   <Button asChild size="sm" variant="ghost">
-                    <Link href={`/projects/${run.projectId}`}>
+                    <Link href={`/projects/${effectiveProjectId}`}>
                       {g.openProject}
                       <ArrowRight className="size-3.5" />
                     </Link>
@@ -229,10 +288,10 @@ export function GenerationProgress() {
               </div>
             </div>
           ) : null}
-          {status === "succeeded" && run ? (
+          {status === "succeeded" && effectiveProjectId ? (
             <div className="relative mt-3">
               <Button asChild variant="secondary" size="sm">
-                <Link href={`/projects/${run.projectId}`}>
+                <Link href={`/projects/${effectiveProjectId}`}>
                   {g.openProject}
                   <ArrowRight className="size-3.5" />
                 </Link>

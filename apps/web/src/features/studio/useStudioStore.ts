@@ -10,6 +10,7 @@ interface StudioState {
   currentProjectId: string | null;
   activeRunId: string | null;
   referenceCount: number;
+  referenceFiles: File[];
   lastSubmittedPrompt: string;
   setPrompt: (prompt: string) => void;
   setSelectedPreset: (presetId: string) => void;
@@ -17,16 +18,19 @@ interface StudioState {
   setCurrentProjectId: (projectId: string | null) => void;
   setActiveRunId: (runId: string | null) => void;
   setReferenceCount: (count: number) => void;
+  setReferenceFiles: (files: File[]) => void;
+  clearReferences: () => void;
   setLastSubmittedPrompt: (prompt: string) => void;
 }
 
 export const useStudioStore = create<StudioState>((set, get) => ({
   prompt: ru.studio.create.promptDefault,
-  selectedPresetId: "saas-modern",
+  selectedPresetId: "builtin:saas-modern",
   selectedTags: [],
   currentProjectId: null,
   activeRunId: null,
   referenceCount: 0,
+  referenceFiles: [],
   lastSubmittedPrompt: "",
   setPrompt: (prompt) => set({ prompt }),
   setSelectedPreset: (selectedPresetId) => set({ selectedPresetId }),
@@ -41,5 +45,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setCurrentProjectId: (currentProjectId) => set({ currentProjectId }),
   setActiveRunId: (activeRunId) => set({ activeRunId }),
   setReferenceCount: (referenceCount) => set({ referenceCount }),
+  setReferenceFiles: (referenceFiles) =>
+    set({ referenceFiles, referenceCount: referenceFiles.length }),
+  clearReferences: () => set({ referenceFiles: [], referenceCount: 0 }),
   setLastSubmittedPrompt: (lastSubmittedPrompt) => set({ lastSubmittedPrompt }),
 }));

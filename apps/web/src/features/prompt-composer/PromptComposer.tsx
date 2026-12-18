@@ -3,10 +3,11 @@
 import { LoaderCircle, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
-import { apiErrorCode, apiErrorMessage } from "@/shared/api/errors";
-import { usePlans, useSubscription } from "@/shared/api/hooks/useBilling";
+import { apiErrorCode, apiErrorMessage, isUpgradeError } from "@/shared/api/errors";
+import { useSubscription } from "@/shared/api/hooks/useBilling";
 import { useCreateProject, useStartGeneration } from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
+import { api } from "@/shared/api/endpoints";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
@@ -17,31 +18,30 @@ import { useStudioStore } from "@/features/studio/useStudioStore";
 export function PromptComposer() {
   const prompt = useStudioStore((state) => state.prompt);
   const setPrompt = useStudioStore((state) => state.setPrompt);
-  const selectedPresetId = useStudioStore((state) => state.selectedPresetId);
   const selectedTags = useStudioStore((state) => state.selectedTags);
   const toggleTag = useStudioStore((state) => state.toggleTag);
-  const referenceCount = useStudioStore((state) => state.referenceCount);
+  const referenceFiles = useStudioStore((state) => state.referenceFiles);
   const currentProjectId = useStudioStore((state) => state.currentProjectId);
   const setCurrentProjectId = useStudioStore((state) => state.setCurrentProjectId);
   const setActiveRunId = useStudioStore((state) => state.setActiveRunId);
+  const clearReferences = useStudioStore((state) => state.clearReferences);
   const setLastSubmittedPrompt = useStudioStore((state) => state.setLastSubmittedPrompt);
   const { activeWorkspaceId } = useActiveWorkspace();
   const subscription = useSubscription(activeWorkspaceId);
-  const plansQuery = usePlans();
   const createProject = useCreateProject(activeWorkspaceId);
   const startGeneration = useStartGeneration(activeWorkspaceId);
-  const [error, setError] = useState<string | null>(null);
-  const plan = plansQuery.data?.find((item) => item.code === subscription.data?.plan);
+  const [error, setError] = useState<unknown>(null);
+  const subscriptionData = subscription.data;
   const limitReached = Boolean(
-    plan &&
-    subscription.data &&
-    subscription.data.usage.generations >= plan.limits.generationsPerMonth,
+    subscriptionData &&
+    subscriptionData.usage.generations >= subscriptionData.limits.generations_per_month,
   );
   const pending = createProject.isPending || startGeneration.isPending;
   const canSubmit =
     prompt.trim().length >= 4 && !pending && !limitReached && Boolean(activeWorkspaceId);
   const c = ru.studio.create;
   const g = ru.studio.generation;
+  const upgradeError = error !== null && isUpgradeError(error);
 
   const submit = async () => {
     if (!canSubmit) {
@@ -53,24 +53,25 @@ export function PromptComposer() {
       if (!projectId) {
         const project = await createProject.mutateAsync({
           name: g.projectName,
-          presetId: selectedPresetId,
-          prompt: prompt.trim(),
+          description: prompt.trim().slice(0, 200),
         });
         projectId = project.id;
         setCurrentProjectId(project.id);
       }
+      let referenceIds: string[] = [];
+      if (referenceFiles.length > 0) {
+        const uploaded = await api.uploadReferences(projectId, referenceFiles);
+        referenceIds = uploaded.data.map((item) => item.id);
+      }
       const run = await startGeneration.mutateAsync({
         projectId,
-        payload: {
-          prompt: prompt.trim(),
-          presetId: selectedPresetId,
-          referenceCount,
-        },
+        payload: { prompt: prompt.trim(), referenceIds },
       });
       setActiveRunId(run.id);
       setLastSubmittedPrompt(prompt.trim());
+      clearReferences();
     } catch (submitError) {
-      setError(apiErrorMessage(submitError));
+      setError(submitError);
       if (apiErrorCode(submitError) === "limit_exceeded") {
         void subscription.refetch();
       }
@@ -159,7 +160,15 @@ export function PromptComposer() {
       ) : null}
       {error ? (
         <p id="studio-prompt-error" role="alert" className="text-danger mt-2 text-xs">
-          {error}
+          {apiErrorMessage(error)}
+          {upgradeError ? (
+            <>
+              {" "}
+              <Link href="/pricing" className="underline">
+                {g.upgrade}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
     </div>

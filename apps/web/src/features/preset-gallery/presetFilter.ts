@@ -5,7 +5,7 @@ export interface PresetFilter {
 
 interface FilterablePreset {
   name: string;
-  description?: string;
+  description?: string | null;
   tags: string[];
 }
 

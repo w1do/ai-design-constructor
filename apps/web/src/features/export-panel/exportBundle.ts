@@ -13,10 +13,7 @@ export interface ExportBundleInput {
 export function buildExportReadme(spec: DesignSystemSpec, format: ExportFormat): string {
   const r = ru.studio.side.exportReadme;
   const componentList = spec.components
-    .map(
-      (component) =>
-        `- ${component.name} (${component.id}): ${component.variants.map((variant) => variant.name).join(", ")}`,
-    )
+    .map((component) => `- ${component.name}: ${component.variants.join(", ")}`)
     .join("\n");
   return [
     r.heading(spec.meta.name),

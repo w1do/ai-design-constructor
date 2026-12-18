@@ -4,53 +4,52 @@ import { ArrowLeft, Layers } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { apiErrorCode } from "@/shared/api/errors";
-import { useProject } from "@/shared/api/hooks/useProjects";
+import { useProject, useProjectSpec } from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
-import type { Project } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
 import { formatDateTime } from "@/shared/lib/format";
+import { parseDesignSystemSpec } from "@/shared/spec/schema";
 import { SidePanel } from "@/features/export-panel/SidePanel";
 import { PreviewPanel } from "@/features/preview/PreviewPanel";
 import { useSpecStore } from "@/features/spec-editor/useSpecStore";
 import { useStudioStore } from "@/features/studio/useStudioStore";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-
-const statuses: Record<
-  Project["status"],
-  { label: string; variant: "default" | "warning" | "success" | "danger" }
-> = {
-  draft: { label: ru.pages.projects.statusDraft, variant: "default" },
-  generating: { label: ru.pages.projects.statusGenerating, variant: "warning" },
-  ready: { label: ru.pages.projects.statusReady, variant: "success" },
-  error: { label: ru.pages.projects.statusError, variant: "danger" },
-};
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const { activeWorkspaceId } = useActiveWorkspace();
   const projectQuery = useProject(activeWorkspaceId, projectId);
-  const replaceSpec = useSpecStore((state) => state.replaceSpec);
+  const specQuery = useProjectSpec(activeWorkspaceId, projectId);
+  const loadServerSpec = useSpecStore((state) => state.loadServerSpec);
   const setCurrentProjectId = useStudioStore((state) => state.setCurrentProjectId);
-  const setSelectedPreset = useStudioStore((state) => state.setSelectedPreset);
   const loadedRef = useRef<string | null>(null);
   const detail = projectQuery.data;
+  const specRecord = specQuery.data;
   const d = ru.pages.projectDetail;
   const p = ru.pages.projects;
 
   useEffect(() => {
-    if (!detail) {
+    if (!projectQuery.data) {
       return;
     }
-    const key = `${detail.project.id}:${detail.spec.version}`;
+    setCurrentProjectId(projectQuery.data.id);
+  }, [projectQuery.data, setCurrentProjectId]);
+
+  useEffect(() => {
+    if (!specRecord) {
+      return;
+    }
+    const key = `${specRecord.project_id}:${specRecord.version}`;
     if (loadedRef.current === key) {
       return;
     }
+    const parsed = parseDesignSystemSpec(specRecord.content);
+    if (!parsed) {
+      return;
+    }
     loadedRef.current = key;
-    replaceSpec(detail.spec.spec);
-    setCurrentProjectId(detail.project.id);
-    setSelectedPreset(detail.project.presetId);
-  }, [detail, replaceSpec, setCurrentProjectId, setSelectedPreset]);
+    loadServerSpec(parsed, specRecord.version);
+  }, [specRecord, loadServerSpec]);
 
   if (projectQuery.isLoading) {
     return (
@@ -86,7 +85,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     );
   }
 
-  const status = statuses[detail.project.status];
+  const specMissing = specQuery.isError && apiErrorCode(specQuery.error) === "not_found";
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -102,24 +102,32 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             <span className="bg-primary/15 grid size-9 shrink-0 place-items-center rounded-xl text-[color:var(--accent-text)]">
               <Layers className="size-[18px]" />
             </span>
-            <h1 className="text-fluid-title font-semibold">{detail.project.name}</h1>
-            <Badge variant={status.variant}>{status.label}</Badge>
+            <h1 className="text-fluid-title font-semibold">{detail.name}</h1>
           </div>
-          {detail.project.description ? (
+          {detail.description ? (
             <p className="text-muted mt-2 max-w-2xl text-sm leading-relaxed">
-              {detail.project.description}
+              {detail.description}
             </p>
           ) : null}
           <p className="text-muted mt-1 text-xs">
-            {p.updated}: {formatDateTime(detail.project.updatedAt)} · {p.preset}:{" "}
-            {detail.project.presetId}
+            {p.updated}: {formatDateTime(detail.updated_at)}
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <PreviewPanel />
-        <SidePanel />
-      </div>
+      {specMissing ? (
+        <div className="surface-card max-w-xl p-6">
+          <h2 className="text-base font-semibold">{d.specMissingTitle}</h2>
+          <p className="text-muted mt-2 text-sm leading-relaxed">{d.specMissingText}</p>
+          <Button asChild className="mt-4">
+            <Link href="/">{ru.studio.generation.projectName}</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <PreviewPanel />
+          <SidePanel />
+        </div>
+      )}
     </div>
   );
 }

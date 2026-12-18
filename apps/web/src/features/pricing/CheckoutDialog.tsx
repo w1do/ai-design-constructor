@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { apiErrorMessage } from "@/shared/api/errors";
 import { useCheckout } from "@/shared/api/hooks/useBilling";
-import type { BillingPeriod, Plan } from "@/shared/api/types";
+import type { Plan } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
 import { formatPrice } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
@@ -13,31 +13,20 @@ import { toast } from "@/shared/ui/toast";
 
 interface CheckoutDialogProps {
   plan: Plan | null;
-  period: BillingPeriod;
   workspaceId: string | null;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function CheckoutDialog({
-  plan,
-  period,
-  workspaceId,
-  open,
-  onOpenChange,
-}: CheckoutDialogProps) {
-  const [simulateFailure, setSimulateFailure] = useState(false);
+export function CheckoutDialog({ plan, workspaceId, onOpenChange }: CheckoutDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const checkout = useCheckout(workspaceId);
   const p = ru.pages.pricing;
   if (!plan) {
     return null;
   }
-  const total = period === "month" ? plan.monthlyPriceMinor : plan.yearlyPriceMinor;
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       setError(null);
-      setSimulateFailure(false);
     }
     onOpenChange(next);
   };
@@ -45,16 +34,23 @@ export function CheckoutDialog({
     event.preventDefault();
     setError(null);
     checkout.mutate(
-      { plan: plan.code, period, simulateFailure },
+      { plan_code: plan.code as "pro" | "studio" },
       {
-        onSuccess: () => {
+        onSuccess: (payment) => {
+          if (payment.status === "failed") {
+            setError(payment.message || p.checkoutErrorText);
+            return;
+          }
+          if (payment.payment_url) {
+            window.location.assign(payment.payment_url);
+            return;
+          }
           toast({
             title: p.checkoutSuccess,
             description: `${plan.name}: ${p.checkoutSuccessText}`,
             variant: "success",
             durationMs: 4000,
           });
-          setSimulateFailure(false);
           onOpenChange(false);
         },
         onError: (mutationError) => setError(apiErrorMessage(mutationError)),
@@ -62,7 +58,7 @@ export function CheckoutDialog({
     );
   };
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={Boolean(plan)} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogTitle>{p.checkoutTitle}</DialogTitle>
         <DialogDescription>{p.checkoutDescription}</DialogDescription>
@@ -72,36 +68,20 @@ export function CheckoutDialog({
               <dt className="text-muted">{p.checkoutPlan}</dt>
               <dd className="font-medium">{plan.name}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">{p.checkoutPeriod}</dt>
-              <dd>{period === "month" ? p.periodMonth : p.periodYear}</dd>
-            </div>
             <div className="border-border flex items-center justify-between gap-3 border-t pt-2">
               <dt className="text-muted">{p.checkoutTotal}</dt>
-              <dd className="text-base font-semibold">{formatPrice(total, plan.currency)}</dd>
+              <dd className="text-base font-semibold">
+                {formatPrice(plan.price_minor, plan.currency)}
+              </dd>
             </div>
           </dl>
-          <label className="border-border bg-surface/60 text-muted flex items-start gap-2.5 rounded-xl border border-dashed p-3 text-xs">
-            <input
-              type="checkbox"
-              checked={simulateFailure}
-              onChange={(event) => setSimulateFailure(event.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
-            />
-            <span>
-              <span className="text-foreground block font-medium">{p.checkoutFailure}</span>
-              <span className="mt-0.5 block leading-relaxed">{p.checkoutFailureHint}</span>
-            </span>
-          </label>
           {error ? (
             <div
               role="alert"
               className="border-danger/40 bg-danger/10 rounded-xl border p-3 text-xs"
             >
               <p className="text-danger font-medium">{p.checkoutErrorTitle}</p>
-              <p className="text-muted mt-1 leading-relaxed">
-                {error}. {p.checkoutErrorText}
-              </p>
+              <p className="text-muted mt-1 leading-relaxed">{error}</p>
             </div>
           ) : null}
           <div className="flex justify-end gap-2">

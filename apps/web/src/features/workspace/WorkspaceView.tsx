@@ -2,9 +2,9 @@
 
 import { ArrowLeft, Mail, Users } from "lucide-react";
 import Link from "next/link";
+import { useCurrentUser } from "@/shared/api/hooks/useAuth";
 import {
   useActiveWorkspace,
-  useCurrentUser,
   useInvitations,
   useMembers,
   useUpdateMemberRole,
@@ -21,16 +21,15 @@ import { MembersList } from "./MembersList";
 export function WorkspaceView() {
   const { activeWorkspaceId, workspace } = useActiveWorkspace();
   const membersQuery = useMembers(activeWorkspaceId);
-  const invitationsQuery = useInvitations(activeWorkspaceId);
+  const canManage = workspace?.role === "admin";
+  const invitationsQuery = useInvitations(activeWorkspaceId, canManage);
   const userQuery = useCurrentUser();
   const updateRole = useUpdateMemberRole(activeWorkspaceId);
   const m = ru.workspace.members;
   const w = ru.workspace.workspacePage;
-  const canManage = workspace?.role === "admin";
-
-  const handleRoleChange = (membershipId: string, role: WorkspaceRole) => {
+  const handleRoleChange = (userId: string, role: WorkspaceRole) => {
     updateRole.mutate(
-      { membershipId, role },
+      { userId, role },
       {
         onSuccess: () => toast({ title: m.roleChanged, variant: "success", durationMs: 2000 }),
         onError: () => toast({ title: m.roleError, variant: "error" }),
@@ -53,7 +52,7 @@ export function WorkspaceView() {
         {workspace ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge variant="primary">{workspace.name}</Badge>
-            <Badge>{ru.roles[workspace.role]}</Badge>
+            <Badge>{workspace.role ? ru.roles[workspace.role] : ""}</Badge>
           </div>
         ) : null}
       </div>
@@ -95,31 +94,38 @@ export function WorkspaceView() {
           )}
         </div>
       </Card>
-      <Card className="p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <span className="bg-primary/15 grid size-9 place-items-center rounded-xl text-[color:var(--accent-text)]">
-            <Mail className="size-[18px]" />
-          </span>
-          <h2 className="text-sm font-semibold">{m.invitationsTitle}</h2>
-        </div>
-        <div className="mt-3">
-          {invitationsQuery.isLoading ? (
-            <Skeleton className="h-10 w-full" />
-          ) : (invitationsQuery.data ?? []).length === 0 ? (
-            <p className="text-muted text-sm">{m.invitationsEmpty}</p>
-          ) : (
-            <ul className="divide-border divide-y">
-              {invitationsQuery.data?.map((invitation) => (
-                <li key={invitation.id} className="flex flex-wrap items-center gap-2 py-3 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{invitation.email}</span>
-                  <Badge>{ru.roles[invitation.role]}</Badge>
-                  <Badge variant="warning">{m.invitationPending}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Card>
+      {canManage ? (
+        <Card className="p-4 sm:p-5">
+          <div className="flex items-center gap-2">
+            <span className="bg-primary/15 grid size-9 place-items-center rounded-xl text-[color:var(--accent-text)]">
+              <Mail className="size-[18px]" />
+            </span>
+            <h2 className="text-sm font-semibold">{m.invitationsTitle}</h2>
+          </div>
+          <div className="mt-3">
+            {invitationsQuery.isLoading ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (invitationsQuery.data ?? []).length === 0 ? (
+              <p className="text-muted text-sm">{m.invitationsEmpty}</p>
+            ) : (
+              <ul className="divide-border divide-y">
+                {invitationsQuery.data?.map((invitation) => (
+                  <li
+                    key={invitation.id}
+                    className="flex flex-wrap items-center gap-2 py-3 text-sm"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{invitation.email}</span>
+                    <Badge>{ru.roles[invitation.role]}</Badge>
+                    <Badge variant={invitation.expired ? "danger" : "warning"}>
+                      {invitation.expired ? m.invitationExpired : m.invitationPending}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Card>
+      ) : null}
     </div>
   );
 }

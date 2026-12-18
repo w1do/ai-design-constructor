@@ -1,15 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 
+const projectId = "a1111111-1111-4111-8111-111111111111";
+
 const routes = [
   "/",
   "/projects",
-  "/projects/prj-saas",
+  `/projects/${projectId}`,
   "/ui-kit",
   "/templates",
   "/agents",
   "/settings",
   "/settings/workspace",
   "/pricing",
+  "/billing/success",
+  "/billing/failed",
   "/login",
   "/register",
 ];
@@ -50,7 +54,7 @@ test.describe("сценарии студии", () => {
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.goto("/");
     await page.getByRole("tab", { name: "Редактор" }).click();
-    const field = page.getByLabel("Основной цвет");
+    const field = page.locator("#token-dark-primary");
     await expect(field).toBeVisible();
     await field.fill("#zzzzzz");
     await field.press("Enter");
@@ -62,10 +66,12 @@ test.describe("сценарии студии", () => {
     await expect(page.getByText('"primary": "#000000"')).toBeVisible();
   });
 
-  test("экспорт показывает тост со скачиванием", async ({ page }) => {
+  test("экспорт собирает пакет и показывает скачивание", async ({ page }) => {
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Экспортировать проект" }).click();
+    const button = page.getByRole("button", { name: "Экспортировать проект" });
+    await expect(button).toBeEnabled();
+    await button.click();
     await expect(page.getByText("Проект успешно экспортирован!")).toBeVisible();
     await expect(page.getByRole("button", { name: "Скачать проект" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Открыть в IDE" })).toBeVisible();
@@ -73,6 +79,7 @@ test.describe("сценарии студии", () => {
 
   test("командная палитра открывается по Ctrl+K и находит раздел", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Создайте свой UI Kit" })).toBeVisible();
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

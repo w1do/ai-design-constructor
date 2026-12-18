@@ -1,236 +1,50 @@
-import type { DesignSystemSpec } from "@/shared/spec/schema";
+import type { components } from "./generated";
 
-export type WorkspaceRole = "admin" | "editor" | "viewer";
+type Schemas = components["schemas"];
+
+export type User = Schemas["UserResponse"];
+export type Workspace = Schemas["WorkspaceResponse"];
+export type WorkspaceRole = Schemas["MembershipRole"];
+export type WorkspaceCreateRequest = Schemas["WorkspaceCreateRequest"];
+export type WorkspaceUpdateRequest = Schemas["WorkspaceUpdateRequest"];
+export type Member = Schemas["MemberResponse"];
+export type Invitation = Schemas["InvitationResponse"];
+export type InvitationCreated = Schemas["InvitationCreatedResponse"];
+export type InvitationCreateRequest = Schemas["InvitationCreateRequest"];
+export type InvitationAcceptRequest = Schemas["InvitationAcceptRequest"];
+export type InvitationAcceptResponse = Schemas["InvitationAcceptResponse"];
+export type Branding = Schemas["BrandingResponse"];
+export type BrandingUpdate = Schemas["BrandingUpdateRequest"];
+export type Project = Schemas["ProjectResponse"];
+export type ProjectCreateRequest = Schemas["ProjectCreateRequest"];
+export type ProjectUpdateRequest = Schemas["ProjectUpdateRequest"];
+export type SpecRecord = Schemas["SpecResponse"];
+export type SpecPatchRequest = Schemas["SpecPatchRequest"];
+export type Reference = Schemas["ReferenceResponse"];
+export type GenerationRun = Schemas["GenerationRunResponse"];
+export type PresetSummary = Schemas["PresetSummaryResponse"];
+export type PresetDetail = Schemas["PresetResponse"];
+export type PresetCreateRequest = Schemas["PresetCreateRequest"];
+export type PresetApplyRequest = Schemas["PresetApplyRequest"];
+export type PresetApplyResponse = Schemas["PresetApplyResponse"];
+export type ExportJob = Schemas["ExportResponse"];
+export type Plan = Schemas["PlanResponse"];
+export type PlanLimits = Schemas["PlanLimitsResponse"];
+export type Subscription = Schemas["SubscriptionResponse"];
+export type Usage = Schemas["UsageResponse"];
+export type Payment = Schemas["PaymentResponse"];
+export type CheckoutRequest = Schemas["CheckoutRequest"];
+export type CheckoutResult = Schemas["CheckoutResponse"];
+export type LlmCheckResult = Schemas["LlmCheckResponse"];
+export type LoginRequest = Schemas["LoginRequest"];
+export type RegisterRequest = Schemas["RegisterRequest"];
+export type RegisterResponse = Schemas["RegisterResponse"];
+export type TokenResponse = Schemas["TokenResponse"];
+export type LogoutResponse = Schemas["LogoutResponse"];
 export type PlanCode = "free" | "pro" | "studio";
-export type BillingPeriod = "month" | "year";
 export type ExportFormat = "react" | "astro" | "tailwind";
-export type ThemePreference = "dark" | "light" | "system";
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-}
-
-export interface Branding {
-  logoUrl: string | null;
-  name: string;
-  theme: ThemePreference;
-}
-
-export interface Workspace {
-  id: string;
-  name: string;
-  slug: string;
-  role: WorkspaceRole;
-  plan: PlanCode;
-  branding: Branding;
-  createdAt: string;
-}
-
-export interface BrandingUpdate {
-  logoUrl?: string | null;
-  name?: string;
-  theme?: ThemePreference;
-}
-
-export interface WorkspaceUpdate {
-  name?: string;
-  branding?: BrandingUpdate;
-}
-
-export interface Membership {
-  id: string;
-  userId: string;
-  name: string;
-  email: string;
-  role: WorkspaceRole;
-  joinedAt: string;
-}
-
-export interface Invitation {
-  id: string;
-  email: string;
-  role: WorkspaceRole;
-  status: "pending" | "accepted" | "revoked";
-  createdAt: string;
-}
-
-export interface InviteRequest {
-  email: string;
-  role: WorkspaceRole;
-}
-
-export interface Project {
-  id: string;
-  workspaceId: string;
-  name: string;
-  description: string;
-  presetId: string;
-  status: "draft" | "generating" | "ready" | "error";
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface SpecRecord {
-  id: string;
-  projectId: string;
-  version: number;
-  spec: DesignSystemSpec;
-  updatedAt: string;
-}
-
-export interface ProjectDetail {
-  project: Project;
-  spec: SpecRecord;
-}
-
-export interface Preset {
-  id: string;
-  name: string;
-  description: string;
-  tags: string[];
-  spec: DesignSystemSpec;
-}
-
-export type GenerationStageId = "analyze" | "design-system" | "components";
-export type GenerationStageStatus = "pending" | "active" | "done" | "error";
-export type GenerationStatus = "queued" | "running" | "succeeded" | "partial" | "error";
-
-export interface GenerationStage {
-  id: GenerationStageId;
-  status: GenerationStageStatus;
-}
-
-export interface GenerationRun {
-  id: string;
-  projectId: string;
-  workspaceId: string;
-  prompt: string;
-  presetId: string;
-  status: GenerationStatus;
-  stages: GenerationStage[];
-  error: string | null;
-  missingComponents: string[];
-  resultSpec: DesignSystemSpec | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreateProjectRequest {
-  name: string;
-  presetId: string;
-  prompt?: string;
-}
-
-export interface StartGenerationRequest {
-  prompt: string;
-  presetId: string;
-  referenceCount: number;
-}
-
-export interface UpdateSpecRequest {
-  spec: DesignSystemSpec;
-}
-
-export interface ExportRequest {
-  format: ExportFormat;
-  includeProject: boolean;
-  connectAgent: boolean;
-  includeExamples: boolean;
-  spec: DesignSystemSpec;
-}
-
-export interface ExportJob {
-  id: string;
-  projectId: string;
-  format: ExportFormat;
-  status: "ready" | "incomplete" | "error";
-  missingComponents: string[];
-  createdAt: string;
-}
-
-export interface PlanLimits {
-  projects: number;
-  generationsPerMonth: number;
-  members: number;
-  presets: number;
-}
-
-export interface Plan {
-  code: PlanCode;
-  name: string;
-  description: string;
-  monthlyPriceMinor: number;
-  yearlyPriceMinor: number;
-  currency: string;
-  limits: PlanLimits;
-  features: string[];
-  whiteLabel: boolean;
-  prioritySupport: boolean;
-  popular: boolean;
-}
-
-export interface Usage {
-  projects: number;
-  generations: number;
-  members: number;
-  presets: number;
-}
-
-export interface Subscription {
-  workspaceId: string;
-  plan: PlanCode;
-  period: BillingPeriod;
-  status: "active" | "past_due" | "canceled";
-  renewsAt: string;
-  usage: Usage;
-}
-
-export interface CheckoutRequest {
-  plan: PlanCode;
-  period: BillingPeriod;
-  simulateFailure?: boolean;
-}
-
-export interface CheckoutResult {
-  subscription: Subscription;
-}
-
-export interface LlmSettings {
-  provider: string;
-  baseUrl: string;
-  model: string;
-  apiKeyMasked: string | null;
-  configured: boolean;
-  status: "ok" | "error" | "unknown";
-  statusMessage: string | null;
-  lastCheckedAt: string | null;
-}
-
-export interface LlmSettingsUpdate {
-  baseUrl: string;
-  model: string;
-  apiKey?: string;
-}
-
-export interface LlmCheckResult {
-  status: "ok" | "error";
-  message: string;
-  checkedAt: string;
-}
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface RegisterRequest {
-  name: string;
-  email: string;
-  password: string;
-}
-
-export interface AuthResult {
-  user: User;
-}
+export type ListPayload<T> = {
+  data: T[];
+  next_cursor?: string | null;
+};
+export type LlmErrorCode = "llm_not_configured" | "llm_unavailable";

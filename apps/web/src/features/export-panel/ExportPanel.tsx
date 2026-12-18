@@ -3,36 +3,100 @@
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { apiErrorMessage } from "@/shared/api/errors";
-import { useCreateProject, useExportProject } from "@/shared/api/hooks/useProjects";
+import { apiErrorCode, apiErrorMessage, isUpgradeError } from "@/shared/api/errors";
+import { api } from "@/shared/api/endpoints";
+import { useCreateProject } from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
-import type { ExportFormat, ExportJob } from "@/shared/api/types";
+import type { ExportFormat, ExportJob, SpecRecord } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
-import { downloadTextFile } from "@/shared/lib/download";
+import { downloadBlob } from "@/shared/lib/download";
+import { createJsonPatch } from "@/shared/spec/patch";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
 import { toast, useToastStore } from "@/shared/ui/toast";
+import { UpgradeNotice } from "@/shared/ui/upgrade-notice";
 import { useSpecStore } from "@/features/spec-editor/useSpecStore";
 import { useStudioStore } from "@/features/studio/useStudioStore";
-import { buildExportBundle } from "./exportBundle";
 import { ExportFormatList } from "./ExportFormatList";
 
 export function ExportPanel() {
   const spec = useSpecStore((state) => state.spec);
+  const baseline = useSpecStore((state) => state.baseline);
+  const serverVersion = useSpecStore((state) => state.serverVersion);
+  const dirty = useSpecStore((state) => state.dirty);
+  const markSaved = useSpecStore((state) => state.markSaved);
   const { activeWorkspaceId } = useActiveWorkspace();
   const currentProjectId = useStudioStore((state) => state.currentProjectId);
   const selectedPresetId = useStudioStore((state) => state.selectedPresetId);
   const setCurrentProjectId = useStudioStore((state) => state.setCurrentProjectId);
   const createProject = useCreateProject(activeWorkspaceId);
-  const exportProject = useExportProject();
   const [format, setFormat] = useState<ExportFormat>("react");
   const [includeProject, setIncludeProject] = useState(true);
   const [connectAgent, setConnectAgent] = useState(true);
   const [includeExamples, setIncludeExamples] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [lastJob, setLastJob] = useState<ExportJob | null>(null);
+  const [pending, setPending] = useState(false);
   const s = ru.studio.side;
-  const pending = createProject.isPending || exportProject.isPending;
+  const upgrade = error !== null && isUpgradeError(error);
+
+  const ensureSpec = async (projectId: string): Promise<SpecRecord> => {
+    let record: SpecRecord | null = null;
+    try {
+      record = await api.projectSpec(projectId);
+    } catch (projectError) {
+      if (apiErrorCode(projectError) !== "not_found") {
+        throw projectError;
+      }
+    }
+    if (!record) {
+      const applied = await api.applyPreset(projectId, selectedPresetId);
+      const appliedRecord: SpecRecord = {
+        id: applied.id,
+        workspace_id: activeWorkspaceId ?? "",
+        project_id: applied.project_id,
+        version: applied.version,
+        content: applied.content,
+        openspec: applied.openspec,
+        created_at: applied.created_at,
+        updated_at: applied.updated_at,
+      };
+      const patch = createJsonPatch(appliedRecord.content, spec);
+      if (patch.length > 0) {
+        const patched = await api.patchSpec(projectId, {
+          version: appliedRecord.version,
+          patch,
+        });
+        markSaved(spec, patched.version);
+        return patched;
+      }
+      markSaved(spec, appliedRecord.version);
+      return appliedRecord;
+    }
+    if (dirty && serverVersion === record.version) {
+      const patch = createJsonPatch(baseline, spec);
+      if (patch.length > 0) {
+        const patched = await api.patchSpec(projectId, { version: record.version, patch });
+        markSaved(spec, patched.version);
+        return patched;
+      }
+    }
+    return record;
+  };
+
+  const download = async (projectId: string, job: ExportJob) => {
+    try {
+      const blob = await api.downloadExport(projectId, job.id);
+      downloadBlob(`ui-forge-export-${job.id}.zip`, blob);
+      toast({ title: s.downloadDone, variant: "success", durationMs: 2500 });
+    } catch (downloadError) {
+      toast({
+        title: s.downloadError,
+        description: apiErrorMessage(downloadError),
+        variant: "error",
+      });
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -40,55 +104,39 @@ export function ExportPanel() {
       return;
     }
     setError(null);
+    setPending(true);
     try {
       let projectId = currentProjectId;
       if (!projectId) {
-        const project = await createProject.mutateAsync({
-          name: spec.meta.name,
-          presetId: selectedPresetId,
-        });
+        const project = await createProject.mutateAsync({ name: spec.meta.name });
         projectId = project.id;
         setCurrentProjectId(project.id);
       }
-      const job = await exportProject.mutateAsync({
-        projectId,
-        payload: { format, includeProject, connectAgent, includeExamples, spec },
-      });
+      await ensureSpec(projectId);
+      const job = await api.buildExport(projectId);
       setLastJob(job);
-      if (job.status === "incomplete") {
+      if (job.incomplete) {
         toast({
           title: s.incompleteTitle,
-          description: `${s.incompleteText} ${job.missingComponents.join(", ")}`,
+          description: `${s.incompleteText} ${job.missing_components.join(", ")}`,
           variant: "error",
           durationMs: 7000,
         });
         return;
       }
-      const bundle = buildExportBundle({
-        spec,
-        format,
-        includeProject,
-        connectAgent,
-        includeExamples,
-      });
-      const filename = `ui-forge-${spec.meta.slug}-${format}.json`;
       let toastId = 0;
       const action = (
         <div className="flex items-center gap-2 text-xs">
           <button
             type="button"
             onClick={() => {
-              downloadTextFile(filename, JSON.stringify(bundle, null, 2));
+              void download(projectId, job);
               useToastStore.getState().dismiss(toastId);
-              toast({ title: s.downloadDone, variant: "info", durationMs: 2000 });
             }}
             className="focus-visible:ring-ring rounded font-medium text-[color:var(--accent-text)] hover:underline focus-visible:ring-2 focus-visible:outline-none"
           >
             {s.successDownload}
           </button>
-          <span aria-hidden="true" className="text-muted">
-            ·
-          </span>
           <Link
             href="/agents"
             onClick={() => useToastStore.getState().dismiss(toastId)}
@@ -100,9 +148,14 @@ export function ExportPanel() {
       );
       toastId = toast({ title: s.successTitle, variant: "success", durationMs: 8000, action });
     } catch (mutationError) {
-      const message = apiErrorMessage(mutationError);
-      setError(message);
-      toast({ title: s.error, description: message, variant: "error" });
+      setError(mutationError);
+      toast({
+        title: s.error,
+        description: apiErrorMessage(mutationError),
+        variant: "error",
+      });
+    } finally {
+      setPending(false);
     }
   };
 
@@ -147,20 +200,26 @@ export function ExportPanel() {
             />
           </div>
         </div>
-        {lastJob?.status === "incomplete" ? (
+        {lastJob?.incomplete ? (
           <div
             role="alert"
             className="border-warning/40 bg-warning/10 text-muted mt-3 rounded-xl border p-2.5 text-xs"
           >
             <p className="text-foreground font-medium">{s.incompleteTitle}</p>
             <p className="mt-1">
-              {s.incompleteText} {lastJob.missingComponents.join(", ")}
+              {s.incompleteText} {lastJob.missing_components.join(", ")}
             </p>
           </div>
         ) : null}
-        {error ? (
+        {upgrade && error ? (
+          <UpgradeNotice
+            className="mt-3"
+            title={ru.studio.generation.limitTitle}
+            message={ru.newProject.limitText}
+          />
+        ) : error ? (
           <p role="alert" className="text-danger mt-3 text-xs">
-            {error}
+            {apiErrorMessage(error)}
           </p>
         ) : null}
         <Button

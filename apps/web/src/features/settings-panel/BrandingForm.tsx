@@ -2,32 +2,93 @@
 
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { apiErrorMessage } from "@/shared/api/errors";
-import { useActiveWorkspace, useUpdateBranding } from "@/shared/api/hooks/useWorkspaces";
-import type { ThemePreference } from "@/shared/api/types";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { apiErrorMessage, isUpgradeError } from "@/shared/api/errors";
+import { useSubscription } from "@/shared/api/hooks/useBilling";
+import {
+  useActiveWorkspace,
+  useBranding,
+  useBrandingLogo,
+  useUpdateBranding,
+  useUploadLogo,
+} from "@/shared/api/hooks/useWorkspaces";
 import { ru } from "@/shared/config/ru";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { toast } from "@/shared/ui/toast";
+import { UpgradeNotice } from "@/shared/ui/upgrade-notice";
 
-const allowedLogoTypes = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+const allowedLogoTypes = ["image/png", "image/webp", "image/svg+xml"];
 const maxLogoBytes = 1024 * 1024;
+const themeKeys = ["primary", "background", "surface", "text"] as const;
+type ThemeKey = (typeof themeKeys)[number];
+const themeDefaults: Record<ThemeKey, string> = {
+  primary: "#6D4DFF",
+  background: "#0B0B12",
+  surface: "#14141F",
+  text: "#F4F4FA",
+};
 
 export function BrandingForm({ compact = false }: { compact?: boolean }) {
   const { activeWorkspaceId, workspace } = useActiveWorkspace();
+  const brandingQuery = useBranding(activeWorkspaceId);
+  const subscriptionQuery = useSubscription(activeWorkspaceId);
+  const branding = brandingQuery.data;
+  const logoQuery = useBrandingLogo(activeWorkspaceId, Boolean(branding?.logo_url));
   const updateBranding = useUpdateBranding(activeWorkspaceId);
+  const uploadLogo = useUploadLogo(activeWorkspaceId);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const [themeDraft, setThemeDraft] = useState<ThemePreference | null>(null);
-  const [logoDraft, setLogoDraft] = useState<string | null | undefined>(undefined);
+  const [themeDraft, setThemeDraft] = useState<Record<ThemeKey, string> | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
+  const [pending, setPending] = useState(false);
   const b = ru.workspace.branding;
-  const locked = !workspace || workspace.plan !== "studio";
-  const name = nameDraft ?? workspace?.branding.name ?? "";
-  const theme = themeDraft ?? workspace?.branding.theme ?? "dark";
-  const logo = logoDraft === undefined ? (workspace?.branding.logoUrl ?? null) : logoDraft;
+  const available = Boolean(
+    subscriptionQuery.data?.white_label_available ?? branding?.white_label_available,
+  );
+  const name = nameDraft ?? branding?.display_name ?? workspace?.name ?? "";
+  const theme =
+    themeDraft ??
+    ({
+      primary: branding?.theme.primary ?? themeDefaults.primary,
+      background: branding?.theme.background ?? themeDefaults.background,
+      surface: branding?.theme.surface ?? themeDefaults.surface,
+      text: branding?.theme.text ?? themeDefaults.text,
+    } as Record<ThemeKey, string>);
+  const themeLabels: Record<ThemeKey, string> = {
+    primary: b.themePrimary,
+    background: b.themeBackground,
+    surface: b.themeSurface,
+    text: b.themeText,
+  };
+  const existingLogoUrl = useMemo(
+    () => (logoQuery.data ? URL.createObjectURL(logoQuery.data) : null),
+    [logoQuery.data],
+  );
+  const selectedPreview = useMemo(
+    () => (selectedFile ? URL.createObjectURL(selectedFile) : null),
+    [selectedFile],
+  );
+  const logoPreview = selectedPreview ?? existingLogoUrl ?? "/logo-ui-forge.svg";
+
+  useEffect(() => {
+    return () => {
+      if (existingLogoUrl) {
+        URL.revokeObjectURL(existingLogoUrl);
+      }
+    };
+  }, [existingLogoUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (selectedPreview) {
+        URL.revokeObjectURL(selectedPreview);
+      }
+    };
+  }, [selectedPreview]);
 
   const handleLogo = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -43,59 +104,51 @@ export function BrandingForm({ compact = false }: { compact?: boolean }) {
       setError(b.logoTooLarge);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setLogoDraft(reader.result);
-        setError(null);
-      }
-    };
-    reader.onerror = () => setError(b.error);
-    reader.readAsDataURL(file);
+    setSelectedFile(file);
+    setError(null);
+    setUpgrade(false);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (locked) {
-      return;
-    }
     const trimmed = name.trim();
-    if (trimmed.length < 2) {
+    if (trimmed.length < 1 || trimmed.length > 120) {
       setError(b.nameRequired);
       return;
     }
     setError(null);
-    updateBranding.mutate(
-      {
-        name: trimmed,
-        theme,
-        logoUrl: logoDraft === undefined ? undefined : logoDraft,
-      },
-      {
-        onSuccess: () => {
-          setNameDraft(null);
-          setThemeDraft(null);
-          setLogoDraft(undefined);
-          toast({ title: b.saved, variant: "success", durationMs: 2500 });
-        },
-        onError: (mutationError) => {
-          setError(apiErrorMessage(mutationError));
-          toast({ title: b.error, variant: "error" });
-        },
-      },
-    );
+    setUpgrade(false);
+    setPending(true);
+    try {
+      if (selectedFile) {
+        await uploadLogo.mutateAsync(selectedFile);
+        setSelectedFile(null);
+      }
+      await updateBranding.mutateAsync({ display_name: trimmed, theme });
+      setNameDraft(null);
+      setThemeDraft(null);
+      toast({ title: b.saved, variant: "success", durationMs: 2500 });
+    } catch (mutationError) {
+      if (isUpgradeError(mutationError)) {
+        setUpgrade(true);
+      }
+      setError(apiErrorMessage(mutationError));
+      toast({ title: b.error, variant: "error" });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{b.title}</h3>
-        <Badge variant={locked ? "warning" : "success"}>{locked ? b.locked : "Studio"}</Badge>
+        <Badge variant={available ? "success" : "warning"}>{available ? "Studio" : b.locked}</Badge>
       </div>
       {compact ? null : (
         <p className="text-muted mt-1.5 text-xs leading-relaxed">{b.description}</p>
       )}
-      {locked ? (
+      {!available ? (
         <div className="border-border bg-surface mt-3 rounded-xl border p-3">
           <p className="text-muted text-xs leading-relaxed">{b.lockedHint}</p>
           <Button asChild size="sm" variant="secondary" className="mt-2">
@@ -110,7 +163,7 @@ export function BrandingForm({ compact = false }: { compact?: boolean }) {
           </Label>
           <div className="flex items-center gap-3">
             <img
-              src={logo ?? "/logo-ui-forge.svg"}
+              src={logoPreview}
               alt={b.preview}
               className="border-border bg-surface size-10 shrink-0 rounded-xl border object-contain p-1.5"
             />
@@ -118,9 +171,9 @@ export function BrandingForm({ compact = false }: { compact?: boolean }) {
               <Input
                 id="branding-logo"
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept="image/png,image/webp,image/svg+xml"
                 onChange={handleLogo}
-                disabled={locked}
+                disabled={!branding}
                 className="file:bg-surface-raised file:text-foreground h-auto py-1.5 text-xs file:mr-2 file:rounded-md file:border-0 file:px-2 file:py-1 file:text-xs"
                 aria-describedby="branding-logo-hint"
               />
@@ -129,11 +182,6 @@ export function BrandingForm({ compact = false }: { compact?: boolean }) {
               </p>
             </div>
           </div>
-          {logo && !locked ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setLogoDraft(null)}>
-              {b.removeLogo}
-            </Button>
-          ) : null}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="branding-name" className="text-muted text-xs">
@@ -143,33 +191,54 @@ export function BrandingForm({ compact = false }: { compact?: boolean }) {
             id="branding-name"
             value={name}
             onChange={(event) => setNameDraft(event.target.value)}
-            disabled={locked || !workspace}
+            disabled={!branding}
             autoComplete="organization"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="branding-theme" className="text-muted text-xs">
-            {b.theme}
-          </Label>
-          <select
-            id="branding-theme"
-            value={theme}
-            onChange={(event) => setThemeDraft(event.target.value as ThemePreference)}
-            disabled={locked || !workspace}
-            className="border-border bg-surface text-foreground focus-visible:border-primary focus-visible:ring-primary/25 h-10 w-full rounded-xl border px-3 text-base focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 sm:text-sm"
-          >
-            <option value="dark">{b.themeDark}</option>
-            <option value="light">{b.themeLight}</option>
-            <option value="system">{b.themeSystem}</option>
-          </select>
+          <p className="text-muted text-xs">{b.theme}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {themeKeys.map((key) => (
+              <div key={key} className="space-y-1">
+                <Label htmlFor={`branding-theme-${key}`} className="text-muted text-[11px]">
+                  {themeLabels[key]}
+                </Label>
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="border-border size-8 shrink-0 rounded-lg border"
+                    style={{ backgroundColor: theme[key] }}
+                  />
+                  <Input
+                    id={`branding-theme-${key}`}
+                    value={theme[key]}
+                    onChange={(event) =>
+                      setThemeDraft({ ...theme, [key]: event.target.value.trim() })
+                    }
+                    disabled={!branding}
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="h-9 font-mono text-xs"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-        {error ? (
+        {upgrade ? (
+          <UpgradeNotice title={b.locked} message={b.lockedHint} />
+        ) : error ? (
           <p role="alert" className="text-danger text-xs">
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="md" disabled={locked || !workspace || updateBranding.isPending}>
-          {updateBranding.isPending ? (
+        {brandingQuery.isError ? (
+          <p role="alert" className="text-danger text-xs">
+            {ru.states.error}
+          </p>
+        ) : null}
+        <Button type="submit" size="md" disabled={!branding || pending}>
+          {pending ? (
             <>
               <LoaderCircle className="animate-spin motion-reduce:animate-none" />
               {b.saving}

@@ -1,61 +1,62 @@
 # Мок-адаптер API
 
-Моки встроены в API-клиент и включаются переменной `NEXT_PUBLIC_API_MOCKING=true`. В dev-режиме и в демо-сборке (`apps/web/.env.production`) флаг включён; для реального бэкенда задайте `false`.
+Моки встроены в API-клиент и включаются только явно переменной `NEXT_PUBLIC_API_MOCKING=true`. В dev-режиме и обычной сборке по умолчанию используется реальный API по `NEXT_PUBLIC_API_URL`; моки нужны для демо и e2e (`pnpm build:mock`, `pnpm test:e2e`).
 
 ## Как устроено
 
-- `src/shared/api/mocks/server.ts` — точка входа `handleMockRequest`, таблица маршрутов, задержка 30 мс, cookie `csrf_token`.
-- `mocks/db.ts` — in-memory база на вкладку: пользователь, workspace, участники, приглашения, подписки, настройки LLM, планы, пресеты, проекты, спеки, запуски, экспорты.
-- `mocks/seed.ts` — реалистичные стартовые данные: два workspace, три участника, приглашение, шесть проектов, подписка Pro и Free.
-- `mocks/handlers/*` — обработчики по доменам: рабочее пространство и LLM, биллинг, проекты/генерации/экспорт, каталог и авторизация.
-- `mocks/runs.ts` — расчёт статусов генерации по времени и переход проекта в `ready`/`error`.
-- `src/shared/spec/presets.ts` — 8 пресетов: SaaS Modern, E-commerce, Real Estate, Portfolio, Agency, Landing Page, Blog, Dashboard.
+- `src/shared/api/mocks/server.ts` — точка входа `handleMockRequest`, таблица маршрутов, задержка 20 мс, cookie `uiforge_csrf`, проверка сессии для непубличных маршрутов.
+- `mocks/db.ts` — in-memory база на вкладку: пользователи, workspace, участники, приглашения, брендирование, логотипы, подписки, платежи, планы, пресеты, проекты, спеки, референсы, запуски, экспорты.
+- `mocks/seed.ts` — стартовые данные: демо-пользователь `denis@uiforge.ru` / `correct-horse-battery`, два workspace, три участника, приглашение, проекты со спеками, подписка Pro и Free, платёж.
+- `mocks/handlers/*` — обработчики по доменам: авторизация/пресеты/LLM, рабочее пространство и брендирование, биллинг, проекты/референсы/генерации/спека/экспорт.
+- `mocks/runs.ts` — расчёт статусов генерации по времени, этапов и сохранения спеки только при успехе.
+- `src/shared/spec/presets/` — 9 реальных пресетов из `PresetCatalog`; мок отдаёт их с `id` вида `builtin:<slug>`, как бэкенд.
 
-Когда `NEXT_PUBLIC_API_MOCKING=true`, `apiRequest` не вызывает `fetch`, а импортирует мок-сервер динамически и передаёт ему метод, путь, тело, query и `workspaceId` из стора. Формат ошибок совпадает с реальным API: `ApiError` с `code`, `message`, `details`, `traceId`, `status`.
+Когда `NEXT_PUBLIC_API_MOCKING=true`, `apiRequest` не вызывает `fetch`, а импортирует мок-сервер динамически и передаёт ему метод, путь, тело (`FormData` тоже), query и `workspaceId` из стора. Формат ответов и ошибок совпадает с реальным API: `ApiError` с `code`, `message`, `details`, `traceId`, `status`; ошибки 402 содержат `resource`, `limit`, `used`, `suggested_plan`.
 
 ## Поддерживаемые маршруты
 
-| Метод и путь                                                                          | Назначение                                                                |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `GET /me`, `POST /auth/login`, `/auth/register`, `/auth/logout`                       | Пользователь и демо-авторизация (валидация почты и пароля от 6 символов). |
-| `GET /workspaces`                                                                     | Список рабочих пространств.                                               |
-| `PATCH /workspaces/{id}`, `PATCH /workspaces/{id}/branding`                           | Название workspace и White Label-брендирование (только Studio).           |
-| `GET /workspaces/{id}/members`, `PATCH .../members/{memberId}`                        | Участники и роли admin/editor/viewer.                                     |
-| `GET/POST /workspaces/{id}/invitations`                                               | Список и создание приглашений.                                            |
-| `GET /workspaces/{id}/subscription`, `POST .../checkout`                              | Подписка, лимиты и оплата.                                                |
-| `GET/PUT /workspaces/{id}/settings/llm`, `POST .../llm/check`                         | Настройки LLM, маска ключа, проверка подключения.                         |
-| `GET /plans`, `GET /presets`                                                          | Каталог тарифов и пресетов.                                               |
-| `GET/POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}/spec`               | Проекты, спека проекта.                                                   |
-| `GET /generations/latest`, `GET /generations/{id}`, `POST /projects/{id}/generations` | Запуск и статус генерации.                                                |
-| `POST /projects/{id}/exports`, `GET /exports`                                         | Экспорт и его история.                                                    |
+| Метод и путь                                                                                         | Назначение                                                                               |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`                | Регистрация, вход/refresh/logout с cookies, профиль и проверка сессии.                   |
+| `GET/POST /workspaces`, `GET/PATCH /workspaces/current`                                              | Список, создание и переименование рабочего пространства.                                 |
+| `GET /workspaces/current/members`, `PATCH/DELETE .../members/{user_id}`                              | Участники и роли admin/editor/viewer, запрет снять последнего администратора.            |
+| `GET/POST /workspaces/current/invitations`, `POST /invitations/accept`                               | Ожидающие приглашения, создание с токеном и принятие.                                    |
+| `GET/PATCH /workspaces/current/branding`, `PUT/GET .../branding/logo`, `GET .../white-label`         | Название, тема, логотип и проверка White Label (`plan_required` на не-Studio).           |
+| `GET /billing/plans`, `GET /billing/subscription`, `POST /billing/checkout`, `GET /billing/payments` | Тарифы, подписка, создание платежа с `payment_url` и история платежей.                   |
+| `POST /llm/check`                                                                                    | Проверка соединения с LLM (успех, `llm_not_configured`, `llm_unavailable`).              |
+| `GET /presets`, `GET /presets/{id}`, `POST /presets`                                                 | Каталог с поиском по имени/тегу, детали с `content`, создание пользовательского пресета. |
+| `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}`                                              | Проекты workspace, лимит проектов.                                                       |
+| `POST/GET /projects/{id}/references`                                                                 | Multipart-загрузка и список референсов (PNG/JPEG/WebP до 10 МБ, до 50).                  |
+| `POST/GET /projects/{id}/generations`, `GET .../generations/{run_id}`, `POST .../retry`              | Запуск генерации, опрос статуса/этапов, повтор; спека сохраняется только при успехе.     |
+| `GET/PATCH /projects/{id}/spec`                                                                      | Спека с версией, JSON Patch и 409 `conflict` при устаревшей версии.                      |
+| `POST /projects/{id}/preset`                                                                         | Применение пресета к проекту новой версией спеки.                                        |
+| `POST /projects/{id}/exports`, `GET .../{export_id}`, `GET .../download`                             | Сборка экспорта и скачивание blob.                                                       |
 
-Все workspace-зависимые запросы требуют заголовок `X-Workspace-Id`; запрос к чужому workspace возвращает `403 forbidden`. Без заголовка — `400 workspace_required`.
+Все workspace-зависимые запросы требуют заголовок `X-Workspace-Id`; запрос к чужому workspace возвращает `404 not_found`, без заголовка — `400 workspace_required`, невалидный UUID — `422 validation_failed`. Неавторизованные запросы к защищённым маршрутам возвращают `401 unauthorized`.
 
 ## Сценарии для проверки
 
-- **Пресеты.** В `GET /presets` восемь систем с тегами; выбор по тегу работает и в студии, и на странице «Шаблоны».
-- **Генерация.** Новый запуск идёт 5,4 с: три этапа по 1,8 с. Этапы и статус вычисляются от времени старта, поэтому опрос каждые 900 мс показывает прогресс. Стартовый запуск уже находится на третьем этапе и завершается через 30 секунд после открытия вкладки.
-- **Ошибка и частичный результат.** Если в промте есть «ошибк» (например, «ошибка сборки»), запуск завершится ошибкой; если «частичн» — частью компонентов с предупреждением. Кнопка «Повторить» запускает новый прогон.
-- **Лимиты.** На Free — 5 генераций в месяц; при исчерпании `POST /generations` вернёт `limit_exceeded`, интерфейс покажет блокировку и ссылку на тарифы.
-- **Оплата.** В диалоге тарифа включите «Тестовый сценарий: ошибка Platega» — `POST /checkout` вернёт `402 payment_failed`, подписка и workspace останутся прежними. Без флага тариф, период и `renewsAt` обновляются.
-- **LLM.** Проверка подключения возвращает ошибку, если в сохранённой модели есть «error» или в base URL есть «fail». Ключ в ответах только в маске `••••••••XXXX`.
-- **Брендирование.** Доступно только при тарифе Studio: после успешной оплаты Studio форма разблокируется. Логотип принимается как data-URL png/jpeg/webp/svg до 1 МБ.
-- **Роли.** Роль `viewer` и `editor` не могут приглашать участников и менять роли; мок дополнительно проверяет права. Последнего администратора нельзя понизить.
+- **Пресеты.** `GET /presets` отдаёт 9 систем с тегами; поиск и выбор работают в студии и на странице «Шаблоны».
+- **Генерация.** Новый запуск идёт 5,4 с: три этапа по 1,8 с. Этапы и статус вычисляются от времени старта, поэтому опрос каждые 900 мс показывает прогресс.
+- **Ошибка и частичный результат.** Если в промте есть «ошибк»/«error»/«fail», запуск завершится `failed` с `error_code=llm_unavailable`; если «частичн»/«partial» — `partial`. Спека не сохраняется; кнопка «Повторить» создаёт новый запуск через `/retry`.
+- **Лимиты.** На Free — 1 проект, 10 генераций, 3 пресета, 1 участник; при исчерпании возвращается 402 `limit_exceeded` с `suggested_plan`, интерфейс показывает предложение перейти на тариф выше.
+- **Оплата.** При `setMockCheckoutFailure(true)` `POST /checkout` возвращает `failed` с `payment_url: null`, подписка и workspace остаются прежними. Успешный checkout создаёт `pending`-платёж с `payment_url`.
+- **LLM.** `POST /llm/check` возвращает модель и base URL или ошибку `llm_not_configured` / `llm_unavailable`.
+- **Брендирование.** Форма сохраняет название, тему и загружает логотип PNG/WebP/SVG до 1 МБ; на не-Studio показывается предложение перейти на Studio.
+- **Роли.** Роль `viewer`/`editor` не может приглашать и менять роли; последнего администратора нельзя понизить (`409 last_admin`).
 
 ## Ограничения
 
-- База живёт в памяти вкладки: перезагрузка страницы сбрасывает созданные проекты, приглашения и смену тарифа к стартовым данным.
-- Авторизация демонстрационная: сессия не проверяется, cookie `csrf_token` — фиктивная. В реальном режиме токены ставит бэкенд в httpOnly-cookie.
-- Экспорт возвращает метаданные задания; файл пакета собирается на клиенте из текущей спеки и README.
+- База живёт в памяти вкладки: перезагрузка страницы сбрасывает созданные проекты, приглашения, смену тарифа и выход из аккаунта.
+- Сессия моков хранится в памяти, а access-токен в клиенте — только в памяти вкладки; после перезагрузки в мок-режиме снова активен демо-пользователь.
+- Экспорт в моках возвращает метаданные и простой blob вместо zip-архива.
 - Мок-сервер включается только при сборке с `NEXT_PUBLIC_API_MOCKING=true`; после смены флага нужна пересборка.
-
-## Как добавить эндпоинт
-
-1. Опишите тип запроса/ответа в `src/shared/api/types.ts`.
-2. Добавьте функцию в `src/shared/api/endpoints.ts`.
-3. Добавьте маршрут в подходящий массив `mocks/handlers/*` с регулярным выражением пути и методом.
-4. Для тестов используйте `resetMockDb()` из `mocks/server.ts`, чтобы вернуть стартовые данные; активное workspace задаётся через `useWorkspaceStore.setState`.
 
 ## Тесты
 
-`src/shared/api/workspace.test.ts` проверяет изоляцию данных по workspace, `pricing.test.ts` — что ошибка оплаты не меняет подписку, `PricingView.test.tsx` — тот же сценарий в интерфейсе. Тесты получают доступ к мокам напрямую через `apiRequest`, без сети.
+- `src/shared/api/client.test.ts` — реальный режим с подменённым `fetch` (Bearer, workspace, CSRF, multipart, refresh после 401, конверт 402) и мок-режим (профиль и защита после выхода).
+- `src/shared/api/workspace.test.ts` — изоляция данных по workspace и ошибки заголовка.
+- `src/shared/api/pricing.test.ts` — ошибка оплаты не меняет тариф; успешный checkout отдаёт `payment_url`.
+- `src/features/pricing/PricingView.test.tsx` — тот же сценарий ошибки оплаты в интерфейсе.
+- `src/features/spec-editor/specStore.test.ts` — схема, HEX/oklch, контраст WCAG, допустимые варианты компонентов, undo/redo и превью.
+- `src/features/preset-gallery/presetFilter.test.ts` — 9 реальных пресетов и фильтры.

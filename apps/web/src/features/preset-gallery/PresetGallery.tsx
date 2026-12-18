@@ -1,11 +1,15 @@
 "use client";
 
+import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { api } from "@/shared/api/endpoints";
 import { usePresets } from "@/shared/api/hooks/useProjects";
-import type { Preset } from "@/shared/api/types";
+import { queryKeys } from "@/shared/api/keys";
+import type { PresetSummary } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
-import { parseDesignSystemSpec } from "@/shared/spec/schema";
+import { parseDesignSystemSpec, type DesignSystemSpec } from "@/shared/spec/schema";
+import { presetOrder } from "@/shared/spec/presets";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { toast } from "@/shared/ui/toast";
@@ -20,38 +24,69 @@ interface PresetGalleryProps {
   limit?: number;
 }
 
+function ordered(presets: PresetSummary[]): PresetSummary[] {
+  const order = new Map(presetOrder.map((id, index) => [id, index]));
+  return [...presets].sort((left, right) => {
+    const leftIndex = order.get(left.id) ?? Number.MAX_SAFE_INTEGER;
+    const rightIndex = order.get(right.id) ?? Number.MAX_SAFE_INTEGER;
+    return leftIndex - rightIndex || left.name.localeCompare(right.name, "ru");
+  });
+}
+
 export function PresetGallery({ mode = "studio", limit }: PresetGalleryProps) {
-  const presetsQuery = usePresets();
   const selectedPresetId = useStudioStore((state) => state.selectedPresetId);
   const studioTags = useStudioStore((state) => state.selectedTags);
   const setSelectedPreset = useStudioStore((state) => state.setSelectedPreset);
   const replaceSpec = useSpecStore((state) => state.replaceSpec);
   const [query, setQuery] = useState("");
   const [localTags, setLocalTags] = useState<string[]>([]);
-  const presets = useMemo(() => presetsQuery.data ?? [], [presetsQuery.data]);
+  const allQuery = usePresets();
+  const presetQuery = usePresets({
+    search: mode === "templates" ? query.trim() || undefined : undefined,
+    tags: mode === "studio" ? studioTags : localTags,
+    match: "any",
+  });
+  const allPresets = useMemo(() => allQuery.data ?? [], [allQuery.data]);
+  const filtered = useMemo(() => {
+    const serverList = presetQuery.data ?? [];
+    const list = mode === "studio" ? filterPresets(serverList, { tags: studioTags }) : serverList;
+    const sorted = ordered(list);
+    return limit ? sorted.slice(0, limit) : sorted;
+  }, [presetQuery.data, studioTags, mode, limit]);
+  const detailQueries = useQueries({
+    queries: filtered.map((preset) => ({
+      queryKey: queryKeys.preset(preset.id),
+      queryFn: () => api.preset(preset.id),
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const specs = detailQueries.map((result) =>
+    result.data ? parseDesignSystemSpec(result.data.content) : null,
+  );
   const allTags = useMemo(
     () =>
-      Array.from(new Set(presets.flatMap((preset) => preset.tags))).sort((a, b) =>
+      Array.from(new Set(allPresets.flatMap((preset) => preset.tags))).sort((a, b) =>
         a.localeCompare(b, "ru"),
       ),
-    [presets],
+    [allPresets],
   );
-  const activeTags = mode === "studio" ? studioTags : localTags;
-  const filtered = useMemo(() => {
-    const list = filterPresets(presets, {
-      query: mode === "templates" ? query : "",
-      tags: activeTags,
-    });
-    return limit ? list.slice(0, limit) : list;
-  }, [presets, activeTags, mode, query, limit]);
 
-  const handleSelect = (preset: Preset) => {
-    const spec = parseDesignSystemSpec(preset.spec);
-    if (!spec) {
+  const handleSelect = async (preset: PresetSummary, spec: DesignSystemSpec | null) => {
+    let resolved = spec;
+    if (!resolved) {
+      try {
+        const detail = await api.preset(preset.id);
+        resolved = parseDesignSystemSpec(detail.content);
+      } catch {
+        resolved = null;
+      }
+    }
+    if (!resolved) {
       toast({ title: ru.studio.errors.presets, variant: "error" });
       return;
     }
-    replaceSpec(spec);
+    replaceSpec(resolved);
     setSelectedPreset(preset.id);
     if (mode === "templates") {
       toast({
@@ -63,7 +98,10 @@ export function PresetGallery({ mode = "studio", limit }: PresetGalleryProps) {
     }
   };
 
-  if (presetsQuery.isLoading) {
+  const isLoading = presetQuery.isLoading || allQuery.isLoading;
+  const isError = presetQuery.isError || allQuery.isError;
+
+  if (isLoading) {
     return (
       <div
         className={cn(
@@ -78,7 +116,7 @@ export function PresetGallery({ mode = "studio", limit }: PresetGalleryProps) {
     );
   }
 
-  if (presetsQuery.isError) {
+  if (isError) {
     return (
       <div
         role="alert"
@@ -90,7 +128,10 @@ export function PresetGallery({ mode = "studio", limit }: PresetGalleryProps) {
           variant="secondary"
           size="sm"
           className="mt-2"
-          onClick={() => void presetsQuery.refetch()}
+          onClick={() => {
+            void presetQuery.refetch();
+            void allQuery.refetch();
+          }}
         >
           {ru.states.retry}
         </Button>
@@ -133,12 +174,13 @@ export function PresetGallery({ mode = "studio", limit }: PresetGalleryProps) {
             mode === "studio" ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4",
           )}
         >
-          {filtered.map((preset) => (
+          {filtered.map((preset, index) => (
             <PresetCard
               key={preset.id}
               preset={preset}
+              spec={specs[index] ?? null}
               selected={preset.id === selectedPresetId}
-              onSelect={handleSelect}
+              onSelect={() => void handleSelect(preset, specs[index] ?? null)}
             />
           ))}
         </div>

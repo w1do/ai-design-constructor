@@ -3,7 +3,9 @@
 import { Check, ChevronDown, CreditCard, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActiveWorkspace, useCurrentUser } from "@/shared/api/hooks/useWorkspaces";
+import { useLogout } from "@/shared/api/hooks/useAuth";
+import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
+import { useCurrentUser } from "@/shared/api/hooks/useAuth";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
 import { initials } from "@/shared/lib/format";
@@ -19,9 +21,10 @@ import { toast } from "@/shared/ui/toast";
 
 export function ProfileMenu({ compact = false }: { compact?: boolean }) {
   const { data: user } = useCurrentUser();
+  const logout = useLogout();
   const { workspace, workspaces, switchWorkspace } = useActiveWorkspace();
   const router = useRouter();
-  const name = user?.name ?? "";
+  const name = user?.display_name ?? "";
   const avatar = initials(name) || "UF";
 
   const handleSwitch = (workspaceId: string) => {
@@ -79,7 +82,9 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">{item.name}</span>
-              <span className="text-muted block truncate text-[11px]">{ru.roles[item.role]}</span>
+              <span className="text-muted block truncate text-[11px]">
+                {item.role ? ru.roles[item.role] : ""}
+              </span>
             </span>
             {item.id === workspace?.id ? <Check className="text-primary size-4" /> : null}
           </DropdownMenuItem>
@@ -98,7 +103,13 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => router.push("/login")}>
+        <DropdownMenuItem
+          onSelect={() =>
+            logout.mutate(undefined, {
+              onSettled: () => router.replace("/login"),
+            })
+          }
+        >
           <LogOut className="text-muted size-4" />
           {ru.profile.logout}
         </DropdownMenuItem>

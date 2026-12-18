@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ensureWorkspace } from "@/shared/api/bootstrap";
 import { apiErrorMessage } from "@/shared/api/errors";
 import { api } from "@/shared/api/endpoints";
+import { env } from "@/shared/config/env";
 import { ru } from "@/shared/config/ru";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -14,6 +17,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,13 +36,16 @@ export function RegisterForm() {
       setError(a.invalidEmail);
       return;
     }
-    if (password.length < 6) {
+    if (password.length < 10) {
       setError(a.passwordShort);
       return;
     }
     setPending(true);
     try {
-      await api.register({ name: name.trim(), email: email.trim(), password });
+      await api.register({ email: email.trim(), password, display_name: name.trim() });
+      await api.login({ email: email.trim(), password });
+      await ensureWorkspace(name.trim());
+      queryClient.clear();
       router.push("/");
     } catch (mutationError) {
       setError(apiErrorMessage(mutationError));
@@ -89,7 +96,9 @@ export function RegisterForm() {
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? a.submitting : a.submitRegister}
       </Button>
-      <p className="text-muted text-xs leading-relaxed">{a.demoNote}</p>
+      <p className="text-muted text-xs leading-relaxed">
+        {env.apiMocking ? a.demoNote : a.realNote}
+      </p>
       <p className="text-muted text-sm">
         {a.toLogin}{" "}
         <Link href="/login" className="font-medium text-[color:var(--accent-text)] hover:underline">

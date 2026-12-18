@@ -16,6 +16,14 @@ const routes: MockRoute[] = [
   ...projectRoutes,
 ];
 
+const publicRoutes = [
+  /^\/auth\/register$/,
+  /^\/auth\/login$/,
+  /^\/auth\/refresh$/,
+  /^\/auth\/logout$/,
+  /^\/billing\/plans$/,
+];
+
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -26,15 +34,25 @@ function ensureCsrfCookie(): void {
   if (typeof document === "undefined") {
     return;
   }
-  if (!readCookie("csrf_token")) {
-    writeCookie("csrf_token", "mock-csrf-token");
+  if (!readCookie("uiforge_csrf")) {
+    writeCookie("uiforge_csrf", "mock-csrf-token");
   }
+}
+
+function isPublic(method: string, path: string): boolean {
+  if (method !== "GET" && path === "/auth/logout") {
+    return true;
+  }
+  return publicRoutes.some((pattern) => pattern.test(path));
 }
 
 export async function handleMockRequest<T>(request: MockRequest): Promise<T> {
   ensureCsrfCookie();
-  await wait(30);
+  await wait(20);
   const method = request.method.toUpperCase();
+  if (!isPublic(method, request.path) && !db.sessionAuthenticated) {
+    throw new ApiError({ status: 401, code: "unauthorized", message: "Требуется авторизация" });
+  }
   for (const route of routes) {
     if (route.method !== method) {
       continue;
@@ -49,11 +67,28 @@ export async function handleMockRequest<T>(request: MockRequest): Promise<T> {
       db,
       params: match.slice(1).map((part) => decodeURIComponent(part)),
     };
-    return route.handle(context) as T;
+    return (await route.handle(context)) as T;
   }
   throw new ApiError({ status: 404, code: "not_found", message: "Route not found" });
 }
 
 export function resetMockDb(): void {
   db = createMockDb();
+}
+
+export function getMockDb(): MockDb {
+  return db;
+}
+
+export function setMockSession(authenticated: boolean): void {
+  db.sessionAuthenticated = authenticated;
+}
+
+export function setMockCheckoutFailure(failure: boolean): void {
+  db.checkoutFailure = failure;
+}
+
+export function setMockLlm(configured: boolean, failure: boolean): void {
+  db.llmConfigured = configured;
+  db.llmFailure = failure;
 }

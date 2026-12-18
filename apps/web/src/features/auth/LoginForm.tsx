@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ensureWorkspace } from "@/shared/api/bootstrap";
 import { apiErrorMessage } from "@/shared/api/errors";
 import { api } from "@/shared/api/endpoints";
+import { useQueryClient } from "@tanstack/react-query";
+import { env } from "@/shared/config/env";
 import { ru } from "@/shared/config/ru";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -14,6 +17,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,13 +31,15 @@ export function LoginForm() {
       setError(a.invalidEmail);
       return;
     }
-    if (password.length < 6) {
-      setError(a.passwordShort);
+    if (password.length < 1) {
+      setError(a.passwordRequired);
       return;
     }
     setPending(true);
     try {
       await api.login({ email: email.trim(), password });
+      await ensureWorkspace(a.defaultWorkspace);
+      queryClient.clear();
       router.push("/");
     } catch (mutationError) {
       setError(apiErrorMessage(mutationError));
@@ -74,7 +80,9 @@ export function LoginForm() {
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? a.submitting : a.submitLogin}
       </Button>
-      <p className="text-muted text-xs leading-relaxed">{a.demoNote}</p>
+      <p className="text-muted text-xs leading-relaxed">
+        {env.apiMocking ? a.demoNote : a.realNote}
+      </p>
       <p className="text-muted text-sm">
         {a.toRegister}{" "}
         <Link

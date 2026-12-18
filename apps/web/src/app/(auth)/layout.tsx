@@ -1,18 +1,13 @@
 import Link from "next/link";
-import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/features/app-shell/ThemeToggle";
 import { ru } from "@/shared/config/ru";
 import { Badge } from "@/shared/ui/badge";
+import { Providers } from "@/app/providers";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="dark"
-      enableSystem={false}
-      disableTransitionOnChange
-    >
+    <Providers>
       <div className="relative min-h-dvh overflow-hidden">
         <div
           aria-hidden="true"
@@ -37,6 +32,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-    </ThemeProvider>
+    </Providers>
   );
 }

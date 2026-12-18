@@ -22,8 +22,5 @@ const envData = parsedEnv.data;
 export const env = {
   apiUrl: envData.NEXT_PUBLIC_API_URL.replace(/\/+$/, ""),
   appUrl: envData.NEXT_PUBLIC_APP_URL.replace(/\/+$/, ""),
-  apiMocking:
-    envData.NEXT_PUBLIC_API_MOCKING === undefined
-      ? process.env.NODE_ENV !== "production"
-      : envData.NEXT_PUBLIC_API_MOCKING === "true",
+  apiMocking: envData.NEXT_PUBLIC_API_MOCKING === "true",
 };

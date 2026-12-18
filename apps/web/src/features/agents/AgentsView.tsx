@@ -2,8 +2,7 @@
 
 import { ArrowRight, Bot, Code2, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useLlmSettings } from "@/shared/api/hooks/useLlm";
-import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
+import { useLlmStatus } from "@/shared/api/hooks/useLlm";
 import { ru } from "@/shared/config/ru";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -18,10 +17,9 @@ interface AgentCard {
 }
 
 export function AgentsView() {
-  const { activeWorkspaceId } = useActiveWorkspace();
-  const llmQuery = useLlmSettings(activeWorkspaceId);
+  const llmQuery = useLlmStatus();
   const a = ru.pages.agents;
-  const connected = Boolean(llmQuery.data?.configured);
+  const connected = Boolean(llmQuery.data?.ok);
   const agents: AgentCard[] = [
     {
       id: "designer",

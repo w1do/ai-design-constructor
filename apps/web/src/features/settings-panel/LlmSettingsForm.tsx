@@ -1,86 +1,31 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useState, type FormEvent } from "react";
 import { apiErrorMessage } from "@/shared/api/errors";
-import { useCheckLlm, useLlmSettings, useUpdateLlmSettings } from "@/shared/api/hooks/useLlm";
+import { useCheckLlm, useLlmStatus } from "@/shared/api/hooks/useLlm";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
-import type { LlmCheckResult } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
-import { formatDateTime } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { toast } from "@/shared/ui/toast";
 
 export function LlmSettingsForm({ compact = false }: { compact?: boolean }) {
   const { activeWorkspaceId } = useActiveWorkspace();
-  const settingsQuery = useLlmSettings(activeWorkspaceId);
-  const updateSettings = useUpdateLlmSettings(activeWorkspaceId);
-  const checkLlm = useCheckLlm(activeWorkspaceId);
-  const [baseUrlDraft, setBaseUrlDraft] = useState<string | null>(null);
-  const [modelDraft, setModelDraft] = useState<string | null>(null);
-  const [keyDraft, setKeyDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [checkResult, setCheckResult] = useState<LlmCheckResult | null>(null);
+  const statusQuery = useLlmStatus();
+  const checkLlm = useCheckLlm();
   const l = ru.workspace.llm;
-  const settings = settingsQuery.data;
-  const baseUrl = baseUrlDraft ?? settings?.baseUrl ?? "";
-  const model = modelDraft ?? settings?.model ?? l.defaultModel;
-  const status = checkResult?.status ?? settings?.status ?? "unknown";
-  const lastChecked = checkResult?.checkedAt ?? settings?.lastCheckedAt ?? null;
-  const statusLabel =
-    status === "ok" ? l.statusOk : status === "error" ? l.statusError : l.statusUnknown;
-  const statusVariant = status === "ok" ? "success" : status === "error" ? "danger" : "default";
-
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    try {
-      const parsed = new URL(baseUrl.trim());
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        throw new Error("Unsupported protocol");
-      }
-    } catch {
-      setError(l.invalidUrl);
-      return;
-    }
-    if (!model.trim()) {
-      setError(l.modelRequired);
-      return;
-    }
-    updateSettings.mutate(
-      {
-        baseUrl: baseUrl.trim(),
-        model: model.trim(),
-        apiKey: keyDraft.trim() || undefined,
-      },
-      {
-        onSuccess: () => {
-          setBaseUrlDraft(null);
-          setModelDraft(null);
-          setKeyDraft("");
-          setCheckResult(null);
-          toast({ title: l.saved, variant: "success", durationMs: 2500 });
-        },
-        onError: (mutationError) => {
-          setError(apiErrorMessage(mutationError));
-          toast({ title: l.saveError, variant: "error" });
-        },
-      },
-    );
-  };
+  const result = statusQuery.data;
+  const ok = Boolean(result?.ok);
+  const statusLabel = ok ? l.statusOk : l.statusError;
+  const statusVariant = ok ? "success" : "danger";
 
   const handleCheck = () => {
-    setError(null);
     checkLlm.mutate(undefined, {
-      onSuccess: (result) => {
-        setCheckResult(result);
+      onSuccess: (checked) => {
         toast({
-          title: result.status === "ok" ? l.checkOk : l.checkError,
-          description: result.message,
-          variant: result.status === "ok" ? "success" : "error",
+          title: checked.ok ? l.checkOk : l.checkError,
+          description: `${checked.model} · ${checked.base_url}`,
+          variant: checked.ok ? "success" : "error",
           durationMs: 3000,
         });
       },
@@ -98,122 +43,46 @@ export function LlmSettingsForm({ compact = false }: { compact?: boolean }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{l.title}</h3>
-        <Badge variant={statusVariant}>{statusLabel}</Badge>
+        <Badge variant={statusVariant}>
+          {statusQuery.isLoading ? l.statusUnknown : statusLabel}
+        </Badge>
       </div>
       {compact ? null : (
         <p className="text-muted mt-1.5 text-xs leading-relaxed">{l.description}</p>
       )}
-      <form className="mt-3 space-y-3" onSubmit={handleSave}>
-        <div className="space-y-1.5">
-          <Label htmlFor="llm-base-url" className="text-muted text-xs">
-            {l.baseUrl}
-          </Label>
-          <Input
-            id="llm-base-url"
-            value={baseUrl}
-            onChange={(event) => {
-              setBaseUrlDraft(event.target.value);
-              if (error) {
-                setError(null);
-              }
-            }}
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="https://opencode.ai/zen/go/v1"
-            disabled={!settings}
-          />
+      <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+        <div className="border-border bg-surface rounded-xl border px-3 py-2">
+          <dt className="text-muted text-[10px]">{l.model}</dt>
+          <dd className="mt-0.5 truncate">{result?.model ?? l.defaultModel}</dd>
         </div>
-        <div className={compact ? "space-y-1.5" : "grid gap-3 sm:grid-cols-2"}>
-          <div className="space-y-1.5">
-            <Label htmlFor="llm-model" className="text-muted text-xs">
-              {l.model}
-            </Label>
-            <Input
-              id="llm-model"
-              value={model}
-              onChange={(event) => setModelDraft(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              disabled={!settings}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="llm-api-key" className="text-muted text-xs">
-              {l.apiKey}
-            </Label>
-            <Input
-              id="llm-api-key"
-              type="password"
-              value={keyDraft}
-              onChange={(event) => setKeyDraft(event.target.value)}
-              placeholder={l.apiKeyPlaceholder}
-              autoComplete="new-password"
-              disabled={!settings}
-            />
-          </div>
+        <div className="border-border bg-surface rounded-xl border px-3 py-2">
+          <dt className="text-muted text-[10px]">{l.baseUrl}</dt>
+          <dd className="mt-0.5 truncate font-mono text-[10px]">{result?.base_url ?? "—"}</dd>
         </div>
-        <p className="text-muted text-[11px] leading-relaxed">
-          {settings?.apiKeyMasked ? (
-            <>
-              {l.apiKeySaved}:{" "}
-              <span className="text-foreground font-mono">{settings.apiKeyMasked}</span>.{" "}
-            </>
-          ) : null}
-          {l.maskedHint}
+      </dl>
+      {statusQuery.isError ? (
+        <p role="alert" className="text-danger mt-2 text-xs">
+          {apiErrorMessage(statusQuery.error)}
         </p>
-        <div className="text-muted flex flex-wrap items-center gap-2 text-[11px]">
-          <span>
-            {l.provider}: {settings?.provider ?? "OpenCode-Go"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {l.lastChecked}: {lastChecked ? formatDateTime(lastChecked) : l.never}
-          </span>
-        </div>
-        {settingsQuery.isError ? (
-          <p role="alert" className="text-danger text-xs">
-            {ru.states.error}
-          </p>
-        ) : null}
-        {error ? (
-          <p role="alert" className="text-danger text-xs">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="submit"
-            size="md"
-            disabled={!activeWorkspaceId || !settings || updateSettings.isPending}
-          >
-            {updateSettings.isPending ? (
-              <>
-                <LoaderCircle className="animate-spin motion-reduce:animate-none" />
-                {l.saving}
-              </>
-            ) : (
-              l.save
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            disabled={!settings?.configured || checkLlm.isPending}
-            onClick={handleCheck}
-          >
-            {checkLlm.isPending ? (
-              <>
-                <LoaderCircle className="animate-spin motion-reduce:animate-none" />
-                {l.checking}
-              </>
-            ) : (
-              l.check
-            )}
-          </Button>
-        </div>
-      </form>
+      ) : null}
+      <div className="mt-3">
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          disabled={!activeWorkspaceId || checkLlm.isPending || statusQuery.isFetching}
+          onClick={handleCheck}
+        >
+          {checkLlm.isPending || statusQuery.isFetching ? (
+            <>
+              <LoaderCircle className="animate-spin motion-reduce:animate-none" />
+              {l.checking}
+            </>
+          ) : (
+            l.check
+          )}
+        </Button>
+      </div>
     </div>
   );
 }

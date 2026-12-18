@@ -5,11 +5,7 @@ import { useEffect } from "react";
 import { useWorkspaceStore } from "@/shared/store/workspaceStore";
 import { api } from "../endpoints";
 import { queryKeys } from "../keys";
-import type { BrandingUpdate, InviteRequest, WorkspaceRole } from "../types";
-
-export function useCurrentUser() {
-  return useQuery({ queryKey: queryKeys.me(), queryFn: api.me });
-}
+import type { BrandingUpdate, InvitationCreateRequest, WorkspaceRole } from "../types";
 
 export function useWorkspaces() {
   return useQuery({ queryKey: queryKeys.workspaces(), queryFn: api.workspaces });
@@ -41,23 +37,24 @@ export function useActiveWorkspace() {
 export function useMembers(workspaceId: string | null) {
   return useQuery({
     queryKey: queryKeys.members(workspaceId ?? "none"),
-    queryFn: () => api.members(workspaceId ?? ""),
+    queryFn: api.members,
     enabled: Boolean(workspaceId),
   });
 }
 
-export function useInvitations(workspaceId: string | null) {
+export function useInvitations(workspaceId: string | null, enabled = true) {
   return useQuery({
     queryKey: queryKeys.invitations(workspaceId ?? "none"),
-    queryFn: () => api.invitations(workspaceId ?? ""),
-    enabled: Boolean(workspaceId),
+    queryFn: api.invitations,
+    enabled: Boolean(workspaceId) && enabled,
+    retry: false,
   });
 }
 
 export function useInviteMember(workspaceId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: InviteRequest) => api.invite(workspaceId ?? "", payload),
+    mutationFn: (payload: InvitationCreateRequest) => api.invite(payload),
     onSuccess: () => {
       if (workspaceId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.invitations(workspaceId) });
@@ -69,8 +66,8 @@ export function useInviteMember(workspaceId: string | null) {
 export function useUpdateMemberRole(workspaceId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { membershipId: string; role: WorkspaceRole }) =>
-      api.updateMemberRole(workspaceId ?? "", input.membershipId, input.role),
+    mutationFn: (input: { userId: string; role: WorkspaceRole }) =>
+      api.updateMemberRole(input.userId, input.role),
     onSuccess: () => {
       if (workspaceId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) });
@@ -79,17 +76,58 @@ export function useUpdateMemberRole(workspaceId: string | null) {
   });
 }
 
+export function useRemoveMember(workspaceId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => api.removeMember(userId),
+    onSuccess: () => {
+      if (workspaceId) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.subscription(workspaceId) });
+      }
+    },
+  });
+}
+
+export function useBranding(workspaceId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.branding(workspaceId ?? "none"),
+    queryFn: api.branding,
+    enabled: Boolean(workspaceId),
+  });
+}
+
+export function useBrandingLogo(workspaceId: string | null, hasLogo: boolean) {
+  return useQuery({
+    queryKey: queryKeys.brandingLogo(workspaceId ?? "none"),
+    queryFn: api.brandingLogo,
+    enabled: Boolean(workspaceId) && hasLogo,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
 export function useUpdateBranding(workspaceId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: BrandingUpdate) => api.updateBranding(workspaceId ?? "", payload),
-    onSuccess: (workspace) => {
-      queryClient.setQueryData(queryKeys.workspaces(), (current) =>
-        Array.isArray(current)
-          ? current.map((item) => (item.id === workspace.id ? workspace : item))
-          : current,
-      );
-      void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces() });
+    mutationFn: (payload: BrandingUpdate) => api.updateBranding(payload),
+    onSuccess: (branding) => {
+      if (workspaceId) {
+        queryClient.setQueryData(queryKeys.branding(workspaceId), branding);
+      }
+    },
+  });
+}
+
+export function useUploadLogo(workspaceId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => api.uploadLogo(file),
+    onSuccess: (branding) => {
+      if (workspaceId) {
+        queryClient.setQueryData(queryKeys.branding(workspaceId), branding);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.brandingLogo(workspaceId) });
+      }
     },
   });
 }

@@ -3,36 +3,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../endpoints";
 import { queryKeys } from "../keys";
-import type { LlmSettingsUpdate } from "../types";
 
-export function useLlmSettings(workspaceId: string | null) {
+export function useLlmStatus() {
   return useQuery({
-    queryKey: queryKeys.llm(workspaceId ?? "none"),
-    queryFn: () => api.llmSettings(workspaceId ?? ""),
-    enabled: Boolean(workspaceId),
+    queryKey: queryKeys.llmStatus(),
+    queryFn: api.checkLlm,
+    retry: false,
+    staleTime: 60_000,
   });
 }
 
-export function useUpdateLlmSettings(workspaceId: string | null) {
+export function useCheckLlm() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: LlmSettingsUpdate) => api.updateLlmSettings(workspaceId ?? "", payload),
-    onSuccess: (settings) => {
-      if (workspaceId) {
-        queryClient.setQueryData(queryKeys.llm(workspaceId), settings);
-      }
+    mutationFn: () => api.checkLlm(),
+    onSuccess: (result) => {
+      queryClient.setQueryData(queryKeys.llmStatus(), result);
     },
-  });
-}
-
-export function useCheckLlm(workspaceId: string | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.checkLlm(workspaceId ?? ""),
-    onSettled: () => {
-      if (workspaceId) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.llm(workspaceId) });
-      }
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.llmStatus() });
     },
   });
 }

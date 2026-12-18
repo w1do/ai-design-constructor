@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { usePresets, useProjects } from "@/shared/api/hooks/useProjects";
+import { useProjects } from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
 import { ru } from "@/shared/config/ru";
 import { NewProjectDialog } from "@/features/app-shell/NewProjectDialog";
@@ -14,11 +14,9 @@ import { ProjectCard } from "./ProjectCard";
 export function ProjectsView() {
   const { activeWorkspaceId } = useActiveWorkspace();
   const projectsQuery = useProjects(activeWorkspaceId);
-  const presetsQuery = usePresets();
   const [query, setQuery] = useState("");
   const p = ru.pages.projects;
   const projects = projectsQuery.data ?? [];
-  const presetNames = new Map((presetsQuery.data ?? []).map((preset) => [preset.id, preset.name]));
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
     ? projects.filter((project) => project.name.toLowerCase().includes(normalizedQuery))
@@ -78,11 +76,7 @@ export function ProjectsView() {
       {filtered.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              presetName={presetNames.get(project.presetId) ?? null}
-            />
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       ) : null}

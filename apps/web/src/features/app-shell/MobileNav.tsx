@@ -119,7 +119,7 @@ export function MobileNav() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm">{item.name}</span>
                           <span className="text-muted block truncate text-xs">
-                            {ru.roles[item.role]}
+                            {item.role ? ru.roles[item.role] : ""}
                           </span>
                         </span>
                       </button>

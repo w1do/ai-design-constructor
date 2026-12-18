@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { usePlans, useSubscription } from "@/shared/api/hooks/useBilling";
+import { usePayments, usePlans, useSubscription } from "@/shared/api/hooks/useBilling";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
-import type { BillingPeriod, Plan } from "@/shared/api/types";
+import type { Plan } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
-import { cn } from "@/shared/lib/cn";
+import { formatDateTime, formatPrice } from "@/shared/lib/format";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { CheckoutDialog } from "./CheckoutDialog";
@@ -14,10 +15,10 @@ import { PlanComparisonTable } from "./PlanComparisonTable";
 import { UsageLimits } from "./UsageLimits";
 
 export function PricingView() {
-  const { activeWorkspaceId } = useActiveWorkspace();
+  const { activeWorkspaceId, workspace } = useActiveWorkspace();
   const plansQuery = usePlans();
   const subscriptionQuery = useSubscription(activeWorkspaceId);
-  const [period, setPeriod] = useState<BillingPeriod>("month");
+  const paymentsQuery = usePayments(activeWorkspaceId, workspace?.role === "admin");
   const [checkoutPlan, setCheckoutPlan] = useState<Plan | null>(null);
   const p = ru.pages.pricing;
   const plans = plansQuery.data ?? [];
@@ -31,33 +32,6 @@ export function PricingView() {
         <div>
           <h1 className="text-fluid-title font-semibold">{p.title}</h1>
           <p className="text-muted mt-1.5 max-w-2xl text-sm leading-relaxed">{p.subtitle}</p>
-        </div>
-        <div
-          role="group"
-          aria-label={p.periodLabel}
-          className="border-border bg-surface inline-flex rounded-xl border p-1"
-        >
-          {(["month", "year"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={period === value}
-              onClick={() => setPeriod(value)}
-              className={cn(
-                "focus-visible:ring-ring rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                period === value
-                  ? "bg-primary/15 text-foreground"
-                  : "text-muted hover:text-foreground",
-              )}
-            >
-              {value === "month" ? p.periodMonth : p.periodYear}
-              {value === "year" ? (
-                <span className="bg-success/15 text-success ml-1.5 rounded-full px-1.5 py-0.5 text-[10px]">
-                  {p.saveBadge}
-                </span>
-              ) : null}
-            </button>
-          ))}
         </div>
       </div>
       {plansQuery.isLoading ? (
@@ -87,7 +61,6 @@ export function PricingView() {
             <PlanCard
               key={plan.code}
               plan={plan}
-              period={period}
               currentPlan={subscription?.plan ?? null}
               rank={rank}
               currentRank={currentIndex}
@@ -96,13 +69,63 @@ export function PricingView() {
           ))}
         </div>
       ) : null}
-      <UsageLimits plan={currentPlan} subscription={subscription} />
+      <UsageLimits subscription={subscription} />
       {plans.length > 0 ? <PlanComparisonTable plans={plans} /> : null}
+      {paymentsQuery.data && paymentsQuery.data.length > 0 ? (
+        <section aria-labelledby="payments-title" className="surface-card p-4 sm:p-5">
+          <h2 id="payments-title" className="text-sm font-semibold">
+            {p.paymentsTitle}
+          </h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="text-muted">
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    {p.paymentPlan}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    {p.paymentStatus}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    {p.paymentAmount}
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    {p.paymentDate}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {paymentsQuery.data.map((payment) => (
+                  <tr key={payment.id} className="border-border border-t">
+                    <td className="py-2 pr-3">{payment.plan_code}</td>
+                    <td className="py-2 pr-3">
+                      <Badge
+                        variant={
+                          payment.status === "succeeded"
+                            ? "success"
+                            : payment.status === "failed"
+                              ? "danger"
+                              : "warning"
+                        }
+                      >
+                        {p.paymentStatuses[payment.status as keyof typeof p.paymentStatuses] ??
+                          payment.status}
+                      </Badge>
+                    </td>
+                    <td className="py-2 pr-3">
+                      {formatPrice(payment.amount_minor, payment.currency)}
+                    </td>
+                    <td className="text-muted py-2">{formatDateTime(payment.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
       <CheckoutDialog
         plan={checkoutPlan}
-        period={period}
         workspaceId={activeWorkspaceId}
-        open={Boolean(checkoutPlan)}
         onOpenChange={(next) => {
           if (!next) {
             setCheckoutPlan(null);

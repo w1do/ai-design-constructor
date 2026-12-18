@@ -9,10 +9,11 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "NEXT_PUBLIC_API_MOCKING=true next build && playwright test",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "gen:api": "openapi-typescript ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}/openapi.json -o src/shared/api/generated.ts"
+    "gen:api": "openapi-typescript ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}/openapi.json -o src/shared/api/generated.ts",
+    "build:mock": "NEXT_PUBLIC_API_MOCKING=true next build"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

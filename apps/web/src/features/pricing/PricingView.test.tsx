@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { resetMockDb } from "@/shared/api/mocks/server";
+import { resetMockDb, setMockCheckoutFailure } from "@/shared/api/mocks/server";
+import { mockIds } from "@/shared/api/mocks/seed";
 import { useWorkspaceStore } from "@/shared/store/workspaceStore";
 import { PricingView } from "./PricingView";
 
@@ -20,21 +21,20 @@ function renderPricing() {
 describe("PricingView", () => {
   beforeEach(() => {
     resetMockDb();
-    useWorkspaceStore.setState({ activeWorkspaceId: "ws-studio" });
+    setMockCheckoutFailure(false);
+    useWorkspaceStore.setState({ activeWorkspaceId: mockIds.wsStudio });
   });
 
   it("ошибка оплаты показывает сообщение и не меняет тариф", async () => {
+    setMockCheckoutFailure(true);
     const user = userEvent.setup();
     renderPricing();
     const upgradeButtons = await screen.findAllByRole("button", { name: /Перейти на Studio/i });
     await user.click(upgradeButtons[0]);
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("checkbox"));
     await user.click(within(dialog).getByRole("button", { name: /Оплатить через Platega/i }));
     await within(dialog).findByText("Платёж не прошёл");
-    expect(
-      within(dialog).getByText(/Platega вернула ошибку\. Тариф и лимиты не изменились\./i),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Не удалось создать платёж у провайдера/i)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Отмена" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

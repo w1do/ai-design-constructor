@@ -2,6 +2,7 @@
 
 import { ArrowRight, CreditCard, Users } from "lucide-react";
 import Link from "next/link";
+import { useSubscription } from "@/shared/api/hooks/useBilling";
 import { useActiveWorkspace, useMembers } from "@/shared/api/hooks/useWorkspaces";
 import type { PlanCode } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
@@ -18,8 +19,9 @@ const planLabels: Record<PlanCode, string> = {
 };
 
 export function SettingsView() {
-  const { activeWorkspaceId, workspace } = useActiveWorkspace();
+  const { activeWorkspaceId } = useActiveWorkspace();
   const membersQuery = useMembers(activeWorkspaceId);
+  const subscriptionQuery = useSubscription(activeWorkspaceId);
   const s = ru.workspace.settingsPage;
   const membersCount = membersQuery.data?.length ?? 0;
   return (
@@ -58,7 +60,12 @@ export function SettingsView() {
           </div>
           <p className="text-muted text-sm leading-relaxed">{s.planCardText}</p>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-            <Badge variant="primary">{workspace?.plan ? planLabels[workspace.plan] : "—"}</Badge>
+            <Badge variant="primary">
+              {subscriptionQuery.data
+                ? (planLabels[subscriptionQuery.data.plan as PlanCode] ??
+                  subscriptionQuery.data.plan_name)
+                : "—"}
+            </Badge>
             <Button asChild variant="secondary" size="sm">
               <Link href="/pricing">
                 {s.openPricing}

@@ -8,7 +8,8 @@ describe("экспортный пакет", () => {
   it("собирает README для кодового агента со списком компонентов", () => {
     const readme = buildExportReadme(spec, "react");
     expect(readme).toContain(spec.meta.name);
-    expect(readme).toContain("Button (button)");
+    expect(readme).toContain("Button");
+    expect(readme).toContain("primary");
     expect(readme).toContain("Формат экспорта: react");
   });
 

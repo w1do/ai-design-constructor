@@ -5,12 +5,10 @@ export function PlanComparisonTable({ plans }: { plans: Plan[] }) {
   const p = ru.pages.pricing;
   const rows: Array<{ label: string; value: (plan: Plan) => string }> = [
     { label: p.compareProjects, value: (plan) => String(plan.limits.projects) },
-    { label: p.compareGenerations, value: (plan) => String(plan.limits.generationsPerMonth) },
+    { label: p.compareGenerations, value: (plan) => String(plan.limits.generations_per_month) },
     { label: p.compareMembers, value: (plan) => String(plan.limits.members) },
     { label: p.comparePresets, value: (plan) => String(plan.limits.presets) },
-    { label: p.compareWhiteLabel, value: (plan) => (plan.whiteLabel ? p.yes : p.no) },
-    { label: p.compareExport, value: (plan) => (plan.code === "free" ? p.no : p.yes) },
-    { label: p.comparePriority, value: (plan) => (plan.prioritySupport ? p.yes : p.no) },
+    { label: p.compareWhiteLabel, value: (plan) => (plan.white_label ? p.yes : p.no) },
   ];
   return (
     <section aria-labelledby="comparison-title">

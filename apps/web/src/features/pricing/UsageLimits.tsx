@@ -1,29 +1,26 @@
-import type { Plan, Subscription } from "@/shared/api/types";
+import type { Subscription } from "@/shared/api/types";
 import { ru } from "@/shared/config/ru";
-import { formatPrice } from "@/shared/lib/format";
 import { Progress } from "@/shared/ui/progress";
 
-interface UsageLimitsProps {
-  plan: Plan | undefined;
-  subscription: Subscription | undefined;
-}
-
-export function UsageLimits({ plan, subscription }: UsageLimitsProps) {
-  if (!plan || !subscription) {
+export function UsageLimits({ subscription }: { subscription: Subscription | undefined }) {
+  if (!subscription) {
     return null;
   }
   const p = ru.pages.pricing;
   const rows = [
-    { label: p.usageProjects, used: subscription.usage.projects, limit: plan.limits.projects },
+    {
+      label: p.usageProjects,
+      used: subscription.usage.projects,
+      limit: subscription.limits.projects,
+    },
     {
       label: p.usageGenerations,
       used: subscription.usage.generations,
-      limit: plan.limits.generationsPerMonth,
+      limit: subscription.limits.generations_per_month,
     },
-    { label: p.usageMembers, used: subscription.usage.members, limit: plan.limits.members },
-    { label: p.usagePresets, used: subscription.usage.presets, limit: plan.limits.presets },
+    { label: p.usageMembers, used: subscription.usage.members, limit: subscription.limits.members },
+    { label: p.usagePresets, used: subscription.usage.presets, limit: subscription.limits.presets },
   ];
-  const price = subscription.period === "month" ? plan.monthlyPriceMinor : plan.yearlyPriceMinor;
   return (
     <section aria-labelledby="usage-title" className="surface-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -31,8 +28,7 @@ export function UsageLimits({ plan, subscription }: UsageLimitsProps) {
           {p.usageTitle}
         </h2>
         <span className="text-muted text-xs">
-          {p.currentPlanNote}: {plan.name} · {formatPrice(price, plan.currency)}{" "}
-          {subscription.period === "month" ? p.perMonth : p.perYear}
+          {p.currentPlanNote}: {subscription.plan_name}
         </span>
       </div>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">

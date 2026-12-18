@@ -3,9 +3,13 @@
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { apiErrorMessage, isUpgradeError } from "@/shared/api/errors";
+import { api } from "@/shared/api/endpoints";
 import { useCreateProject, usePresets } from "@/shared/api/hooks/useProjects";
 import { useActiveWorkspace } from "@/shared/api/hooks/useWorkspaces";
 import { ru } from "@/shared/config/ru";
+import { presetDefinitions } from "@/shared/spec/presets";
+import { useStudioStore } from "@/features/studio/useStudioStore";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -17,19 +21,22 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { toast } from "@/shared/ui/toast";
+import { UpgradeNotice } from "@/shared/ui/upgrade-notice";
 
 export function NewProjectDialog() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [presetId, setPresetId] = useState("saas-modern");
+  const [presetId, setPresetId] = useState(presetDefinitions[0]?.id ?? "builtin:saas-modern");
   const [formError, setFormError] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
   const router = useRouter();
   const { activeWorkspaceId } = useActiveWorkspace();
   const presetsQuery = usePresets();
   const createProject = useCreateProject(activeWorkspaceId);
+  const setCurrentProjectId = useStudioStore((state) => state.setCurrentProjectId);
   const presets = presetsQuery.data ?? [];
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -37,18 +44,23 @@ export function NewProjectDialog() {
       return;
     }
     setFormError(null);
-    createProject.mutate(
-      { name: trimmed, presetId },
-      {
-        onSuccess: (project) => {
-          toast({ title: ru.newProject.success, description: project.name, variant: "success" });
-          setOpen(false);
-          setName("");
-          router.push(`/projects/${project.id}`);
-        },
-        onError: () => setFormError(ru.newProject.error),
-      },
-    );
+    setUpgrade(false);
+    try {
+      const project = await createProject.mutateAsync({ name: trimmed });
+      if (presetId) {
+        await api.applyPreset(project.id, presetId);
+      }
+      setCurrentProjectId(project.id);
+      toast({ title: ru.newProject.success, description: project.name, variant: "success" });
+      setOpen(false);
+      setName("");
+      router.push(`/projects/${project.id}`);
+    } catch (mutationError) {
+      if (isUpgradeError(mutationError)) {
+        setUpgrade(true);
+      }
+      setFormError(apiErrorMessage(mutationError));
+    }
   };
 
   return (
@@ -89,7 +101,13 @@ export function NewProjectDialog() {
               ))}
             </select>
           </div>
-          {formError ? (
+          {upgrade ? (
+            <UpgradeNotice
+              title={ru.studio.generation.limitTitle}
+              message={ru.newProject.limitText}
+            />
+          ) : null}
+          {formError && !upgrade ? (
             <p role="alert" className="text-danger text-sm">
               {formError}
             </p>

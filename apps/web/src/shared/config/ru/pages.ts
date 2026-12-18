@@ -27,6 +27,9 @@ export const pages = {
     notFoundText: "Возможно, он удалён или принадлежит другому рабочему пространству.",
     openTemplates: "Открыть шаблоны",
     tabsLabel: "Разделы проекта",
+    specMissingTitle: "Спека ещё не сгенерирована",
+    specMissingText:
+      "Запустите генерацию в студии или примените шаблон — после этого здесь появятся превью, редактор и экспорт.",
   },
   uiKit: {
     title: "UI Kit",
@@ -97,7 +100,7 @@ export const pages = {
     email: "Почта",
     emailPlaceholder: "you@company.ru",
     password: "Пароль",
-    passwordPlaceholder: "Не короче 6 символов",
+    passwordPlaceholder: "Не короче 10 символов",
     submitLogin: "Войти",
     submitRegister: "Создать аккаунт",
     submitting: "Отправляем…",
@@ -106,16 +109,31 @@ export const pages = {
     toLogin: "Уже есть аккаунт?",
     toLoginLink: "Войти",
     invalidEmail: "Введите корректную почту",
-    passwordShort: "Пароль должен быть не короче 6 символов",
+    passwordShort: "Пароль должен быть не короче 10 символов",
+    passwordRequired: "Введите пароль",
     nameRequired: "Укажите имя",
     error: "Не удалось выполнить вход",
-    demoNote: "Демо-режим: подойдёт любая почта и пароль от 6 символов.",
+    demoNote: "Демо-режим: denis@uiforge.ru / correct-horse-battery.",
+    realNote: "Пароль не короче 10 символов.",
+    defaultWorkspace: "Личное пространство",
     sideTitle: "Дизайн-система за минуты",
     sideText:
       "Промт и референсы превращаются в JSON-спеку, живое превью и экспорт для React и Astro.",
     sidePoint1: "Визуальный редактор с проверкой контраста",
     sidePoint2: "Экспорт UI Kit, Astro и Tailwind CSS",
     sidePoint3: "Командная работа и White Label на Studio",
+  },
+  billing: {
+    success: {
+      title: "Оплата принята",
+      description:
+        "Платёж подтверждён провайдером. Тариф и лимиты обновятся после обработки вебхука — обновите страницу тарифов через минуту.",
+    },
+    failed: {
+      title: "Оплата не прошла",
+      description:
+        "Платёж отклонён или отменён. Тариф и лимиты остались прежними — попробуйте оформить оплату снова.",
+    },
   },
   pricing: {
     title: "Тарифы",
@@ -154,6 +172,22 @@ export const pages = {
     planFree: "Free",
     planPro: "Pro",
     planStudio: "Studio",
+    planDescriptions: {
+      free: "Для знакомства со студией и первых экспериментов.",
+      pro: "Для продуктовых команд и фрилансеров.",
+      studio: "Для студий и агентств с несколькими клиентами.",
+    },
+    paymentsTitle: "История платежей",
+    paymentsEmpty: "Платежей пока нет",
+    paymentPlan: "Тариф",
+    paymentStatus: "Статус",
+    paymentAmount: "Сумма",
+    paymentDate: "Дата",
+    paymentStatuses: {
+      pending: "Ожидает оплаты",
+      succeeded: "Оплачен",
+      failed: "Ошибка",
+    },
     checkoutTitle: "Подтвердите переход",
     checkoutDescription:
       "Оплата проходит через Platega. Тариф и лимиты меняются только после успешного платежа.",

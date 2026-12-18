@@ -1,17 +1,11 @@
 "use client";
 
 import { Upload, X } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { ru } from "@/shared/config/ru";
 import { cn } from "@/shared/lib/cn";
 import { useStudioStore } from "@/features/studio/useStudioStore";
 import { validateReferenceFile, type ReferenceRejection } from "./validateReference";
-
-interface ReferenceItem {
-  id: string;
-  name: string;
-  url: string;
-}
 
 const rejectionText: Record<ReferenceRejection, string> = {
   too_many: ru.studio.references.tooMany,
@@ -20,34 +14,46 @@ const rejectionText: Record<ReferenceRejection, string> = {
 };
 
 export function ReferenceDropzone() {
-  const [items, setItems] = useState<ReferenceItem[]>([]);
+  const files = useStudioStore((state) => state.referenceFiles);
+  const setReferenceFiles = useStudioStore((state) => state.setReferenceFiles);
   const [errors, setErrors] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const setReferenceCount = useStudioStore((state) => state.setReferenceCount);
   const r = ru.studio.references;
+  const previews = useMemo(
+    () =>
+      files.map((file, index) => ({
+        id: `${file.name}-${file.size}-${index}`,
+        name: file.name,
+        url: URL.createObjectURL(file),
+      })),
+    [files],
+  );
+
+  useEffect(() => {
+    return () => {
+      for (const preview of previews) {
+        URL.revokeObjectURL(preview.url);
+      }
+    };
+  }, [previews]);
 
   const acceptFiles = (fileList: FileList | File[]) => {
     const incoming = Array.from(fileList);
-    const nextItems = [...items];
+    const nextFiles = [...files];
     const nextErrors: string[] = [];
     for (const file of incoming) {
       const rejection = validateReferenceFile(
         { name: file.name, type: file.type, size: file.size },
-        nextItems.length,
+        nextFiles.length,
       );
       if (rejection) {
         nextErrors.push(`${file.name}: ${rejectionText[rejection]}`);
         continue;
       }
-      nextItems.push({
-        id: `${file.name}-${file.size}-${nextItems.length}-${Date.now()}`,
-        name: file.name,
-        url: URL.createObjectURL(file),
-      });
+      nextFiles.push(file);
     }
-    setItems(nextItems);
-    setReferenceCount(nextItems.length);
+    setReferenceFiles(nextFiles);
     setErrors(nextErrors);
   };
 
@@ -66,14 +72,8 @@ export function ReferenceDropzone() {
     }
   };
 
-  const remove = (id: string) => {
-    const target = items.find((item) => item.id === id);
-    if (target) {
-      URL.revokeObjectURL(target.url);
-    }
-    const next = items.filter((item) => item.id !== id);
-    setItems(next);
-    setReferenceCount(next.length);
+  const remove = (index: number) => {
+    setReferenceFiles(files.filter((_, itemIndex) => itemIndex !== index));
   };
 
   return (
@@ -102,7 +102,7 @@ export function ReferenceDropzone() {
           <span className="text-muted mt-0.5 block truncate text-[11px]">{r.formats}</span>
         </span>
         <span className="border-border text-muted shrink-0 rounded-full border px-2 py-0.5 text-[11px]">
-          {r.counter(items.length)}
+          {r.counter(files.length)}
         </span>
       </button>
       <input
@@ -115,9 +115,9 @@ export function ReferenceDropzone() {
         aria-hidden="true"
         onChange={handleInput}
       />
-      {items.length > 0 ? (
+      {previews.length > 0 ? (
         <ul className="flex flex-wrap gap-2 px-3 pb-2.5" aria-label={r.title}>
-          {items.map((item) => (
+          {previews.map((item, index) => (
             <li key={item.id} className="relative">
               <img
                 src={item.url}
@@ -127,7 +127,7 @@ export function ReferenceDropzone() {
               <button
                 type="button"
                 aria-label={`${r.remove}: ${item.name}`}
-                onClick={() => remove(item.id)}
+                onClick={() => remove(index)}
                 className="bg-background text-muted ring-border hover:text-foreground absolute -top-1.5 -right-1.5 grid size-4 place-items-center rounded-full ring-1"
               >
                 <X className="size-2.5" />

@@ -28,6 +28,7 @@ test.describe("главная страница студии", () => {
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Создайте свой UI Kit" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /SaaS Modern/ })).toBeVisible();
     await page.waitForSelector('[aria-current="step"]');
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(600);

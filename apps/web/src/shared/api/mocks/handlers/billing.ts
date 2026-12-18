@@ -1,54 +1,81 @@
 import { ApiError } from "../../errors";
-import type { BillingPeriod, CheckoutRequest, PlanCode } from "../../types";
+import type { CheckoutRequest, CheckoutResult, Payment } from "../../types";
 import {
   requireBody,
   requireRole,
-  requireWorkspaceAccess,
+  requireWorkspace,
   validationError,
   type MockRoute,
 } from "../context";
+import { nextMockId } from "../db";
 
-const planCodes: PlanCode[] = ["free", "pro", "studio"];
-const periods: BillingPeriod[] = ["month", "year"];
+const planCodes = ["pro", "studio"];
 
 export const billingRoutes: MockRoute[] = [
   {
     method: "GET",
-    pattern: /^\/workspaces\/([^/]+)\/subscription$/,
+    pattern: /^\/billing\/plans$/,
+    handle: (ctx) =>
+      [...ctx.db.plans].sort(
+        (left, right) =>
+          left.price_minor - right.price_minor || left.code.localeCompare(right.code),
+      ),
+  },
+  {
+    method: "GET",
+    pattern: /^\/billing\/subscription$/,
     handle: (ctx) => {
-      const workspace = requireWorkspaceAccess(ctx, ctx.params[0]);
-      return ctx.db.subscriptions[workspace.id];
+      const workspace = requireWorkspace(ctx);
+      const subscription = ctx.db.subscriptions[workspace.id];
+      if (!subscription) {
+        throw new ApiError({ status: 404, code: "not_found", message: "Subscription not found" });
+      }
+      return subscription;
     },
   },
   {
     method: "POST",
-    pattern: /^\/workspaces\/([^/]+)\/checkout$/,
-    handle: (ctx) => {
-      const workspace = requireWorkspaceAccess(ctx, ctx.params[0]);
+    pattern: /^\/billing\/checkout$/,
+    handle: (ctx): CheckoutResult => {
+      const workspace = requireWorkspace(ctx);
       requireRole(workspace, ["admin"]);
       const body = requireBody<CheckoutRequest>(ctx);
-      if (!planCodes.includes(body.plan)) {
-        throw validationError({ plan: "Неизвестный тариф" });
+      if (!planCodes.includes(body.plan_code)) {
+        throw validationError({ plan_code: "Неизвестный тариф" });
       }
-      if (!periods.includes(body.period)) {
-        throw validationError({ period: "Неизвестный период" });
+      const plan = ctx.db.plans.find((item) => item.code === body.plan_code);
+      if (!plan) {
+        throw validationError({ plan_code: "Неизвестный тариф" });
       }
-      if (body.simulateFailure) {
-        throw new ApiError({
-          status: 402,
-          code: "payment_failed",
-          message: "Platega declined the payment",
-          details: { provider: "platega" },
-        });
-      }
-      const subscription = ctx.db.subscriptions[workspace.id];
-      const days = body.period === "month" ? 30 : 365;
-      subscription.plan = body.plan;
-      subscription.period = body.period;
-      subscription.status = "active";
-      subscription.renewsAt = new Date(Date.now() + days * 86_400_000).toISOString();
-      workspace.plan = body.plan;
-      return { subscription };
+      const now = new Date().toISOString();
+      const paymentId = nextMockId(ctx.db, "payment");
+      const failed = ctx.db.checkoutFailure;
+      const payment: Payment = {
+        id: paymentId,
+        plan_code: plan.code,
+        amount_minor: plan.price_minor,
+        currency: plan.currency,
+        status: failed ? "failed" : "pending",
+        failure_reason: failed ? "Не удалось создать платёж у провайдера" : null,
+        message: failed ? "Не удалось создать платёж у провайдера" : "Ожидаем подтверждение оплаты",
+        created_at: now,
+        paid_at: null,
+      };
+      const payments = ctx.db.payments[workspace.id] ?? [];
+      ctx.db.payments[workspace.id] = [payment, ...payments];
+      return {
+        ...payment,
+        payment_url: failed ? null : `/billing/success?payment_id=${paymentId}`,
+      };
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/billing\/payments$/,
+    handle: (ctx) => {
+      const workspace = requireWorkspace(ctx);
+      requireRole(workspace, ["admin"]);
+      return { data: ctx.db.payments[workspace.id] ?? [], next_cursor: null };
     },
   },
 ];
