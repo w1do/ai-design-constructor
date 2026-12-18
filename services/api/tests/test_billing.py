@@ -527,6 +527,85 @@ async def test_check_limit_interface_counts_and_blocks(billing_app: FastAPI) -> 
         assert pro_usage["limits"]["generations_per_month"] == 100
 
 
+async def test_workspace_isolation_roles_and_white_label_on_billing_entitlements(
+    billing_app: FastAPI,
+) -> None:
+    assert isinstance(billing_app.state.container.entitlements, BillingEntitlements)
+    async with open_account(billing_app) as owner:
+        async with open_account(billing_app) as stranger:
+            free_white_label = await owner.client.get(
+                "/api/v1/workspaces/current/white-label", headers=owner.headers()
+            )
+            assert free_white_label.status_code == 402
+            assert error_code(free_white_label) == "plan_required"
+            assert free_white_label.json()["error"]["details"]["required_plan"] == "studio"
+
+            await upgrade_plan(owner, "studio")
+            studio_white_label = await owner.client.get(
+                "/api/v1/workspaces/current/white-label", headers=owner.headers()
+            )
+            assert studio_white_label.status_code == 200
+            assert studio_white_label.json()["data"]["white_label_available"] is True
+
+            viewer = await add_member(billing_app, owner, role="viewer")
+            editor = await add_member(billing_app, owner, role="editor")
+            try:
+                viewer_headers = viewer.headers()
+                viewer_read = await viewer.client.get(
+                    "/api/v1/workspaces/current/white-label", headers=viewer_headers
+                )
+                assert viewer_read.status_code == 200
+                viewer_branding = await viewer.client.patch(
+                    "/api/v1/workspaces/current/branding",
+                    json={"display_name": "Чужое имя"},
+                    headers=viewer_headers,
+                )
+                assert viewer_branding.status_code == 403
+                assert error_code(viewer_branding) == "forbidden"
+                viewer_invite = await viewer.client.post(
+                    "/api/v1/workspaces/current/invitations",
+                    json={"email": "blocked-viewer@example.com", "role": "viewer"},
+                    headers=viewer_headers,
+                )
+                assert viewer_invite.status_code == 403
+                assert error_code(viewer_invite) == "forbidden"
+
+                editor_headers = editor.headers()
+                editor_read = await editor.client.get(
+                    "/api/v1/workspaces/current/members", headers=editor_headers
+                )
+                assert editor_read.status_code == 200
+                editor_branding = await editor.client.patch(
+                    "/api/v1/workspaces/current/branding",
+                    json={"display_name": "Чужое имя"},
+                    headers=editor_headers,
+                )
+                assert editor_branding.status_code == 403
+                assert error_code(editor_branding) == "forbidden"
+
+                owner_workspace = owner.workspace_id or ""
+                stranger_probe = await stranger.client.get(
+                    "/api/v1/workspaces/current",
+                    headers=stranger.workspace_headers(owner_workspace),
+                )
+                assert stranger_probe.status_code == 404
+                assert error_code(stranger_probe) == "not_found"
+                stranger_white_label = await stranger.client.get(
+                    "/api/v1/workspaces/current/white-label",
+                    headers=stranger.workspace_headers(owner_workspace),
+                )
+                assert stranger_white_label.status_code == 404
+                owner_probe = await owner.client.get(
+                    "/api/v1/workspaces/current",
+                    headers=owner.workspace_headers(stranger.workspace_id or ""),
+                )
+                assert owner_probe.status_code == 404
+                assert error_code(owner_probe) == "not_found"
+            finally:
+                await viewer.client.aclose()
+                await editor.client.aclose()
+
+
 async def test_member_limit_blocks_invitation_with_suggested_plan(
     billing_app: FastAPI,
 ) -> None:
