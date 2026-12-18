@@ -39,9 +39,10 @@ class LlmSettings(NestedSettings):
     api_key: SecretStr | None = None
     model: str = "deepseek-v4.1-flash"
     session_id: str = DEFAULT_LLM_SESSION_ID
-    max_output_tokens: int = Field(default=16000, ge=256)
+    max_output_tokens: int = Field(default=40000, ge=256)
+    reasoning_effort: Literal["low", "medium", "high"] | None = "low"
     trusted_hosts: list[str] = Field(default_factory=list)
-    timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
+    timeout_seconds: float = Field(default=600.0, ge=1.0, le=600.0)
     max_attempts: int = Field(default=3, ge=1, le=10)
     backoff_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
 

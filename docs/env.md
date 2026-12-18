@@ -89,13 +89,14 @@ UIFORGE_SECURITY__COOKIE_SAMESITE=lax
 | `UIFORGE_LLM__API_KEY` | не задан | ключ LLM, `SecretStr` |
 | `UIFORGE_LLM__MODEL` | `deepseek-v4.1-flash` | модель по умолчанию |
 | `UIFORGE_LLM__SESSION_ID` | `uiforge-<uuid4>` | значение заголовка `x-opencode-session`; по умолчанию одно на процесс |
-| `UIFORGE_LLM__MAX_OUTPUT_TOKENS` | `16000` | `max_tokens` генерации спеки и компонентов, не меньше 256 |
+| `UIFORGE_LLM__MAX_OUTPUT_TOKENS` | `40000` | `max_tokens` генерации спеки и компонентов, не меньше 256 |
+| `UIFORGE_LLM__REASONING_EFFORT` | `low` | `reasoning_effort` для reasoning-модели OpenCode Go: `low`, `medium`, `high` или пусто |
 | `UIFORGE_LLM__TRUSTED_HOSTS` | `[]` | JSON-список хостов, для которых пропускается проверка публичности IP (например, `["opencode.ai"]` при fake-IP локального прокси); схемы http/https, запрет учётных данных и loopback/link-local/metadata проверяются всё равно |
-| `UIFORGE_LLM__TIMEOUT_SECONDS` | `120` | таймаут запроса, 1–600 |
+| `UIFORGE_LLM__TIMEOUT_SECONDS` | `600` | общий дедлайн запроса к LLM, 1–600; connect/write/pool — 10 с, read — ожидание очередного chunk |
 | `UIFORGE_LLM__MAX_ATTEMPTS` | `3` | попыток запроса к LLM, 1–10 |
 | `UIFORGE_LLM__BACKOFF_SECONDS` | `1` | базовая пауза между повторами, 0–30 |
 
-Ключ хранится только в `SecretStr`, не логируется и не возвращается API. Проверка соединения — `POST /api/v1/llm/check` и MCP `llm_check` с `max_tokens=256`; генерация использует `max_output_tokens`. Ответ с `finish_reason=length` считается `partial_response`, пустой `content` — ошибкой `llm_empty_response`; `reasoning_content` не используется, не логируется и не сохраняется. Вызовы идут через `safe_http`-проверку `base_url`, таймаут и ретраи `tenacity`. `UIFORGE_LLM__TRUSTED_HOSTS` снимает только проверку публичности IP для точно совпадающего хоста `base_url`; редиректы на другие хосты проверяются как обычно.
+Ключ хранится только в `SecretStr`, не логируется и не возвращается API. Проверка соединения — `POST /api/v1/llm/check` и MCP `llm_check` с `max_tokens=256`; генерация использует `max_output_tokens` (40000, чтобы reasoning и полный JSON-спека помещались в один ответ) и `reasoning_effort` (по умолчанию `low`). Запросы идут с `stream=true`: контент собирается из SSE-чанков, `reasoning_content` игнорируется и не логируется. Ответ с `finish_reason=length` считается `partial_response` (накопленный текст передаётся в цикл исправления), пустой `content` — ошибкой `llm_empty_response`. Вызовы идут через `safe_http`-проверку `base_url`; ретраи — только для HTTP 5xx/429 и сетевых ошибок (`max_attempts`, `backoff_seconds`), таймаут не повторяется и даёт `llm_timeout`, ошибки 4xx — `llm_http_error` без ретрая, сетевые после попыток — `llm_connection_error`. Причина отказа пишется в structlog с типом исключения, HTTP-статусом и длительностью, без тела запроса и секретов. `UIFORGE_LLM__TRUSTED_HOSTS` снимает только проверку публичности IP для точно совпадающего хоста `base_url`; редиректы на другие хосты проверяются как обычно.
 
 ## Хранилище
 

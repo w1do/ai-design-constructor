@@ -12,10 +12,12 @@ from app.modules.audit.models import AuditLog
 from app.modules.pipeline.code_agent import CodeAgentError, LlmCodeAgent
 from app.modules.pipeline.llm import (
     LlmClient,
+    LlmConnectionError,
     LlmEmptyResponseError,
+    LlmHttpError,
     LlmNotConfiguredError,
     LlmPartialResponseError,
-    LlmUnavailableError,
+    LlmTimeoutError,
 )
 from pipeline_support import (
     LLM_BASE_URL,
@@ -136,14 +138,34 @@ async def test_llm_client_sends_session_header_to_any_host() -> None:
     assert captured[0].headers["x-opencode-session"] == "uiforge-test-session"
 
 
-def llm_client(handler: httpx.MockTransport) -> LlmClient:
+def llm_client(
+    handler: httpx.MockTransport,
+    *,
+    max_attempts: int = 1,
+    timeout_seconds: float = 120.0,
+) -> LlmClient:
     settings = LlmSettings(
         api_key=SecretStr("test-key"),
         base_url=LLM_BASE_URL,
-        max_attempts=1,
+        max_attempts=max_attempts,
         backoff_seconds=0.0,
+        timeout_seconds=timeout_seconds,
     )
     return LlmClient(settings, transport=handler, resolver=fake_resolver)
+
+
+def sse_line(delta: dict[str, Any], finish_reason: str | None = None) -> str:
+    event = {"choices": [{"delta": delta, "finish_reason": finish_reason}]}
+    return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+def sse_response(*lines: str) -> httpx.Response:
+    body = "".join(lines) + "data: [DONE]\n\n"
+    return httpx.Response(
+        200,
+        headers={"content-type": "text/event-stream"},
+        content=body.encode(),
+    )
 
 
 async def test_llm_client_length_finish_is_partial_response() -> None:
@@ -165,6 +187,105 @@ async def test_llm_client_empty_content_rejects_reasoning_only() -> None:
         await llm.chat([{"role": "user", "content": "ping"}])
     assert error.value.code == "llm_empty_response"
     assert "скрытое рассуждение" not in error.value.message
+
+
+async def test_llm_client_stream_collects_content_and_ignores_reasoning() -> None:
+    marker = "скрытое рассуждение модели"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["stream"] is True
+        assert body["reasoning_effort"] == "low"
+        return sse_response(
+            sse_line({"role": "assistant", "reasoning_content": marker}),
+            sse_line({"content": "первая "}),
+            sse_line({"content": "вторая"}, finish_reason="stop"),
+        )
+
+    llm = llm_client(httpx.MockTransport(handler))
+    text = await llm.chat([{"role": "user", "content": "ping"}])
+    assert text == "первая вторая"
+    assert marker not in text
+
+
+async def test_llm_client_timeout_is_not_retried() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        raise httpx.ReadTimeout("timeout")
+
+    llm = llm_client(httpx.MockTransport(handler), max_attempts=3)
+    with pytest.raises(LlmTimeoutError) as error:
+        await llm.chat([{"role": "user", "content": "ping"}])
+    assert error.value.code == "llm_timeout"
+    assert calls == 1
+
+
+async def test_llm_client_retries_5xx_then_succeeds() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(503, json={"error": "overloaded"})
+        return sse_response(sse_line({"content": "ok"}, finish_reason="stop"))
+
+    llm = llm_client(httpx.MockTransport(handler), max_attempts=2)
+    text = await llm.chat([{"role": "user", "content": "ping"}])
+    assert text == "ok"
+    assert calls == 2
+
+
+async def test_llm_client_5xx_exhausted_reports_http_status() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(503, json={"error": "overloaded"})
+
+    llm = llm_client(httpx.MockTransport(handler), max_attempts=2)
+    with pytest.raises(LlmHttpError) as error:
+        await llm.chat([{"role": "user", "content": "ping"}])
+    assert error.value.code == "llm_http_error"
+    assert error.value.status_code == 503
+    assert "503" in error.value.message
+    assert calls == 2
+
+
+async def test_llm_client_4xx_is_not_retried() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(400, json={"error": "bad request"})
+
+    llm = llm_client(httpx.MockTransport(handler), max_attempts=3)
+    with pytest.raises(LlmHttpError) as error:
+        await llm.chat([{"role": "user", "content": "ping"}])
+    assert error.value.code == "llm_http_error"
+    assert error.value.status_code == 400
+    assert calls == 1
+
+
+async def test_llm_client_connection_error_retries_and_reports_code() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        raise httpx.ConnectError("refused")
+
+    llm = llm_client(httpx.MockTransport(handler), max_attempts=2)
+    with pytest.raises(LlmConnectionError) as error:
+        await llm.chat([{"role": "user", "content": "ping"}])
+    assert error.value.code == "llm_connection_error"
+    assert "ConnectError" in error.value.message
+    assert calls == 2
 
 
 async def test_generation_length_finish_is_partial_without_spec(tmp_path: Path) -> None:
@@ -312,7 +433,9 @@ async def test_generation_llm_error_retries_and_saves_no_spec(tmp_path: Path) ->
         run_id = started.json()["data"]["id"]
         done = await wait_run(account, project_id, run_id, {"succeeded", "partial", "failed"})
         assert done["status"] == "failed"
-        assert done["error_code"] == "llm_unavailable"
+        assert done["error_code"] == "llm_http_error"
+        assert "llm_http_error" in done["error_message"]
+        assert "503" in done["error_message"]
         spec = await account.client.get(
             f"/api/v1/projects/{project_id}/spec", headers=account.headers()
         )
@@ -321,7 +444,11 @@ async def test_generation_llm_error_retries_and_saves_no_spec(tmp_path: Path) ->
 
 
 async def test_generation_llm_timeout(tmp_path: Path) -> None:
+    calls = 0
+
     def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
         raise httpx.ReadTimeout("timeout")
 
     async with pipeline_app(tmp_path, handler, llm_max_attempts=2) as (app, _):
@@ -336,7 +463,9 @@ async def test_generation_llm_timeout(tmp_path: Path) -> None:
         run_id = started.json()["data"]["id"]
         done = await wait_run(account, project_id, run_id, {"succeeded", "partial", "failed"})
         assert done["status"] == "failed"
-        assert done["error_code"] == "llm_unavailable"
+        assert done["error_code"] == "llm_timeout"
+        assert "llm_timeout" in done["error_message"]
+    assert calls == 1
 
 
 async def test_generation_incomplete_response_is_partial_without_spec(tmp_path: Path) -> None:
@@ -483,12 +612,82 @@ async def test_reference_wins_visual_over_prompt(tmp_path: Path) -> None:
         assert any(component["name"] == "Button" for component in content["components"])
         assert reasoning_marker not in spec.text
 
-    assert json.loads(captured[0].content)["max_tokens"] == 16000
+    assert json.loads(captured[0].content)["max_tokens"] == 40000
     messages = json.loads(captured[0].content)["messages"]
     assert "Референс определяет визуал" in messages[0]["content"]
     assert "Сделай светлый SaaS для финансов" in messages[1]["content"]
     assert "Агрегированный анализ референсов" in messages[1]["content"]
     assert "#14141e" in messages[1]["content"]
+
+
+async def test_generation_repair_loop_fixes_invalid_response(tmp_path: Path) -> None:
+    calls = 0
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        captured.append(request)
+        if calls == 1:
+            payload = openspec_payload()
+            del payload["behavior"]
+            del payload["accessibility"]
+            text = json.dumps(payload, ensure_ascii=False)
+            return httpx.Response(200, json=chat_completion(text))
+        return httpx.Response(200, json=chat_completion(valid_payload()))
+
+    async with pipeline_app(tmp_path, handler) as (app, _):
+        account = await new_account(app)
+        project = await create_project(account)
+        project_id = project["id"]
+        started = await account.client.post(
+            f"/api/v1/projects/{project_id}/generations",
+            data={"prompt": "Сделай SaaS"},
+            headers=account.headers(),
+        )
+        run_id = started.json()["data"]["id"]
+        done = await wait_run(account, project_id, run_id, {"succeeded", "partial", "failed"})
+        assert done["status"] == "succeeded"
+        assert done["spec_version"] == 1
+    assert calls == 2
+    repair_messages = json.loads(captured[1].content)["messages"]
+    assert len(repair_messages) == 4
+    assert repair_messages[2]["role"] == "assistant"
+    assert repair_messages[3]["role"] == "user"
+    assert "behavior" in repair_messages[3]["content"]
+    assert "accessibility" in repair_messages[3]["content"]
+
+
+async def test_generation_repair_exhaustion_saves_raw_errors(tmp_path: Path) -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        payload = openspec_payload()
+        payload["json_spec"]["meta"]["version"] = "not-a-version"
+        text = json.dumps(payload, ensure_ascii=False)
+        return httpx.Response(200, json=chat_completion(text))
+
+    async with pipeline_app(tmp_path, handler) as (app, _):
+        account = await new_account(app)
+        project = await create_project(account)
+        project_id = project["id"]
+        started = await account.client.post(
+            f"/api/v1/projects/{project_id}/generations",
+            data={"prompt": "Сделай SaaS"},
+            headers=account.headers(),
+        )
+        run_id = started.json()["data"]["id"]
+        done = await wait_run(account, project_id, run_id, {"succeeded", "partial", "failed"})
+        assert done["status"] == "failed"
+        assert calls == 3
+        assert "meta.version" in done["error_message"]
+        assert "invalid" in done["error_message"]
+        spec = await account.client.get(
+            f"/api/v1/projects/{project_id}/spec", headers=account.headers()
+        )
+        assert spec.status_code == 404
 
 
 async def test_generation_rate_limit(tmp_path: Path) -> None:
@@ -587,13 +786,14 @@ async def test_llm_code_agent_reports_llm_failure_through_mock_transport() -> No
     spec = catalog.find_by_name("SaaS Modern")
     assert spec is not None
     agent = llm_code_agent_client(httpx.MockTransport(handler))
-    with pytest.raises(LlmUnavailableError) as error:
+    with pytest.raises(LlmHttpError) as error:
         await agent.generate(
             openspec={"visual": {"summary": "Тёмный SaaS"}},
             spec=spec.model_dump(mode="json"),
             targets=("react", "astro"),
         )
-    assert error.value.code == "llm_unavailable"
+    assert error.value.code == "llm_http_error"
+    assert error.value.status_code == 503
 
 
 async def test_llm_code_agent_rejects_non_json_response_through_mock_transport() -> None:

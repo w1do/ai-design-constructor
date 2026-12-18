@@ -1,14 +1,12 @@
+import asyncio
+import json
+import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
-from tenacity import (
-    AsyncRetrying,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
+import structlog
 
 from app.core.safe_http import (
     UnsafeUrlError,
@@ -19,6 +17,9 @@ from app.core.safe_http import (
 from app.core.settings import LlmSettings
 
 HostResolver = Callable[[str, int | None], Awaitable[list[str]]]
+LOGGER = structlog.get_logger("pipeline.llm")
+CONNECT_TIMEOUT_SECONDS = 10.0
+CHECK_MAX_TOKENS = 256
 
 
 class LlmError(Exception):
@@ -33,9 +34,24 @@ class LlmNotConfiguredError(LlmError):
         super().__init__("llm_not_configured", message)
 
 
-class LlmUnavailableError(LlmError):
-    def __init__(self, message: str = "LLM недоступна, повторите позже") -> None:
-        super().__init__("llm_unavailable", message)
+class LlmTimeoutError(LlmError):
+    def __init__(self, timeout_seconds: float | None = None) -> None:
+        message = "Превышен таймаут ожидания ответа LLM"
+        if timeout_seconds is not None:
+            message = f"{message} ({timeout_seconds:g} с)"
+        super().__init__("llm_timeout", message)
+
+
+class LlmHttpError(LlmError):
+    def __init__(self, status_code: int) -> None:
+        self.status_code = status_code
+        super().__init__("llm_http_error", f"LLM вернула HTTP {status_code}")
+
+
+class LlmConnectionError(LlmError):
+    def __init__(self, error_type: str) -> None:
+        self.error_type = error_type
+        super().__init__("llm_connection_error", f"Ошибка соединения с LLM: {error_type}")
 
 
 class LlmResponseError(LlmError):
@@ -49,15 +65,19 @@ class LlmEmptyResponseError(LlmError):
 
 
 class LlmPartialResponseError(LlmError):
-    def __init__(self, message: str = "LLM вернула неполный ответ") -> None:
+    def __init__(
+        self,
+        message: str = "LLM вернула неполный ответ",
+        content: str = "",
+    ) -> None:
         super().__init__("partial_response", message)
+        self.content = content
 
 
-class _RetryableLlmError(Exception):
-    pass
-
-
-CHECK_MAX_TOKENS = 256
+class _RetryableStatusError(Exception):
+    def __init__(self, status_code: int) -> None:
+        super().__init__(str(status_code))
+        self.status_code = status_code
 
 
 class LlmClient:
@@ -75,12 +95,69 @@ class LlmClient:
     def _headers(self) -> dict[str, str]:
         headers = {
             "Content-Type": "application/json",
-            "Accept": "application/json",
+            "Accept": "text/event-stream, application/json",
             "x-opencode-session": self._settings.session_id,
         }
         if self._settings.api_key is not None:
             headers["Authorization"] = f"Bearer {self._settings.api_key.get_secret_value()}"
         return headers
+
+    def _timeout(self) -> httpx.Timeout:
+        return httpx.Timeout(
+            connect=CONNECT_TIMEOUT_SECONDS,
+            read=self._settings.timeout_seconds,
+            write=CONNECT_TIMEOUT_SECONDS,
+            pool=CONNECT_TIMEOUT_SECONDS,
+        )
+
+    def _log_failure(
+        self,
+        code: str,
+        started: float,
+        attempt: int | None,
+        error_type: str,
+        status_code: int | None,
+    ) -> None:
+        LOGGER.warning(
+            "llm_request_failed",
+            model=self._settings.model,
+            code=code,
+            error_type=error_type,
+            status_code=status_code,
+            attempt=attempt,
+            duration_ms=round((time.monotonic() - started) * 1000, 1),
+        )
+
+    def _log_retry(
+        self,
+        code: str,
+        started: float,
+        attempt: int,
+        error_type: str,
+        status_code: int | None,
+    ) -> None:
+        LOGGER.warning(
+            "llm_request_retry",
+            model=self._settings.model,
+            code=code,
+            error_type=error_type,
+            status_code=status_code,
+            attempt=attempt,
+            duration_ms=round((time.monotonic() - started) * 1000, 1),
+        )
+
+    def _log_success(self, started: float, attempt: int, chars: int) -> None:
+        LOGGER.info(
+            "llm_request_completed",
+            model=self._settings.model,
+            attempt=attempt,
+            chars=chars,
+            duration_ms=round((time.monotonic() - started) * 1000, 1),
+        )
+
+    def _retry_delay(self, attempt: int) -> float:
+        backoff = self._settings.backoff_seconds
+        return min(backoff * (2 ** (attempt - 1)), backoff * 10)
 
     async def _validate_endpoint(self, url: str) -> None:
         try:
@@ -97,6 +174,123 @@ class LlmClient:
         except UnsafeUrlError as exc:
             raise LlmNotConfiguredError(f"LLM base_url отклонён: {exc}") from exc
 
+    async def _read_sse(self, response: httpx.Response) -> tuple[str, str | None]:
+        parts: list[str] = []
+        finish_reason: str | None = None
+        async for line in response.aiter_lines():
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if not data:
+                continue
+            if data == "[DONE]":
+                break
+            try:
+                event = json.loads(data)
+            except ValueError as exc:
+                raise LlmResponseError("LLM вернула повреждённый SSE-поток") from exc
+            if not isinstance(event, dict):
+                continue
+            choices = event.get("choices")
+            if not isinstance(choices, list) or not choices:
+                continue
+            choice = choices[0]
+            if not isinstance(choice, dict):
+                continue
+            delta = choice.get("delta")
+            if isinstance(delta, dict):
+                piece = delta.get("content")
+                if isinstance(piece, str):
+                    parts.append(piece)
+            reason = choice.get("finish_reason")
+            if isinstance(reason, str):
+                finish_reason = reason
+        return "".join(parts), finish_reason
+
+    async def _read_json(self, response: httpx.Response) -> tuple[str | None, str | None]:
+        try:
+            body = json.loads(await response.aread())
+            choice = body["choices"][0]
+            content = choice["message"].get("content")
+            finish_reason = choice.get("finish_reason")
+        except (AttributeError, ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LlmResponseError("LLM вернула ответ без текста") from exc
+        return content, finish_reason
+
+    async def _send(self, url: str, payload: dict[str, Any]) -> str:
+        async with httpx.AsyncClient(
+            transport=self._transport,
+            timeout=self._timeout(),
+            follow_redirects=False,
+        ) as client:
+            async with client.stream(
+                "POST", url, json=payload, headers=self._headers()
+            ) as response:
+                if response.status_code == 429 or response.status_code >= 500:
+                    raise _RetryableStatusError(response.status_code)
+                if not response.is_success:
+                    raise LlmHttpError(response.status_code)
+                content_type = response.headers.get("content-type", "")
+                content: str | None
+                finish_reason: str | None
+                if "text/event-stream" in content_type:
+                    content, finish_reason = await self._read_sse(response)
+                else:
+                    content, finish_reason = await self._read_json(response)
+        if finish_reason == "length":
+            raise LlmPartialResponseError(content=content or "")
+        if not isinstance(content, str) or not content.strip():
+            raise LlmEmptyResponseError
+        return content
+
+    async def _request_with_retries(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        started: float,
+    ) -> str:
+        max_attempts = self._settings.max_attempts
+        for attempt in range(1, max_attempts + 1):
+            try:
+                content = await self._send(url, payload)
+            except _RetryableStatusError as exc:
+                if attempt < max_attempts:
+                    self._log_retry(
+                        "llm_http_error", started, attempt, type(exc).__name__, exc.status_code
+                    )
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    continue
+                self._log_failure(
+                    "llm_http_error", started, attempt, type(exc).__name__, exc.status_code
+                )
+                raise LlmHttpError(exc.status_code) from exc
+            except httpx.TimeoutException as exc:
+                self._log_failure("llm_timeout", started, attempt, type(exc).__name__, None)
+                raise LlmTimeoutError(self._settings.timeout_seconds) from exc
+            except httpx.TransportError as exc:
+                if attempt < max_attempts:
+                    self._log_retry(
+                        "llm_connection_error", started, attempt, type(exc).__name__, None
+                    )
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    continue
+                self._log_failure(
+                    "llm_connection_error", started, attempt, type(exc).__name__, None
+                )
+                raise LlmConnectionError(type(exc).__name__) from exc
+            except LlmError as exc:
+                self._log_failure(
+                    exc.code,
+                    started,
+                    attempt,
+                    type(exc).__name__,
+                    getattr(exc, "status_code", None),
+                )
+                raise
+            self._log_success(started, attempt, len(content))
+            return content
+        raise LlmConnectionError("UnknownError")
+
     async def _request(
         self,
         messages: Sequence[Mapping[str, str]],
@@ -111,55 +305,17 @@ class LlmClient:
             "model": self._settings.model,
             "messages": [dict(message) for message in messages],
             "max_tokens": max_tokens,
+            "stream": True,
         }
-
-        async def attempt() -> str:
-            async with httpx.AsyncClient(
-                transport=self._transport,
-                timeout=self._settings.timeout_seconds,
-                follow_redirects=False,
-            ) as client:
-                response = await client.post(url, json=payload, headers=self._headers())
-            if response.status_code in {429} or response.status_code >= 500:
-                raise _RetryableLlmError
-            if response.status_code in {401, 403}:
-                raise LlmUnavailableError("LLM отклонила ключ или доступ")
-            if response.status_code >= 400:
-                raise LlmUnavailableError(f"LLM вернула ошибку {response.status_code}")
-            try:
-                body = response.json()
-                choice = body["choices"][0]
-                content = choice["message"]["content"]
-                finish_reason = choice.get("finish_reason")
-            except (ValueError, KeyError, IndexError, TypeError) as exc:
-                raise LlmResponseError("LLM вернула ответ без текста") from exc
-            if finish_reason == "length":
-                raise LlmPartialResponseError
-            if not isinstance(content, str) or not content.strip():
-                raise LlmEmptyResponseError
-            return content
-
-        retrying = AsyncRetrying(
-            stop=stop_after_attempt(self._settings.max_attempts),
-            wait=wait_exponential(
-                multiplier=self._settings.backoff_seconds,
-                min=self._settings.backoff_seconds,
-                max=self._settings.backoff_seconds * 10,
-            ),
-            retry=retry_if_exception_type(
-                (_RetryableLlmError, httpx.TimeoutException, httpx.TransportError)
-            ),
-            reraise=True,
-        )
+        if self._settings.reasoning_effort is not None:
+            payload["reasoning_effort"] = self._settings.reasoning_effort
+        started = time.monotonic()
         try:
-            async for outcome in retrying:
-                with outcome:
-                    return await attempt()
-        except (httpx.TimeoutException, httpx.TransportError, _RetryableLlmError) as exc:
-            raise LlmUnavailableError("LLM недоступна или превышен таймаут") from exc
-        except LlmError:
-            raise
-        raise LlmUnavailableError("LLM недоступна")
+            async with asyncio.timeout(self._settings.timeout_seconds):
+                return await self._request_with_retries(url, payload, started)
+        except TimeoutError as exc:
+            self._log_failure("llm_timeout", started, None, type(exc).__name__, None)
+            raise LlmTimeoutError(self._settings.timeout_seconds) from exc
 
     async def chat(self, messages: Sequence[Mapping[str, str]]) -> str:
         return await self._request(messages, max_tokens=self._settings.max_output_tokens)

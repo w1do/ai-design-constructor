@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import json
 from collections.abc import Mapping, Sequence
 from uuid import UUID, uuid4
 
@@ -7,8 +8,10 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from uiforge_design_system import (
     DesignSystemSpec,
+    OpenSpecParseResult,
     ReferenceAnalysis,
     ReferenceValidationError,
+    SpecIssue,
     aggregate_reference_analyses,
     analyze_reference_image,
     parse_openspec_response,
@@ -30,7 +33,7 @@ from app.core.db import utc_now
 from app.core.errors import AppError, ErrorCode
 from app.core.settings import Settings
 from app.modules.pipeline.code_agent import CodeAgentError
-from app.modules.pipeline.llm import LlmError
+from app.modules.pipeline.llm import LlmError, LlmPartialResponseError
 from app.modules.pipeline.repository import (
     ArtifactRepository,
     ProjectRepository,
@@ -44,12 +47,40 @@ STAGE_ANALYZE_REQUEST = "analyze_request"
 STAGE_BUILD_DESIGN_SYSTEM = "build_design_system"
 STAGE_GENERATE_COMPONENTS = "generate_components"
 PARTIAL_CODES = frozenset({"partial_response", "missing_sections"})
+MAX_SPEC_REPAIR_ATTEMPTS = 2
 
 
 def _analyze_references(data: Sequence[bytes]) -> ReferenceAnalysis:
     validate_reference_batch(data)
     analyses = [analyze_reference_image(item) for item in data]
     return aggregate_reference_analyses(analyses)
+
+
+def _serialize_issues(issues: Sequence[SpecIssue]) -> str:
+    return json.dumps(
+        [{"path": issue.path, "code": issue.code, "message": issue.message} for issue in issues],
+        ensure_ascii=False,
+    )
+
+
+def _repair_messages(
+    base_messages: list[dict[str, str]],
+    content: str,
+    errors: str,
+) -> list[dict[str, str]]:
+    messages = list(base_messages)
+    if content:
+        messages.append({"role": "assistant", "content": content})
+    messages.append(
+        {
+            "role": "user",
+            "content": (
+                "Ответ не прошёл проверку OpenSpec и JSON-спеки. Исправь ошибки и верни только "
+                f"один JSON-объект по формату из системного сообщения. Ошибки: {errors}"
+            ),
+        }
+    )
+    return messages
 
 
 def _artifact_content_type(path: str) -> str:
@@ -170,7 +201,7 @@ class GenerationProcessor:
             await self._process(workspace_id, run_id)
         except LlmError as exc:
             status = "partial" if exc.code in PARTIAL_CODES else "failed"
-            await self._fail(workspace_id, run_id, status, exc.code, exc.message)
+            await self._fail(workspace_id, run_id, status, exc.code, f"{exc.code}: {exc.message}")
         except CodeAgentError as exc:
             await self._fail(workspace_id, run_id, "failed", exc.code, exc.message)
         except ReferenceValidationError as exc:
@@ -207,26 +238,16 @@ class GenerationProcessor:
             preset=preset,
         )
         llm: LlmPort = self._container.resolve(LlmPort)
-        text = await llm.chat(
-            [{"role": message.role, "content": message.content} for message in messages]
-        )
-        parsed = parse_openspec_response(text)
-        if not parsed.ok:
-            codes = {issue.code for issue in parsed.errors}
-            status = "partial" if codes & PARTIAL_CODES else "failed"
-            first_code = parsed.errors[0].code if parsed.errors else "invalid_spec"
-            message = "; ".join(
-                f"{issue.path}: {issue.message}" if issue.path else issue.message
-                for issue in parsed.errors[:20]
-            )
-            await self._fail(workspace_id, run_id, status, first_code, message)
+        base_messages = [{"role": message.role, "content": message.content} for message in messages]
+        parsed = await self._request_openspec(llm, workspace_id, run_id, base_messages)
+        if parsed is None:
             return
         if parsed.openspec is None or parsed.spec is None:
             await self._fail(
                 workspace_id,
                 run_id,
                 "failed",
-                "partial_response",
+                "invalid_spec",
                 "Ответ LLM не содержит OpenSpec и JSON-спеку",
             )
             return
@@ -276,6 +297,49 @@ class GenerationProcessor:
             code_result.incomplete,
             code_result.missing_components,
         )
+
+    async def _request_openspec(
+        self,
+        llm: LlmPort,
+        workspace_id: UUID,
+        run_id: UUID,
+        base_messages: list[dict[str, str]],
+    ) -> OpenSpecParseResult | None:
+        conversation = base_messages
+        for attempt in range(MAX_SPEC_REPAIR_ATTEMPTS + 1):
+            content = ""
+            issues: tuple[SpecIssue, ...] = ()
+            try:
+                content = await llm.chat(conversation)
+            except LlmPartialResponseError as exc:
+                content = exc.content
+                issues = (SpecIssue(path="", code=exc.code, message=exc.message),)
+            else:
+                parsed = parse_openspec_response(content)
+                if parsed.ok and parsed.openspec is not None and parsed.spec is not None:
+                    return parsed
+                issues = parsed.errors or (
+                    SpecIssue(
+                        path="",
+                        code="invalid_spec",
+                        message="Ответ LLM не содержит OpenSpec и JSON-спеку",
+                    ),
+                )
+            if attempt >= MAX_SPEC_REPAIR_ATTEMPTS:
+                first_code = issues[0].code if issues else "invalid_spec"
+                codes = {issue.code for issue in issues}
+                status = "partial" if codes & PARTIAL_CODES else "failed"
+                errors = _serialize_issues(issues)
+                await self._fail(
+                    workspace_id,
+                    run_id,
+                    status,
+                    first_code,
+                    f"{first_code}: {errors}",
+                )
+                return None
+            conversation = _repair_messages(base_messages, content, _serialize_issues(issues))
+        return None
 
     async def _persist(
         self,

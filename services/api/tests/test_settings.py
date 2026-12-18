@@ -34,7 +34,8 @@ def test_settings_defaults_and_llm_configuration() -> None:
     assert settings.llm.base_url == "https://opencode.ai/zen/go/v1"
     assert settings.llm.model == "deepseek-v4.1-flash"
     assert settings.llm.session_id.startswith("uiforge-")
-    assert settings.llm.max_output_tokens == 16000
+    assert settings.llm.max_output_tokens == 40000
+    assert settings.llm.reasoning_effort == "low"
     assert settings.llm.api_key is None
     assert settings.api.prefix == "/api/v1"
     assert settings.api.mcp_path == "/mcp"
@@ -51,7 +52,7 @@ def test_settings_defaults_and_llm_configuration() -> None:
         "export",
         "billing",
     ]
-    assert settings.llm.timeout_seconds == 120.0
+    assert settings.llm.timeout_seconds == 600.0
 
 
 def test_settings_reads_nested_env(monkeypatch: pytest.MonkeyPatch) -> None:
