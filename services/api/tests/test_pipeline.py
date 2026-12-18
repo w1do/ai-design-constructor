@@ -4,12 +4,18 @@ from typing import Any
 from uuid import UUID
 
 import httpx
+import pytest
 from app.core.contracts import EntitlementsPort
 from app.core.errors import AppError, ErrorCode
+from app.core.settings import LlmSettings
 from app.modules.audit.models import AuditLog
+from app.modules.pipeline.code_agent import CodeAgentError, LlmCodeAgent
+from app.modules.pipeline.llm import LlmClient, LlmUnavailableError
 from pipeline_support import (
+    LLM_BASE_URL,
     chat_completion,
     create_project,
+    fake_resolver,
     llm_handler,
     new_account,
     openspec_payload,
@@ -17,6 +23,7 @@ from pipeline_support import (
     png_bytes,
     wait_run,
 )
+from pydantic import SecretStr
 from support import add_member, error_code, opened_session
 from uiforge_design_system import PresetCatalog
 
@@ -353,6 +360,104 @@ async def test_generation_rate_limit(tmp_path: Path) -> None:
     assert second.status_code == 429
     assert error_code(second) == "rate_limited"
     assert second.headers["Retry-After"]
+
+
+def llm_code_agent_client(
+    handler: httpx.MockTransport,
+) -> LlmCodeAgent:
+    settings = LlmSettings(
+        api_key=SecretStr("test-key"),
+        base_url=LLM_BASE_URL,
+        max_attempts=1,
+        backoff_seconds=0.0,
+    )
+    llm = LlmClient(settings, transport=handler, resolver=fake_resolver)
+    return LlmCodeAgent(llm)
+
+
+def generated_component_files(payload: dict[str, Any]) -> dict[str, str]:
+    files: dict[str, str] = {}
+    for target in payload["targets"]:
+        for name in payload["components"]:
+            if target == "react":
+                files[f"react/components/{name}.tsx"] = (
+                    f"export function {name}() {{\n"
+                    f'  return <button type="button">{name}</button>;\n'
+                    "}"
+                )
+            else:
+                files[f"astro/components/{name}.astro"] = (
+                    f"---\nconst label = {json.dumps(name)};\n---\n<button>{{label}}</button>\n"
+                )
+    return files
+
+
+async def test_llm_code_agent_generates_components_through_mock_transport() -> None:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        body = json.loads(request.content)
+        assert body["model"] == "deepseek-v4.1-flash"
+        assert request.headers["authorization"] == "Bearer test-key"
+        prompt = json.loads(body["messages"][1]["content"])
+        files = generated_component_files(prompt)
+        return httpx.Response(200, json=chat_completion(json.dumps({"files": files})))
+
+    catalog = PresetCatalog.load_default()
+    spec = catalog.find_by_name("SaaS Modern")
+    assert spec is not None
+    agent = llm_code_agent_client(httpx.MockTransport(handler))
+    result = await agent.generate(
+        openspec={"visual": {"summary": "Тёмный SaaS"}},
+        spec=spec.model_dump(mode="json"),
+        targets=("react", "astro"),
+    )
+    assert captured
+    assert captured[0].url.path.endswith("/chat/completions")
+    assert result.incomplete is False
+    assert result.missing_components == ()
+    assert result.issues == ()
+    assert set(result.targets) == {"react", "astro"}
+    for component in spec.components:
+        assert f"react/components/{component.name}.tsx" in result.files
+        assert f"astro/components/{component.name}.astro" in result.files
+    assert "export function Button" in result.files["react/components/Button.tsx"]
+    assert "design-system.json" in result.files
+
+
+async def test_llm_code_agent_reports_llm_failure_through_mock_transport() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": "overloaded"})
+
+    catalog = PresetCatalog.load_default()
+    spec = catalog.find_by_name("SaaS Modern")
+    assert spec is not None
+    agent = llm_code_agent_client(httpx.MockTransport(handler))
+    with pytest.raises(LlmUnavailableError) as error:
+        await agent.generate(
+            openspec={"visual": {"summary": "Тёмный SaaS"}},
+            spec=spec.model_dump(mode="json"),
+            targets=("react", "astro"),
+        )
+    assert error.value.code == "llm_unavailable"
+
+
+async def test_llm_code_agent_rejects_non_json_response_through_mock_transport() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_completion("нет JSON"))
+
+    catalog = PresetCatalog.load_default()
+    spec = catalog.find_by_name("SaaS Modern")
+    assert spec is not None
+    agent = llm_code_agent_client(httpx.MockTransport(handler))
+    with pytest.raises(CodeAgentError) as error:
+        await agent.generate(
+            openspec={"visual": {"summary": "Тёмный SaaS"}},
+            spec=spec.model_dump(mode="json"),
+            targets=("react", "astro"),
+        )
+    assert "JSON" in error.value.message
 
 
 class LimitingEntitlements:
