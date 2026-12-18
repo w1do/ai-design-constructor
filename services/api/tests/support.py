@@ -12,11 +12,13 @@ from app.core.settings import (
     ApiSettings,
     DatabaseSettings,
     LlmSettings,
+    PipelineSettings,
     PlategaSettings,
     RateLimitSettings,
     SecuritySettings,
     ServicesSettings,
     Settings,
+    StorageSettings,
 )
 from fastapi import FastAPI
 from pydantic import SecretStr
@@ -37,6 +39,13 @@ def build_settings(
     enabled_modules: list[str] | None = None,
     cors_origins: list[str] | None = None,
     llm_api_key: str | None = None,
+    llm_base_url: str | None = None,
+    llm_max_attempts: int = 1,
+    llm_backoff_seconds: float = 0.0,
+    storage_root: str | None = None,
+    worker_interval_seconds: float | None = None,
+    generations_per_minute: int | None = None,
+    multipart_max_body_bytes: int | None = None,
 ) -> Settings:
     security = SecuritySettings(
         secret_key=SecretStr(TEST_SECRET_KEY),
@@ -50,6 +59,21 @@ def build_settings(
             window_seconds=60,
         ),
     )
+    llm_fields: dict[str, Any] = {
+        "api_key": SecretStr(llm_api_key) if llm_api_key else None,
+        "max_attempts": llm_max_attempts,
+        "backoff_seconds": llm_backoff_seconds,
+    }
+    if llm_base_url is not None:
+        llm_fields["base_url"] = llm_base_url
+    pipeline_fields: dict[str, Any] = {}
+    if worker_interval_seconds is not None:
+        pipeline_fields["worker_interval_seconds"] = worker_interval_seconds
+    if generations_per_minute is not None:
+        pipeline_fields["generations_per_minute"] = generations_per_minute
+    api_fields: dict[str, Any] = {"max_body_bytes": max_body_bytes}
+    if multipart_max_body_bytes is not None:
+        api_fields["multipart_max_body_bytes"] = multipart_max_body_bytes
     return Settings(
         _env_file=None,
         environment="test",
@@ -57,15 +81,21 @@ def build_settings(
         database=DatabaseSettings(url=database_url),
         security=security,
         services=ServicesSettings(frontend_url="http://frontend.test"),
-        api=ApiSettings(max_body_bytes=max_body_bytes),
-        llm=LlmSettings(api_key=SecretStr(llm_api_key) if llm_api_key else None),
+        api=ApiSettings(**api_fields),
+        llm=LlmSettings(**llm_fields),
         platega=PlategaSettings(),
+        storage=StorageSettings(**({"root": storage_root} if storage_root else {})),
+        pipeline=PipelineSettings(**pipeline_fields),
     )
 
 
 @contextlib.asynccontextmanager
-async def running_app(settings: Settings) -> AsyncIterator[FastAPI]:
-    application = create_app(settings)
+async def running_app(
+    settings: Settings,
+    *,
+    port_overrides: dict[type[Any], object] | None = None,
+) -> AsyncIterator[FastAPI]:
+    application = create_app(settings, port_overrides=port_overrides)
     ready = asyncio.Event()
     stop = asyncio.Event()
     failures: list[BaseException] = []
