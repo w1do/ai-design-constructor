@@ -1,0 +1,11 @@
+    <div id={{ section.id | tojson }} class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+      <Accordion
+        variant={{ section.variant | tojson }}
+        items={[
+          { question: "Как выбрать пресет?", answer: "Откройте библиотеку пресетов и отфильтруйте по типу проекта или тегу." },
+          { question: "Можно ли изменить токены?", answer: "Да, визуальный редактор меняет JSON-спеку и не сохраняет некорректные значения." },
+          { question: "Что входит в экспорт?", answer: "Спека, компоненты React и Astro, демо-страница и README для кодового агента." },
+        ]}
+      />
+    </div>

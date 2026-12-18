@@ -1,0 +1,55 @@
+export type AccordionVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+export interface AccordionItem {
+  question: string;
+  answer: string;
+}
+
+export interface AccordionProps {
+  variant?: AccordionVariant;
+  items: AccordionItem[];
+  className?: string;
+}
+
+{% set containers = {
+  "default": "flex flex-col divide-y divide-border border-y border-border",
+  "contained": "flex flex-col gap-sm rounded-lg border border-border bg-surface p-md",
+  "separated": "flex flex-col gap-sm",
+} %}
+{% set item_classes = {
+  "default": "py-md",
+  "contained": "rounded-md border border-border bg-background px-md",
+  "separated": "rounded-md border border-border bg-surface px-md",
+} %}
+const containerClasses: Record<AccordionVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ containers[variant] }}",
+{% endfor %}
+};
+const itemClasses: Record<AccordionVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ item_classes[variant] }}",
+{% endfor %}
+};
+
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+export function Accordion({
+  variant = {{ variants[0] | tojson }},
+  items,
+  className = "",
+}: AccordionProps) {
+  return (
+    <div className={[containerClasses[variant], className].filter(Boolean).join(" ")}>
+      {items.map((item) => (
+        <details key={item.question} className={["group", itemClasses[variant]].join(" ")}>
+          <summary className={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-between gap-md rounded-md text-left text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden", focusVisible].join(" ")}>
+            <span>{item.question}</span>
+            <span aria-hidden="true" className="text-xl font-normal text-muted transition-transform duration-fast ease-standard group-open:rotate-45 motion-reduce:transition-none">+</span>
+          </summary>
+          <div className="pb-md text-sm text-muted">{item.answer}</div>
+        </details>
+      ))}
+    </div>
+  );
+}

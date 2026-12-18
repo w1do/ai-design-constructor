@@ -1,0 +1,12 @@
+    <div id={{ section.id | tojson }} class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+      <Modal
+        id="demo-modal"
+        triggerLabel="Открыть модальное окно"
+        title="Заказать демо"
+        description="Покажем конструктор на вашем проекте и поможем выбрать пресет."
+        variant={{ section.variant | tojson }}
+      >
+        <p class="text-sm text-muted">Форма и содержимое окна собираются из токенов дизайн-системы.</p>
+      </Modal>
+    </div>

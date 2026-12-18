@@ -1,0 +1,120 @@
+"use client";
+
+import { useId, useRef } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+
+export type TabsVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+export interface TabItem {
+  id: string;
+  label: string;
+  content: ReactNode;
+}
+
+export interface TabsProps {
+  variant?: TabsVariant;
+  items: TabItem[];
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel?: string;
+  className?: string;
+}
+
+{% set list_classes = {
+  "underline": "flex flex-wrap gap-sm border-b border-border",
+  "pills": "flex flex-wrap gap-sm",
+  "contained": "flex flex-wrap gap-xs rounded-lg border border-border bg-surface p-xs",
+} %}
+{% set inactive_classes = {
+  "underline": "border-b-2 border-transparent text-muted hover:text-foreground",
+  "pills": "bg-surface text-muted hover:text-foreground",
+  "contained": "text-muted hover:text-foreground",
+} %}
+{% set active_classes = {
+  "underline": "border-b-2 border-primary text-foreground",
+  "pills": "bg-primary text-primary-foreground",
+  "contained": "bg-background text-foreground shadow-sm",
+} %}
+const listClasses: Record<TabsVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ list_classes[variant] }}",
+{% endfor %}
+};
+const inactiveClasses: Record<TabsVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ inactive_classes[variant] }}",
+{% endfor %}
+};
+const activeClasses: Record<TabsVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ active_classes[variant] }}",
+{% endfor %}
+};
+
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const tabBase = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-md px-md py-xs text-sm font-medium transition-colors duration-fast ease-standard motion-reduce:transition-none";
+
+export function Tabs({
+  variant = {{ variants[0] | tojson }},
+  items,
+  value,
+  onChange,
+  ariaLabel,
+  className = "",
+}: TabsProps) {
+  const baseId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  const active: TabItem | undefined = items.find((item) => item.id === value) ?? items[0];
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    if (!buttons || buttons.length === 0) return;
+    let nextIndex = index;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % buttons.length;
+    if (event.key === "ArrowLeft") nextIndex = (index - 1 + buttons.length) % buttons.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = buttons.length - 1;
+    const nextButton = buttons[nextIndex];
+    if (!nextButton) return;
+    nextButton.focus();
+    const nextItem = items[nextIndex];
+    if (nextItem) onChange(nextItem.id);
+  };
+  return (
+    <div className={["flex flex-col", className].filter(Boolean).join(" ")}>
+      <div ref={listRef} role="tablist" aria-label={ariaLabel} aria-orientation="horizontal" className={listClasses[variant]}>
+        {items.map((item, index) => {
+          const isActive = active?.id === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${item.id}`}
+              aria-controls={`${baseId}-panel-${item.id}`}
+              aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => onChange(item.id)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+              className={[tabBase, focusVisible, isActive ? activeClasses[variant] : inactiveClasses[variant]].join(" ")}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+      {active ? (
+        <div
+          role="tabpanel"
+          id={`${baseId}-panel-${active.id}`}
+          aria-labelledby={`${baseId}-tab-${active.id}`}
+          tabIndex={0}
+          className={["mt-md rounded-md text-sm text-muted", focusVisible].join(" ")}
+        >
+          {active.content}
+        </div>
+      ) : null}
+    </div>
+  );
+}

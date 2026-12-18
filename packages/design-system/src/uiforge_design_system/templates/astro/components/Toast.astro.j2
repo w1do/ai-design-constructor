@@ -1,0 +1,64 @@
+---
+{% set accents = {
+  "info": "border-l-primary",
+  "success": "border-l-success",
+  "warning": "border-l-warning",
+  "danger": "border-l-danger",
+} %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  title: string;
+  message?: string;
+  dismissible?: boolean;
+  dismissLabel?: string;
+  class?: string;
+}
+const {
+  variant = {{ variants[0] | tojson }},
+  title,
+  message,
+  dismissible = false,
+  dismissLabel = "Закрыть уведомление",
+  class: className,
+} = Astro.props;
+const accentClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ accents[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+---
+<div
+  data-toast
+  role={variant === "danger" ? "alert" : "status"}
+  aria-live={variant === "danger" ? "assertive" : "polite"}
+  aria-atomic="true"
+  class:list={["flex w-full items-start gap-md rounded-lg border border-l-4 border-border bg-surface-elevated p-md text-foreground shadow-lg", accentClasses[variant], className]}
+>
+  <div class="flex flex-1 flex-col gap-xs">
+    <p class="text-sm font-semibold text-foreground">{title}</p>
+    {message ? <p class="text-sm text-muted">{message}</p> : null}
+  </div>
+  {dismissible ? (
+    <button
+      type="button"
+      data-toast-close
+      aria-label={dismissLabel}
+      class:list={["inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-fast ease-standard hover:bg-surface hover:text-foreground motion-reduce:transition-none", focusVisible]}
+    >
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4">
+        <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </button>
+  ) : null}
+</div>
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-toast-close]").forEach((button) => {
+    if (button.dataset.bound === "true") return;
+    button.dataset.bound = "true";
+    button.addEventListener("click", () => {
+      const toast = button.closest("[data-toast]");
+      if (toast instanceof HTMLElement) toast.remove();
+    });
+  });
+</script>

@@ -1,0 +1,40 @@
+---
+{% set containers = {
+  "default": "flex flex-col divide-y divide-border border-y border-border",
+  "contained": "flex flex-col gap-sm rounded-lg border border-border bg-surface p-md",
+  "separated": "flex flex-col gap-sm",
+} %}
+{% set item_classes = {
+  "default": "py-md",
+  "contained": "rounded-md border border-border bg-background px-md",
+  "separated": "rounded-md border border-border bg-surface px-md",
+} %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  items: { question: string; answer: string }[];
+  class?: string;
+}
+const { variant = {{ variants[0] | tojson }}, items, class: className } = Astro.props;
+const containerClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ containers[variant] }}",
+{% endfor %}
+} as const;
+const itemClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ item_classes[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+---
+<div class:list={[containerClasses[variant], className]}>
+  {items.map((item) => (
+    <details class:list={["group", itemClasses[variant]]}>
+      <summary class:list={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-between gap-md rounded-md text-left text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden", focusVisible]}>
+        <span>{item.question}</span>
+        <span aria-hidden="true" class="text-xl font-normal text-muted transition-transform duration-fast ease-standard group-open:rotate-45 motion-reduce:transition-none">+</span>
+      </summary>
+      <div class="pb-md text-sm text-muted">{item.answer}</div>
+    </details>
+  ))}
+</div>

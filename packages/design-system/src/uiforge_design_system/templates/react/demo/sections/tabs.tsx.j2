@@ -1,0 +1,14 @@
+      <div id={{ section.id | tojson }} className="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+        <Tabs
+          ariaLabel="Разделы демо"
+          variant={{ section.variant | tojson }}
+          value={tabsValue}
+          onChange={setTabsValue}
+          items={[
+            { id: "overview", label: "Обзор", content: <p>Вкладки управляются состоянием и клавиатурой: стрелки, Home и End.</p> },
+            { id: "tokens", label: "Токены", content: <p>Цвета, радиусы и тени приходят из design-system.json и CSS-переменных.</p> },
+            { id: "components", label: "Компоненты", content: <p>Каждый компонент типизирован и доступен с клавиатуры.</p> },
+          ]}
+        />
+      </div>

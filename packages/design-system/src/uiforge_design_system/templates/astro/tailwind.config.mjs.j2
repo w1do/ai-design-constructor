@@ -1,0 +1,113 @@
+const config = {
+  content: [
+    "./components/**/*.astro",
+    "./demo/**/*.astro",
+    "./pages/**/*.astro",
+    "./src/**/*.{astro,html,js,jsx,md,mdx,ts,tsx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        background: "var(--color-background)",
+        surface: "var(--color-surface)",
+        "surface-elevated": "var(--color-surface-elevated)",
+        foreground: "var(--color-text-primary)",
+        muted: "var(--color-text-secondary)",
+        faint: "var(--color-text-muted)",
+        primary: "var(--color-primary)",
+        "primary-hover": "var(--color-primary-hover)",
+        "primary-foreground": "var(--color-primary-foreground)",
+        secondary: "var(--color-secondary)",
+        "secondary-foreground": "var(--color-secondary-foreground)",
+        border: "var(--color-border)",
+        success: "var(--color-success)",
+        warning: "var(--color-warning)",
+        danger: "var(--color-danger)",
+        "focus-ring": "var(--color-focus-ring)",
+        overlay: "var(--color-overlay)",
+      },
+      screens: {
+        mobile: "{{ breakpoints.mobile }}px",
+        tablet: "{{ breakpoints.tablet }}px",
+        desktop: "{{ breakpoints.desktop }}px",
+        wide: "{{ breakpoints.wide }}px",
+      },
+      borderRadius: {
+{% for item in radii %}
+        {{ item.name | tojson }}: "var(--radius-{{ item.name }})",
+{% endfor %}
+      },
+      fontFamily: {
+        display: ["var(--font-heading)"],
+        sans: ["var(--font-body)"],
+        mono: ["var(--font-mono)"],
+      },
+      fontSize: {
+{% for item in sizes %}
+        {{ item.key | tojson }}: ["var(--text-{{ item.key }})", { lineHeight: "var(--leading-normal)" }],
+{% endfor %}
+      },
+      fontWeight: {
+{% for item in weights %}
+        {{ item.key | tojson }}: "var(--font-weight-{{ item.key }})",
+{% endfor %}
+      },
+      spacing: {
+{% for item in spacing %}
+        {{ item.name | tojson }}: "var(--spacing-{{ item.name }})",
+{% endfor %}
+      },
+      boxShadow: {
+{% for item in shadows %}
+        {{ item.name | tojson }}: "var(--shadow-{{ item.name }})",
+{% endfor %}
+      },
+      transitionDuration: {
+{% for item in durations %}
+        {{ item.name | tojson }}: "var(--duration-{{ item.name }})",
+{% endfor %}
+      },
+      transitionTimingFunction: {
+{% for item in easings %}
+        {{ item.name | tojson }}: "var(--easing-{{ item.name }})",
+{% endfor %}
+      },
+      keyframes: {
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+        "slide-up": {
+          from: { opacity: "0", transform: "translateY(12px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "scale-in": {
+          from: { opacity: "0", transform: "scale(0.96)" },
+          to: { opacity: "1", transform: "scale(1)" },
+        },
+        pulse: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.5" },
+        },
+        shimmer: {
+          from: { backgroundPosition: "-200% 0" },
+          to: { backgroundPosition: "200% 0" },
+        },
+        spin: {
+          to: { transform: "rotate(360deg)" },
+        },
+      },
+      animation: {
+        "fade-in": "fade-in var(--duration-normal) var(--easing-standard) both",
+        "slide-up": "slide-up var(--duration-normal) var(--easing-standard) both",
+        "scale-in": "scale-in var(--duration-normal) var(--easing-emphasized) both",
+        pulse: "pulse var(--duration-slow) var(--easing-standard) infinite",
+        shimmer: "shimmer 1.6s linear infinite",
+        spin: "spin 1s linear infinite",
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;

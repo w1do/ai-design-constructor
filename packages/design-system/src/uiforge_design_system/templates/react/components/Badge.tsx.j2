@@ -1,0 +1,38 @@
+import type { HTMLAttributes } from "react";
+
+export type BadgeVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+{% set variant_classes = {
+  "default": "border border-border bg-surface text-foreground",
+  "primary": "border border-transparent bg-primary text-primary-foreground",
+  "success": "border border-transparent bg-success text-background",
+  "warning": "border border-transparent bg-warning text-background",
+  "danger": "border border-transparent bg-danger text-background",
+  "outline": "border border-border bg-transparent text-foreground",
+} %}
+const variantClasses: Record<BadgeVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ variant_classes[variant] }}",
+{% endfor %}
+};
+
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
+}
+
+export function Badge({
+  variant = {{ variants[0] | tojson }},
+  className = "",
+  children,
+  ...props
+}: BadgeProps) {
+  return (
+    <span
+      role="status"
+      className={["inline-flex w-fit items-center rounded-full px-sm py-xs text-xs font-medium", variantClasses[variant], className].filter(Boolean).join(" ")}
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}

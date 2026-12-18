@@ -1,0 +1,4 @@
+{% for name in component_names %}
+export { {{ name }} } from "./{{ name }}";
+export type { {{ name }}Props, {{ name }}Variant } from "./{{ name }}";
+{% endfor %}

@@ -1,0 +1,78 @@
+:root {
+  color-scheme: {{ default_theme }};
+{% for row in color_rows_default %}
+  --color-{{ row.name }}: {{ row.value }};
+{% endfor %}
+  --font-heading: {{ fonts.heading }};
+  --font-body: {{ fonts.body }};
+  --font-mono: {{ fonts.mono }};
+{% for item in sizes %}
+  --text-{{ item.key }}: {{ item.value }};
+{% endfor %}
+{% for item in line_heights %}
+  --leading-{{ item.key }}: {{ item.value }};
+{% endfor %}
+{% for item in weights %}
+  --font-weight-{{ item.key }}: {{ item.value }};
+{% endfor %}
+{% for item in spacing %}
+  --spacing-{{ item.name }}: {{ item.value }};
+{% endfor %}
+{% for item in radii %}
+  --radius-{{ item.name }}: {{ item.value }};
+{% endfor %}
+{% for item in shadows %}
+  --shadow-{{ item.name }}: {{ item.value }};
+{% endfor %}
+{% for item in durations %}
+  --duration-{{ item.name }}: {{ item.value }};
+{% endfor %}
+{% for item in easings %}
+  --easing-{{ item.name }}: {{ item.value }};
+{% endfor %}
+  --focus-ring-width: {{ focus_ring_width }};
+  --focus-ring-offset: {{ focus_ring_offset }};
+  --touch-target-min: {{ touch_target }};
+}
+
+[data-theme="{{ alternate_theme }}"] {
+  color-scheme: {{ alternate_theme }};
+{% for row in color_rows_alternate %}
+  --color-{{ row.name }}: {{ row.value }};
+{% endfor %}
+}
+
+[data-theme="{{ default_theme }}"] {
+  color-scheme: {{ default_theme }};
+{% for row in color_rows_default %}
+  --color-{{ row.name }}: {{ row.value }};
+{% endfor %}
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+}
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,93 @@
+# {{ spec.meta.name }} — дизайн-система UI Forge
+
+Экспорт-пакет для кодового агента. Тип проекта: `{{ spec.meta.project_type }}`. Версия спеки: `{{ spec.meta.version }}`. Тема по умолчанию: `{{ spec.meta.default_theme }}`.
+
+## Что в пакете
+
+- `design-system.json` — единственный источник правды: токены, компоненты, варианты, состояния, доступность и композиция страниц.
+- `manifest.json` — состав пакета, цели экспорта и признаки неполной сборки.
+- `README.md` — этот файл.
+{% if "react" in targets %}
+- `react/` — компоненты React на Tailwind, типизированные props, `index.ts`, `tailwind.config.ts`, `tokens.css`, `demo/DemoPage.tsx`.
+{% endif %}
+{% if "astro" in targets %}
+- `astro/` — компоненты Astro на Tailwind, `tailwind.config.mjs`, `tokens.css`, `demo/DemoPage.astro`.
+{% endif %}
+
+## Контракт design-system.json
+
+- `meta` — имя, тип проекта, версия, тема по умолчанию и теги. Тип проекта и состав компонентов заданы промтом.
+- `tokens.colors` — две темы, `light` и `dark`: `background`, `surface`, `surface_elevated`, `text_primary`, `text_secondary`, `text_muted`, `primary`, `primary_hover`, `primary_foreground`, `secondary`, `secondary_foreground`, `border`, `success`, `warning`, `danger`, `focus_ring`, `overlay`.
+- `tokens.typography`, `tokens.spacing`, `tokens.radii`, `tokens.shadows`, `tokens.motion` — шкалы размеров, отступов, радиусов, теней и анимаций.
+- `tokens.breakpoints` — mobile-first контрольные точки: {{ spec.tokens.breakpoints.mobile }}, {{ spec.tokens.breakpoints.tablet }}, {{ spec.tokens.breakpoints.desktop }}, {{ spec.tokens.breakpoints.wide }} px.
+- `components` — список компонентов. У каждого есть `name`, `description`, `variants`, `states`, `a11y` (`role`, `aria`, `keyboard`, `min_contrast`), `responsive` и `tokens` (ссылки на токены).
+- `page_composition.sections` — секции демо-страницы в порядке `order`: компонент, вариант, назначение. `page_composition.rules` — правила композиции.
+- `accessibility` — `min_contrast` ({{ spec.accessibility.min_contrast }}), `focus_visible`, `reduced_motion`, `focus_ring_width`, `focus_ring_offset`, `touch_target_min` ({{ spec.accessibility.touch_target_min }}), `skip_link`.
+- `references_summary` — сколько референсов использовалось, агрегированный анализ и зафиксированные конфликты референса с промтом.
+
+Не меняйте ключи и не добавляйте неизвестные поля: контракт строгий. Значения `states` у каждого компонента: `hover`, `focus`, `disabled`, `loading`, `error`. Набор `variants` ограничен допустимыми вариантами компонента.
+
+## Компоненты и варианты
+
+{% for component in spec.components %}
+- `{{ component.name }}`: {{ component.variants | join(", ") }}
+{% endfor %}
+{% if "react" in targets %}
+
+## Подключение React
+
+1. Установите зависимости: `npm install react react-dom tailwindcss postcss autoprefixer`.
+2. Скопируйте каталог `react/` в проект, например в `src/design-system/`.
+3. Подключите `src/design-system/tailwind.config.ts` как конфиг Tailwind или перенесите его `theme.extend` в свой конфиг. В `content` должны попасть файлы компонентов и демо-страницы.
+4. Добавьте `@tailwind base; @tailwind components; @tailwind utilities;` (файл `styles.css`) и импортируйте `tokens.css` в глобальную точку входа приложения.
+5. Импортируйте компоненты из `index.ts`: `import { Button, Card } from "./design-system";`.
+6. Для демо-страницы отрендерите `DemoPage` из `demo/DemoPage.tsx`. Директива `"use client"` уже стоит у компонентов с хуками.
+
+Тема переключается атрибутом `data-theme="dark"` или `data-theme="light"` на корневом элементе; по умолчанию используется `{{ spec.meta.default_theme }}`. Цвета, радиусы, тени, шрифты и анимации приходят из CSS-переменных `tokens.css` и конфига Tailwind. Сырые hex-значения в разметку не пишите.
+{% endif %}
+{% if "astro" in targets %}
+
+## Подключение Astro
+
+1. Установите Tailwind для Astro и подключите `astro/tailwind.config.mjs` как конфиг проекта.
+2. Скопируйте каталог `astro/` в проект, например в `src/design-system/`.
+3. Импортируйте `styles.css` и `tokens.css` в общий layout или в каждую страницу.
+4. Импортируйте компонент напрямую: `import Button from "../design-system/components/Button.astro";`. Компоненты с интерактивностью (`Modal`, `Tabs`, `Toast` с `dismissible`, `Switch`) содержат собственные небольшие скрипты и не требуют фреймворка.
+5. Файл `demo/DemoPage.astro` — полноценная страница: положите его в `src/pages` или используйте как образец сборки.
+
+Тема переключается атрибутом `data-theme` на элементе `body` или обёртке страницы.
+{% endif %}
+
+## Как собирать страницы по page_composition
+
+1. Прочитайте `page_composition.sections`, отсортируйте по `order` и рендерите компоненты именно теми вариантами, что указаны в `variant`. Вариант, которого нет в `components[].variants`, использовать нельзя.
+2. Секции с компонентом `Navbar` ставьте до `<main>`, с `Footer` — после. Остальные секции — внутри `<main id="main">`.
+3. Соблюдайте мобильный приоритет: базовые стили для экрана 360px, затем `tablet` ({{ spec.tokens.breakpoints.tablet }}px), `desktop` ({{ spec.tokens.breakpoints.desktop }}px) и `wide` ({{ spec.tokens.breakpoints.wide }}px). Горизонтального скролла быть не должно: таблицы на мобильных превращаются в карточки, длинные строки переносятся.
+4. Тексты и данные берите из проекта; компоненты принимают только типизированные props и не требуют правок под конкретную страницу.
+5. Правила композиции из спеки:
+{% for rule in spec.page_composition.rules %}
+   - {{ rule }}
+{% endfor %}
+
+## Доступность
+
+- Контраст текста и фона не ниже {{ spec.accessibility.min_contrast }}: проверяйте пары `text_*` с `background` и `surface`, `primary_foreground` с `primary`, статусные цвета с `surface`.
+- Видимый фокус: `focus-visible` с кольцом цвета `focus-ring`, ширина {{ spec.accessibility.focus_ring_width }}, отступ {{ spec.accessibility.focus_ring_offset }}.
+- Минимальная область нажатия интерактивных элементов: {{ spec.accessibility.touch_target_min }}.
+- `prefers-reduced-motion` отключает анимации и переходы; не добавляйте движение, которое нельзя отключить.
+- Используйте семантические роли, `aria-*`, управление с клавиатуры и возврат фокуса из модальных окон. Описание для каждого компонента — в `design-system.json`, поле `a11y`.
+{% if spec.accessibility.skip_link %}
+- На странице должен быть skip-link к `#main`.
+{% endif %}
+
+## Демо-страница и проверка полноты
+
+- Демо-страница показывает {{ demo_component_count }} компонентов из `page_composition`: `{{ demo_component_names | join(", ") }}`.
+- `manifest.json` содержит `incomplete` и `missing_components`. Если `incomplete` равен `true`, пакет не готов: догенерируйте отсутствующие компоненты из `components` и пересоберите экспорт. Поле `issues` перечисляет ошибки сборки.
+- Все компоненты из `components` должны существовать в `react/components/` и `astro/components/` (для включённых целей). Проверка также контролирует баланс скобок, разметку Astro и наличие экспортов React.
+
+## Запреты
+
+- Не заменяйте токены произвольными значениями и не удаляйте состояния компонентов.
+- Не используйте компоненты вне списка `components` и не придумывайте новые варианты.
+- Не публикуйте пакет с `incomplete: true` как готовый.

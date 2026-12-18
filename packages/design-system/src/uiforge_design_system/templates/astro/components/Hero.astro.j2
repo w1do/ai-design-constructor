@@ -1,0 +1,57 @@
+---
+{% set layouts = {
+  "split": "grid items-center gap-xl tablet:grid-cols-2",
+  "centered": "mx-auto flex max-w-3xl flex-col items-center text-center",
+  "minimal": "flex flex-col gap-lg",
+} %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  badge?: string;
+  title: string;
+  description: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  class?: string;
+}
+const {
+  variant = {{ variants[0] | tojson }},
+  badge,
+  title,
+  description,
+  primaryLabel,
+  primaryHref,
+  secondaryLabel,
+  secondaryHref,
+  class: className,
+} = Astro.props;
+const layoutClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ layouts[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const primaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-lg py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
+const secondaryCta = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border bg-transparent px-lg py-sm text-sm font-semibold text-foreground transition-colors duration-fast ease-standard hover:bg-surface motion-reduce:transition-none";
+---
+<section class:list={["relative overflow-hidden px-md py-xxl tablet:px-xl", className]}>
+  <div class:list={[layoutClasses[variant], "mx-auto w-full max-w-[1280px]"]}>
+    <div class="flex flex-col gap-md">
+      {badge ? (
+        <span class="inline-flex w-fit items-center rounded-full border border-border bg-surface px-md py-xs text-xs font-medium text-muted">{badge}</span>
+      ) : null}
+      <h1 class="text-3xl font-bold tracking-tight text-foreground tablet:text-4xl">{title}</h1>
+      <p class="text-lg text-muted">{description}</p>
+      <div class="flex flex-col gap-sm tablet:flex-row tablet:flex-wrap">
+        <a href={primaryHref} class:list={[primaryCta, focusVisible]}>{primaryLabel}</a>
+        {secondaryLabel && secondaryHref ? (
+          <a href={secondaryHref} class:list={[secondaryCta, focusVisible]}>{secondaryLabel}</a>
+        ) : null}
+      </div>
+    </div>
+    {variant === "split" ? (
+      <div aria-hidden="true" class="min-h-56 rounded-xl border border-border bg-gradient-to-br from-primary to-surface-elevated shadow-glow"></div>
+    ) : null}
+  </div>
+</section>

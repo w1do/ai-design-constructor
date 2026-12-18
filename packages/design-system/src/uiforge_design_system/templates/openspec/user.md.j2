@@ -1,0 +1,21 @@
+Промт пользователя:
+<<<
+{{ user_prompt }}
+>>>
+
+Тип проекта (подсказка): {{ project_type_hint }}.
+{% if has_reference_analysis %}
+
+Агрегированный анализ референсов (визуал берётся отсюда):
+{{ reference_json }}
+{% else %}
+
+Референсы не переданы: визуал определи по промту и пресету.
+{% endif %}
+{% if preset_json %}
+
+Базовый пресет «{{ preset_name }}» (json_spec для основы):
+{{ preset_json }}
+{% endif %}
+
+Собери OpenSpec по правилам из системного сообщения. Визуал возьми из референса, тип проекта и состав компонентов — из промта; расхождения запиши в conflicts. Верни один JSON-объект с ключами visual, components, behavior, accessibility, page_composition, conflicts, json_spec.

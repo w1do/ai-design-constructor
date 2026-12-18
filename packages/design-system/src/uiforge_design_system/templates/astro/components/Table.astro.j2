@@ -1,0 +1,79 @@
+---
+{% set paddings = {
+  "default": "px-md py-sm",
+  "striped": "px-md py-sm",
+  "compact": "px-sm py-xs",
+} %}
+{% set row_classes = {
+  "default": "",
+  "striped": "odd:bg-surface",
+  "compact": "",
+} %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  title?: string;
+  ariaLabel?: string;
+  columns: { key: string; label: string; align?: "left" | "right" }[];
+  rows: Record<string, string | number>[];
+  class?: string;
+}
+const {
+  variant = {{ variants[0] | tojson }},
+  title,
+  ariaLabel,
+  columns,
+  rows,
+  class: className,
+} = Astro.props;
+const paddingClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ paddings[variant] }}",
+{% endfor %}
+} as const;
+const rowClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ row_classes[variant] }}",
+{% endfor %}
+} as const;
+---
+<section class:list={["flex flex-col gap-md", className]}>
+  {title ? <h2 class="text-2xl font-semibold tracking-tight text-foreground">{title}</h2> : null}
+  <div class="hidden overflow-hidden rounded-lg border border-border tablet:block">
+    <table aria-label={ariaLabel ?? title} class="w-full border-collapse text-left text-sm">
+      <thead class="bg-surface-elevated text-xs font-semibold uppercase tracking-wide text-muted">
+        <tr>
+          {columns.map((column) => (
+            <th scope="col" class:list={[paddingClasses[variant], column.align === "right" ? "text-right" : "text-left"]}>
+              {column.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        {rows.map((row) => (
+          <tr class={rowClasses[variant]}>
+            {columns.map((column) => (
+              <td class:list={[paddingClasses[variant], column.align === "right" ? "text-right" : "text-left", "text-foreground"]}>
+                {String(row[column.key] ?? "")}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <ul role="list" class="flex flex-col gap-sm tablet:hidden">
+    {rows.map((row) => (
+      <li class="rounded-lg border border-border bg-surface p-md">
+        <dl class="flex flex-col gap-xs">
+          {columns.map((column) => (
+            <div class="flex items-start justify-between gap-md">
+              <dt class="text-xs font-medium uppercase tracking-wide text-faint">{column.label}</dt>
+              <dd class="text-right text-sm text-foreground">{String(row[column.key] ?? "")}</dd>
+            </div>
+          ))}
+        </dl>
+      </li>
+    ))}
+  </ul>
+</section>

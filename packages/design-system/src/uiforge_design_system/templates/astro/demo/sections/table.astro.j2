@@ -1,0 +1,17 @@
+    <div id={{ section.id | tojson }} class="mx-auto w-full max-w-[1280px] px-md py-xl tablet:px-xl">
+      <Table
+        variant={{ section.variant | tojson }}
+        title={ {{ section.title | tojson }} }
+        ariaLabel="Сравнение тарифов"
+        columns={[
+          { key: "feature", label: "Возможность" },
+          { key: "free", label: "Free" },
+          { key: "pro", label: "Pro", align: "right" },
+        ]}
+        rows={[
+          { feature: "Проекты", free: "1", pro: "10" },
+          { feature: "Дни хранения", free: "7", pro: "90" },
+          { feature: "Экспорт", free: "JSON", pro: "React и Astro" },
+        ]}
+      />
+    </div>

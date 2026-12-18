@@ -1,0 +1,104 @@
+---
+{% set list_classes = {
+  "underline": "flex flex-wrap gap-sm border-b border-border",
+  "pills": "flex flex-wrap gap-sm",
+  "contained": "flex flex-wrap gap-xs rounded-lg border border-border bg-surface p-xs",
+} %}
+{% set tab_classes = {
+  "underline": "border-b-2 border-transparent text-muted hover:text-foreground aria-selected:border-primary aria-selected:text-foreground",
+  "pills": "bg-surface text-muted hover:text-foreground aria-selected:bg-primary aria-selected:text-primary-foreground",
+  "contained": "text-muted hover:text-foreground aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-sm",
+} %}
+interface Props {
+  id: string;
+  items: { id: string; label: string; text: string }[];
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  ariaLabel?: string;
+  class?: string;
+}
+const {
+  id,
+  items,
+  variant = {{ variants[0] | tojson }},
+  ariaLabel,
+  class: className,
+} = Astro.props;
+const listClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ list_classes[variant] }}",
+{% endfor %}
+} as const;
+const tabClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ tab_classes[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const tabBase = "inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-md px-md py-xs text-sm font-medium transition-colors duration-fast ease-standard motion-reduce:transition-none";
+---
+<div data-tabs id={id} class:list={["flex flex-col", className]}>
+  <div role="tablist" aria-label={ariaLabel} aria-orientation="horizontal" class={listClasses[variant]}>
+    {items.map((item, index) => (
+      <button
+        type="button"
+        role="tab"
+        id={`${id}-tab-${item.id}`}
+        aria-controls={`${id}-panel-${item.id}`}
+        aria-selected={index === 0 ? "true" : "false"}
+        tabindex={index === 0 ? "0" : "-1"}
+        class:list={[tabBase, focusVisible, tabClasses[variant]]}
+      >
+        {item.label}
+      </button>
+    ))}
+  </div>
+  {items.map((item, index) => (
+    <div
+      role="tabpanel"
+      id={`${id}-panel-${item.id}`}
+      aria-labelledby={`${id}-tab-${item.id}`}
+      tabindex="0"
+      hidden={index !== 0}
+      class:list={["mt-md rounded-md text-sm text-muted", focusVisible]}
+    >
+      {item.text}
+    </div>
+  ))}
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+    if (root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+    const activate = (index: number, focus = false) => {
+      tabs.forEach((tab, tabIndex) => {
+        const selected = tabIndex === index;
+        tab.setAttribute("aria-selected", selected ? "true" : "false");
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected && focus) tab.focus();
+      });
+      panels.forEach((panel, panelIndex) => {
+        panel.hidden = panelIndex !== index;
+      });
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => activate(index));
+      tab.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          activate((index + 1) % tabs.length, true);
+        } else if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          activate((index - 1 + tabs.length) % tabs.length, true);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          activate(0, true);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          activate(tabs.length - 1, true);
+        }
+      });
+    });
+  });
+</script>

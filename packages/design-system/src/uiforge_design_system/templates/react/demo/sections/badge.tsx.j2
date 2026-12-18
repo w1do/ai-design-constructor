@@ -1,0 +1,8 @@
+      <div id={{ section.id | tojson }} className="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+        <div className="flex flex-wrap items-center gap-sm">
+{% for variant in component_variants["Badge"] %}
+          <Badge variant={{ variant | tojson }}>{{ variant }}</Badge>
+{% endfor %}
+        </div>
+      </div>

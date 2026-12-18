@@ -1,0 +1,63 @@
+---
+{% set widths = {
+  "dialog": "max-w-lg rounded-xl",
+  "drawer": "max-w-md rounded-t-xl tablet:rounded-xl",
+  "confirm": "max-w-md rounded-xl",
+} %}
+interface Props {
+  id: string;
+  triggerLabel: string;
+  title: string;
+  description?: string;
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  closeLabel?: string;
+  class?: string;
+}
+const {
+  id,
+  triggerLabel,
+  title,
+  description,
+  variant = {{ variants[0] | tojson }},
+  closeLabel = "Закрыть",
+  class: className,
+} = Astro.props;
+const widthClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ widths[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+---
+<button
+  type="button"
+  data-modal-open={id}
+  class:list={["inline-flex min-h-[{{ touch_target }}] w-fit items-center justify-center rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none", focusVisible, className]}
+>
+  {triggerLabel}
+</button>
+<dialog
+  id={id}
+  aria-labelledby={`${id}-title`}
+  class:list={["m-auto max-h-[90vh] w-full overflow-y-auto border border-border bg-surface-elevated p-lg text-foreground shadow-xl backdrop:bg-overlay", widthClasses[variant]]}
+>
+  <div class="flex flex-col gap-xs">
+    <h2 id={`${id}-title`} class="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+    {description ? <p class="text-sm text-muted">{description}</p> : null}
+  </div>
+  <div class="mt-md"><slot /></div>
+  <form method="dialog" class="mt-lg">
+    <button type="submit" class:list={["inline-flex min-h-[{{ touch_target }}] items-center justify-center rounded-lg border border-border px-md py-sm text-sm font-semibold text-foreground transition-colors duration-fast ease-standard hover:bg-surface motion-reduce:transition-none", focusVisible]}>{closeLabel}</button>
+  </form>
+</dialog>
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-modal-open]").forEach((trigger) => {
+    if (trigger.dataset.bound === "true") return;
+    trigger.dataset.bound = "true";
+    trigger.addEventListener("click", () => {
+      const dialogId = trigger.getAttribute("data-modal-open");
+      const dialog = dialogId ? document.getElementById(dialogId) : null;
+      if (dialog instanceof HTMLDialogElement) dialog.showModal();
+    });
+  });
+</script>

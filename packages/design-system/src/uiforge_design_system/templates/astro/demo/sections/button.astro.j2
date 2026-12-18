@@ -1,0 +1,9 @@
+    <div id={{ section.id | tojson }} class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+      <div class="flex flex-wrap items-start gap-sm">
+{% for variant in component_variants["Button"] %}
+        <Button variant={{ variant | tojson }}>{{ variant }}</Button>
+{% endfor %}
+        <Button variant={{ section.variant | tojson }} loading={true}>Загрузка</Button>
+      </div>
+    </div>

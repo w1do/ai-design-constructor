@@ -1,0 +1,55 @@
+"use client";
+
+{% set stateful = "Modal" in demo_component_names or "Switch" in demo_component_names or "Tabs" in demo_component_names or "Toast" in demo_component_names %}
+{% if stateful %}
+import { useState } from "react";
+{% endif %}
+import {
+{% for name in demo_component_names %}
+  {{ name }},
+{% endfor %}
+} from "../components";
+import "../styles.css";
+import "../tokens.css";
+
+const brandName = {{ brand_name | tojson }};
+
+export function DemoPage() {
+{% if "Modal" in demo_component_names %}
+  const [modalOpen, setModalOpen] = useState(false);
+{% endif %}
+{% if "Tabs" in demo_component_names %}
+  const [tabsValue, setTabsValue] = useState("overview");
+{% endif %}
+{% if "Switch" in demo_component_names %}
+  const [switchChecked, setSwitchChecked] = useState(true);
+{% endif %}
+{% if "Toast" in demo_component_names %}
+  const [toastVisible, setToastVisible] = useState(true);
+{% endif %}
+
+  return (
+    <div data-theme="{{ theme }}" className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-md focus:top-md focus:z-50 focus:rounded-md focus:bg-primary focus:px-md focus:py-sm focus:text-primary-foreground">
+        Перейти к содержимому
+      </a>
+{% for section in sections %}
+{% if section.component == "Navbar" %}
+{% include "react/demo/sections/" ~ section.file ~ ".tsx.j2" %}
+{% endif %}
+{% endfor %}
+      <main id="main" tabIndex={-1}>
+{% for section in sections %}
+{% if section.component != "Navbar" and section.component != "Footer" %}
+{% include "react/demo/sections/" ~ section.file ~ ".tsx.j2" %}
+{% endif %}
+{% endfor %}
+      </main>
+{% for section in sections %}
+{% if section.component == "Footer" %}
+{% include "react/demo/sections/" ~ section.file ~ ".tsx.j2" %}
+{% endif %}
+{% endfor %}
+    </div>
+  );
+}

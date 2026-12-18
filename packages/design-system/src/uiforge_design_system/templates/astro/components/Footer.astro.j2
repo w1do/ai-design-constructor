@@ -1,0 +1,64 @@
+---
+{% set layouts = {
+  "simple": "flex flex-col gap-lg",
+  "columns": "flex flex-col gap-lg desktop:flex-row desktop:justify-between",
+  "compact": "flex flex-col gap-md",
+} %}
+{% set column_layouts = {
+  "simple": "grid gap-lg tablet:grid-cols-3",
+  "columns": "grid gap-lg tablet:grid-cols-2 desktop:grid-cols-3",
+  "compact": "flex flex-wrap gap-lg",
+} %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  brand: string;
+  description?: string;
+  columns: { title: string; links: { label: string; href: string }[] }[];
+  note?: string;
+  class?: string;
+}
+const {
+  variant = {{ variants[0] | tojson }},
+  brand,
+  description,
+  columns,
+  note,
+  class: className,
+} = Astro.props;
+const layoutClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ layouts[variant] }}",
+{% endfor %}
+} as const;
+const columnLayoutClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ column_layouts[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+---
+<footer class:list={["border-t border-border bg-surface", className]}>
+  <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+    <div class:list={[layoutClasses[variant], "gap-lg"]}>
+      <div class="flex max-w-md flex-col gap-sm">
+        <p class="text-lg font-bold tracking-tight text-foreground">{brand}</p>
+        {description ? <p class="text-sm text-muted">{description}</p> : null}
+      </div>
+      <div class={columnLayoutClasses[variant]}>
+        {columns.map((column) => (
+          <nav aria-label={column.title} class="flex flex-col gap-sm">
+            <p class="text-sm font-semibold text-foreground">{column.title}</p>
+            <ul role="list" class="flex flex-col gap-xs">
+              {column.links.map((link) => (
+                <li>
+                  <a href={link.href} class:list={["w-fit rounded-sm text-sm text-muted transition-colors duration-fast ease-standard hover:text-foreground motion-reduce:transition-none", focusVisible]}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+    </div>
+    {note ? <p class="border-t border-border pt-md text-xs text-faint">{note}</p> : null}
+  </div>
+</footer>

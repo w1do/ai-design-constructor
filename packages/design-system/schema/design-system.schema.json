@@ -1,0 +1,1188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AccessibilitySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "min_contrast": {
+          "maximum": 21.0,
+          "minimum": 4.5,
+          "title": "Min Contrast",
+          "type": "number"
+        },
+        "focus_visible": {
+          "title": "Focus Visible",
+          "type": "boolean"
+        },
+        "reduced_motion": {
+          "title": "Reduced Motion",
+          "type": "boolean"
+        },
+        "focus_ring_width": {
+          "title": "Focus Ring Width",
+          "type": "string"
+        },
+        "focus_ring_offset": {
+          "title": "Focus Ring Offset",
+          "type": "string"
+        },
+        "touch_target_min": {
+          "title": "Touch Target Min",
+          "type": "string"
+        },
+        "skip_link": {
+          "default": true,
+          "title": "Skip Link",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "min_contrast",
+        "focus_visible",
+        "reduced_motion",
+        "focus_ring_width",
+        "focus_ring_offset",
+        "touch_target_min"
+      ],
+      "title": "AccessibilitySpec",
+      "type": "object"
+    },
+    "Breakpoints": {
+      "additionalProperties": false,
+      "properties": {
+        "mobile": {
+          "maximum": 3840,
+          "minimum": 320,
+          "title": "Mobile",
+          "type": "integer"
+        },
+        "tablet": {
+          "maximum": 3840,
+          "minimum": 320,
+          "title": "Tablet",
+          "type": "integer"
+        },
+        "desktop": {
+          "maximum": 3840,
+          "minimum": 320,
+          "title": "Desktop",
+          "type": "integer"
+        },
+        "wide": {
+          "maximum": 3840,
+          "minimum": 320,
+          "title": "Wide",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "wide"
+      ],
+      "title": "Breakpoints",
+      "type": "object"
+    },
+    "ColorScheme": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "title": "Background",
+          "type": "string"
+        },
+        "surface": {
+          "title": "Surface",
+          "type": "string"
+        },
+        "surface_elevated": {
+          "title": "Surface Elevated",
+          "type": "string"
+        },
+        "text_primary": {
+          "title": "Text Primary",
+          "type": "string"
+        },
+        "text_secondary": {
+          "title": "Text Secondary",
+          "type": "string"
+        },
+        "text_muted": {
+          "title": "Text Muted",
+          "type": "string"
+        },
+        "primary": {
+          "title": "Primary",
+          "type": "string"
+        },
+        "primary_hover": {
+          "title": "Primary Hover",
+          "type": "string"
+        },
+        "primary_foreground": {
+          "title": "Primary Foreground",
+          "type": "string"
+        },
+        "secondary": {
+          "title": "Secondary",
+          "type": "string"
+        },
+        "secondary_foreground": {
+          "title": "Secondary Foreground",
+          "type": "string"
+        },
+        "border": {
+          "title": "Border",
+          "type": "string"
+        },
+        "success": {
+          "title": "Success",
+          "type": "string"
+        },
+        "warning": {
+          "title": "Warning",
+          "type": "string"
+        },
+        "danger": {
+          "title": "Danger",
+          "type": "string"
+        },
+        "focus_ring": {
+          "title": "Focus Ring",
+          "type": "string"
+        },
+        "overlay": {
+          "title": "Overlay",
+          "type": "string"
+        }
+      },
+      "required": [
+        "background",
+        "surface",
+        "surface_elevated",
+        "text_primary",
+        "text_secondary",
+        "text_muted",
+        "primary",
+        "primary_hover",
+        "primary_foreground",
+        "secondary",
+        "secondary_foreground",
+        "border",
+        "success",
+        "warning",
+        "danger",
+        "focus_ring",
+        "overlay"
+      ],
+      "title": "ColorScheme",
+      "type": "object"
+    },
+    "ColorTokens": {
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/ColorScheme"
+        },
+        "dark": {
+          "$ref": "#/$defs/ColorScheme"
+        }
+      },
+      "required": [
+        "light",
+        "dark"
+      ],
+      "title": "ColorTokens",
+      "type": "object"
+    },
+    "ComponentA11y": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "title": "Role",
+          "type": "string"
+        },
+        "aria": {
+          "items": {
+            "pattern": "^aria-[a-z]+$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Aria",
+          "type": "array"
+        },
+        "keyboard": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Keyboard",
+          "type": "string"
+        },
+        "min_contrast": {
+          "maximum": 21.0,
+          "minimum": 4.5,
+          "title": "Min Contrast",
+          "type": "number"
+        }
+      },
+      "required": [
+        "role",
+        "aria",
+        "keyboard",
+        "min_contrast"
+      ],
+      "title": "ComponentA11y",
+      "type": "object"
+    },
+    "ComponentSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "Button",
+            "Input",
+            "Select",
+            "Switch",
+            "Card",
+            "Badge",
+            "Navbar",
+            "Hero",
+            "FeatureGrid",
+            "PricingCards",
+            "Accordion",
+            "Modal",
+            "Tabs",
+            "Table",
+            "Toast",
+            "Footer"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "variants": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9-]{0,29}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Variants",
+          "type": "array"
+        },
+        "states": {
+          "items": {
+            "enum": [
+              "hover",
+              "focus",
+              "disabled",
+              "loading",
+              "error"
+            ],
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "title": "States",
+          "type": "array"
+        },
+        "a11y": {
+          "$ref": "#/$defs/ComponentA11y"
+        },
+        "responsive": {
+          "$ref": "#/$defs/ResponsiveRules"
+        },
+        "tokens": {
+          "items": {
+            "pattern": "^(?:colors|typography|spacing|radii|shadows|motion|breakpoints)(?:\\.[A-Za-z0-9_-]+)+$",
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Tokens",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "variants",
+        "states",
+        "a11y",
+        "responsive",
+        "tokens"
+      ],
+      "title": "ComponentSpec",
+      "type": "object"
+    },
+    "ConflictNote": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "reference_value": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Reference Value",
+          "type": "string"
+        },
+        "prompt_value": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Prompt Value",
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "reference_wins",
+            "prompt_wins"
+          ],
+          "title": "Resolution",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "resolution"
+      ],
+      "title": "ConflictNote",
+      "type": "object"
+    },
+    "FontFamilies": {
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "title": "Heading",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "mono": {
+          "title": "Mono",
+          "type": "string"
+        }
+      },
+      "required": [
+        "heading",
+        "body",
+        "mono"
+      ],
+      "title": "FontFamilies",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "project_type": {
+          "enum": [
+            "saas",
+            "ecommerce",
+            "portfolio",
+            "agency",
+            "landing",
+            "real_estate",
+            "blog",
+            "dashboard",
+            "services",
+            "other"
+          ],
+          "title": "Project Type",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Description",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Version",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "default_theme": {
+          "default": "light",
+          "enum": [
+            "light",
+            "dark"
+          ],
+          "title": "Default Theme",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9-]{0,30}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "project_type",
+        "version"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "MotionDurations": {
+      "additionalProperties": false,
+      "properties": {
+        "fast": {
+          "title": "Fast",
+          "type": "string"
+        },
+        "normal": {
+          "title": "Normal",
+          "type": "string"
+        },
+        "slow": {
+          "title": "Slow",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fast",
+        "normal",
+        "slow"
+      ],
+      "title": "MotionDurations",
+      "type": "object"
+    },
+    "MotionEasings": {
+      "additionalProperties": false,
+      "properties": {
+        "standard": {
+          "title": "Standard",
+          "type": "string"
+        },
+        "emphasized": {
+          "title": "Emphasized",
+          "type": "string"
+        }
+      },
+      "required": [
+        "standard",
+        "emphasized"
+      ],
+      "title": "MotionEasings",
+      "type": "object"
+    },
+    "MotionTokens": {
+      "additionalProperties": false,
+      "properties": {
+        "durations": {
+          "$ref": "#/$defs/MotionDurations"
+        },
+        "easings": {
+          "$ref": "#/$defs/MotionEasings"
+        },
+        "animations": {
+          "items": {
+            "enum": [
+              "fade-in",
+              "slide-up",
+              "scale-in",
+              "pulse",
+              "shimmer",
+              "spin"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Animations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "durations",
+        "easings",
+        "animations"
+      ],
+      "title": "MotionTokens",
+      "type": "object"
+    },
+    "PageComposition": {
+      "additionalProperties": false,
+      "properties": {
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/PageSection"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Sections",
+          "type": "array"
+        },
+        "rules": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sections",
+        "rules"
+      ],
+      "title": "PageComposition",
+      "type": "object"
+    },
+    "PageSection": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "component": {
+          "enum": [
+            "Button",
+            "Input",
+            "Select",
+            "Switch",
+            "Card",
+            "Badge",
+            "Navbar",
+            "Hero",
+            "FeatureGrid",
+            "PricingCards",
+            "Accordion",
+            "Modal",
+            "Tabs",
+            "Table",
+            "Toast",
+            "Footer"
+          ],
+          "title": "Component",
+          "type": "string"
+        },
+        "variant": {
+          "pattern": "^[a-z][a-z0-9-]{0,29}$",
+          "title": "Variant",
+          "type": "string"
+        },
+        "order": {
+          "maximum": 200,
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "purpose": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "component",
+        "variant",
+        "order",
+        "purpose"
+      ],
+      "title": "PageSection",
+      "type": "object"
+    },
+    "PaletteColor": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "title": "Color",
+          "type": "string"
+        },
+        "share": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Share",
+          "type": "number"
+        }
+      },
+      "required": [
+        "color",
+        "share"
+      ],
+      "title": "PaletteColor",
+      "type": "object"
+    },
+    "Radii": {
+      "additionalProperties": false,
+      "properties": {
+        "none": {
+          "title": "None",
+          "type": "string"
+        },
+        "sm": {
+          "title": "Sm",
+          "type": "string"
+        },
+        "md": {
+          "title": "Md",
+          "type": "string"
+        },
+        "lg": {
+          "title": "Lg",
+          "type": "string"
+        },
+        "xl": {
+          "title": "Xl",
+          "type": "string"
+        },
+        "full": {
+          "title": "Full",
+          "type": "string"
+        }
+      },
+      "required": [
+        "none",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "full"
+      ],
+      "title": "Radii",
+      "type": "object"
+    },
+    "ReferenceAnalysis": {
+      "additionalProperties": false,
+      "properties": {
+        "palette": {
+          "items": {
+            "$ref": "#/$defs/PaletteColor"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Palette",
+          "type": "array"
+        },
+        "background": {
+          "title": "Background",
+          "type": "string"
+        },
+        "primary": {
+          "title": "Primary",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "typography": {
+          "$ref": "#/$defs/TypographyTraits"
+        },
+        "shapes": {
+          "$ref": "#/$defs/ShapeTraits"
+        },
+        "density": {
+          "enum": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "title": "Density",
+          "type": "string"
+        },
+        "animations": {
+          "items": {
+            "enum": [
+              "fade-in",
+              "slide-up",
+              "scale-in",
+              "pulse",
+              "shimmer",
+              "spin"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Animations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "palette",
+        "background",
+        "primary",
+        "text",
+        "typography",
+        "shapes",
+        "density"
+      ],
+      "title": "ReferenceAnalysis",
+      "type": "object"
+    },
+    "ReferencesSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "analysis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReferenceAnalysis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "conflicts": {
+          "items": {
+            "$ref": "#/$defs/ConflictNote"
+          },
+          "maxItems": 30,
+          "title": "Conflicts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "title": "ReferencesSummary",
+      "type": "object"
+    },
+    "ResponsiveRules": {
+      "additionalProperties": false,
+      "properties": {
+        "mobile": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Mobile",
+          "type": "string"
+        },
+        "tablet": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Tablet",
+          "type": "string"
+        },
+        "desktop": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Desktop",
+          "type": "string"
+        },
+        "wide": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Wide",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "wide"
+      ],
+      "title": "ResponsiveRules",
+      "type": "object"
+    },
+    "ShadowSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "offset_x": {
+          "title": "Offset X",
+          "type": "string"
+        },
+        "offset_y": {
+          "title": "Offset Y",
+          "type": "string"
+        },
+        "blur": {
+          "title": "Blur",
+          "type": "string"
+        },
+        "spread": {
+          "title": "Spread",
+          "type": "string"
+        },
+        "color": {
+          "title": "Color",
+          "type": "string"
+        },
+        "opacity": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Opacity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "offset_x",
+        "offset_y",
+        "blur",
+        "spread",
+        "color",
+        "opacity"
+      ],
+      "title": "ShadowSpec",
+      "type": "object"
+    },
+    "Shadows": {
+      "additionalProperties": false,
+      "properties": {
+        "sm": {
+          "$ref": "#/$defs/ShadowSpec"
+        },
+        "md": {
+          "$ref": "#/$defs/ShadowSpec"
+        },
+        "lg": {
+          "$ref": "#/$defs/ShadowSpec"
+        },
+        "xl": {
+          "$ref": "#/$defs/ShadowSpec"
+        },
+        "glow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShadowSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ],
+      "title": "Shadows",
+      "type": "object"
+    },
+    "ShapeTraits": {
+      "additionalProperties": false,
+      "properties": {
+        "radius": {
+          "enum": [
+            "sharp",
+            "soft",
+            "rounded",
+            "pill"
+          ],
+          "title": "Radius",
+          "type": "string"
+        },
+        "elevation": {
+          "enum": [
+            "flat",
+            "subtle",
+            "elevated"
+          ],
+          "title": "Elevation",
+          "type": "string"
+        },
+        "borders": {
+          "enum": [
+            "none",
+            "hairline",
+            "visible"
+          ],
+          "title": "Borders",
+          "type": "string"
+        }
+      },
+      "required": [
+        "radius",
+        "elevation",
+        "borders"
+      ],
+      "title": "ShapeTraits",
+      "type": "object"
+    },
+    "SpacingTokens": {
+      "additionalProperties": false,
+      "properties": {
+        "none": {
+          "title": "None",
+          "type": "string"
+        },
+        "xs": {
+          "title": "Xs",
+          "type": "string"
+        },
+        "sm": {
+          "title": "Sm",
+          "type": "string"
+        },
+        "md": {
+          "title": "Md",
+          "type": "string"
+        },
+        "lg": {
+          "title": "Lg",
+          "type": "string"
+        },
+        "xl": {
+          "title": "Xl",
+          "type": "string"
+        },
+        "xxl": {
+          "title": "Xxl",
+          "type": "string"
+        },
+        "xxxl": {
+          "title": "Xxxl",
+          "type": "string"
+        }
+      },
+      "required": [
+        "none",
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "xxl",
+        "xxxl"
+      ],
+      "title": "SpacingTokens",
+      "type": "object"
+    },
+    "TokenSet": {
+      "additionalProperties": false,
+      "properties": {
+        "colors": {
+          "$ref": "#/$defs/ColorTokens"
+        },
+        "typography": {
+          "$ref": "#/$defs/TypographyTokens"
+        },
+        "spacing": {
+          "$ref": "#/$defs/SpacingTokens"
+        },
+        "radii": {
+          "$ref": "#/$defs/Radii"
+        },
+        "shadows": {
+          "$ref": "#/$defs/Shadows"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionTokens"
+        },
+        "breakpoints": {
+          "$ref": "#/$defs/Breakpoints"
+        }
+      },
+      "required": [
+        "colors",
+        "typography",
+        "spacing",
+        "radii",
+        "shadows",
+        "motion",
+        "breakpoints"
+      ],
+      "title": "TokenSet",
+      "type": "object"
+    },
+    "TypographyTokens": {
+      "additionalProperties": false,
+      "properties": {
+        "families": {
+          "$ref": "#/$defs/FontFamilies"
+        },
+        "sizes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl",
+              "4xl"
+            ]
+          },
+          "title": "Sizes",
+          "type": "object"
+        },
+        "line_heights": {
+          "additionalProperties": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "type": "number"
+          },
+          "propertyNames": {
+            "enum": [
+              "tight",
+              "snug",
+              "normal",
+              "relaxed"
+            ]
+          },
+          "title": "Line Heights",
+          "type": "object"
+        },
+        "weights": {
+          "additionalProperties": {
+            "maximum": 900,
+            "minimum": 100,
+            "multipleOf": 100,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "regular",
+              "medium",
+              "semibold",
+              "bold"
+            ]
+          },
+          "title": "Weights",
+          "type": "object"
+        }
+      },
+      "required": [
+        "families",
+        "sizes",
+        "line_heights",
+        "weights"
+      ],
+      "title": "TypographyTokens",
+      "type": "object"
+    },
+    "TypographyTraits": {
+      "additionalProperties": false,
+      "properties": {
+        "style": {
+          "enum": [
+            "sans",
+            "serif",
+            "mono",
+            "display",
+            "mixed"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "heading_scale": {
+          "maximum": 2.0,
+          "minimum": 1.0,
+          "title": "Heading Scale",
+          "type": "number"
+        },
+        "heading_weight": {
+          "maximum": 900,
+          "minimum": 400,
+          "multipleOf": 100,
+          "title": "Heading Weight",
+          "type": "integer"
+        },
+        "body_line_height": {
+          "maximum": 2.0,
+          "minimum": 1.2,
+          "title": "Body Line Height",
+          "type": "number"
+        }
+      },
+      "required": [
+        "style",
+        "heading_scale",
+        "heading_weight",
+        "body_line_height"
+      ],
+      "title": "TypographyTraits",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "tokens": {
+      "$ref": "#/$defs/TokenSet"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/ComponentSpec"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Components",
+      "type": "array"
+    },
+    "page_composition": {
+      "$ref": "#/$defs/PageComposition"
+    },
+    "accessibility": {
+      "$ref": "#/$defs/AccessibilitySpec"
+    },
+    "references_summary": {
+      "$ref": "#/$defs/ReferencesSummary"
+    }
+  },
+  "required": [
+    "meta",
+    "tokens",
+    "components",
+    "page_composition",
+    "accessibility",
+    "references_summary"
+  ],
+  "title": "DesignSystemSpec",
+  "type": "object"
+}

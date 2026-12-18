@@ -1,0 +1,61 @@
+"use client";
+
+import { useId } from "react";
+import type { ReactNode, SelectHTMLAttributes } from "react";
+
+export type SelectVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+{% set variant_classes = {
+  "default": "border-border bg-background",
+  "filled": "border-transparent bg-surface",
+  "invalid": "border-danger bg-background",
+} %}
+const variantClasses: Record<SelectVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ variant_classes[variant] }}",
+{% endfor %}
+};
+
+const base = "w-full min-h-[{{ touch_target }}] rounded-md border px-sm py-xs text-base text-foreground transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+
+export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  helperText?: string;
+  error?: string;
+  variant?: SelectVariant;
+  children?: ReactNode;
+}
+
+export function Select({
+  label,
+  helperText,
+  error,
+  variant = {{ variants[0] | tojson }},
+  className = "",
+  id,
+  children,
+  ...props
+}: SelectProps) {
+  const generatedId = useId();
+  const selectId = id ?? generatedId;
+  const describedBy = error ? `${selectId}-error` : helperText ? `${selectId}-helper` : undefined;
+  return (
+    <div className="flex w-full flex-col gap-xs">
+      <label htmlFor={selectId} className="text-sm font-medium text-foreground">{label}</label>
+      <select
+        id={selectId}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={describedBy}
+        className={[base, variantClasses[variant], error ? "border-danger" : "", className].filter(Boolean).join(" ")}
+        {...props}
+      >
+        {children}
+      </select>
+      {error ? (
+        <p id={`${selectId}-error`} role="alert" className="text-sm text-danger">{error}</p>
+      ) : helperText ? (
+        <p id={`${selectId}-helper`} className="text-sm text-faint">{helperText}</p>
+      ) : null}
+    </div>
+  );
+}

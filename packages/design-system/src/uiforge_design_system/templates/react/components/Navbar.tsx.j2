@@ -1,0 +1,84 @@
+export type NavbarVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+export interface NavItem {
+  label: string;
+  href: string;
+}
+
+export interface NavbarProps {
+  brand: string;
+  items: NavItem[];
+  ctaLabel?: string;
+  ctaHref?: string;
+  variant?: NavbarVariant;
+  className?: string;
+}
+
+{% set header_classes = {
+  "default": "border-border bg-background",
+  "centered": "border-border bg-background",
+  "transparent": "border-transparent bg-transparent",
+} %}
+const headerClasses: Record<NavbarVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ header_classes[variant] }}",
+{% endfor %}
+};
+
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const ctaClasses = "min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
+
+export function Navbar({
+  brand,
+  items,
+  ctaLabel,
+  ctaHref,
+  variant = {{ variants[0] | tojson }},
+  className = "",
+}: NavbarProps) {
+  return (
+    <header className={["w-full border-b", headerClasses[variant], className].filter(Boolean).join(" ")}>
+      <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-md px-md py-sm tablet:px-xl">
+        <a href="/" className={["flex w-fit items-center gap-sm rounded-md text-lg font-bold tracking-tight text-foreground", focusVisible].join(" ")}>
+          <span aria-hidden="true" className="inline-block h-6 w-6 rounded-md bg-primary" />
+          {brand}
+        </a>
+        <nav aria-label="Основная навигация" className="hidden tablet:block">
+          <ul role="list" className="flex items-center gap-lg">
+            {items.map((item) => (
+              <li key={item.href}>
+                <a href={item.href} className={["rounded-sm text-sm font-medium text-muted transition-colors duration-fast ease-standard hover:text-foreground", focusVisible].join(" ")}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="flex items-center gap-sm">
+          {ctaLabel && ctaHref ? (
+            <a href={ctaHref} className={["hidden tablet:inline-flex", ctaClasses, focusVisible].join(" ")}>{ctaLabel}</a>
+          ) : null}
+          <details className="relative tablet:hidden">
+            <summary className={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-center rounded-md border border-border px-md py-sm text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden", focusVisible].join(" ")}>
+              Меню
+            </summary>
+            <ul role="list" className="absolute right-0 z-30 mt-sm flex w-60 flex-col gap-xs rounded-lg border border-border bg-surface-elevated p-md shadow-lg">
+              {items.map((item) => (
+                <li key={item.href}>
+                  <a href={item.href} className={["flex min-h-[{{ touch_target }}] items-center rounded-md px-sm py-xs text-sm text-foreground hover:bg-surface", focusVisible].join(" ")}>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+              {ctaLabel && ctaHref ? (
+                <li className="mt-xs">
+                  <a href={ctaHref} className={["flex w-full", ctaClasses, focusVisible].join(" ")}>{ctaLabel}</a>
+                </li>
+              ) : null}
+            </ul>
+          </details>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,44 @@
+---
+{% set tracks = {"default": "h-6 w-11", "compact": "h-5 w-9"} %}
+{% set thumbs = {"default": "h-5 w-5", "compact": "h-4 w-4"} %}
+{% set shifts = {"default": "peer-checked:translate-x-5", "compact": "peer-checked:translate-x-4"} %}
+interface Props {
+  label: string;
+  checked?: boolean;
+  name?: string;
+  disabled?: boolean;
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  class?: string;
+}
+const {
+  label,
+  checked = false,
+  name,
+  disabled = false,
+  variant = {{ variants[0] | tojson }},
+  class: className,
+} = Astro.props;
+const tracks = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ tracks[variant] }}",
+{% endfor %}
+} as const;
+const thumbs = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ thumbs[variant] }}",
+{% endfor %}
+} as const;
+const shifts = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ shifts[variant] }}",
+{% endfor %}
+} as const;
+---
+<label class:list={["inline-flex min-h-[{{ touch_target }}] w-fit cursor-pointer items-center gap-sm", className]}>
+  <span class="relative inline-flex">
+    <input type="checkbox" role="switch" name={name} checked={checked} disabled={disabled} class="peer sr-only" />
+    <span class:list={["block rounded-full border border-border bg-surface-elevated transition-colors duration-fast ease-standard peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background peer-disabled:opacity-50 motion-reduce:transition-none", tracks[variant]]}></span>
+    <span class:list={["pointer-events-none absolute left-0.5 top-1/2 block -translate-y-1/2 rounded-full bg-background shadow-sm transition-transform duration-fast ease-standard motion-reduce:transition-none", thumbs[variant], shifts[variant]]}></span>
+  </span>
+  <span class="text-sm font-medium text-foreground">{label}</span>
+</label>

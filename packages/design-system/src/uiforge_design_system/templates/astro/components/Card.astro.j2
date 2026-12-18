@@ -1,0 +1,25 @@
+---
+{% set variant_classes = {
+  "default": "border border-border bg-surface",
+  "elevated": "border border-border bg-surface-elevated shadow-lg",
+  "outlined": "border border-border bg-transparent",
+  "interactive": "border border-border bg-surface transition-colors duration-fast ease-standard hover:bg-surface-elevated focus-within:ring-2 focus-within:ring-focus-ring motion-reduce:transition-none",
+} %}
+interface Props {
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  title?: string;
+  description?: string;
+  class?: string;
+}
+const { variant = {{ variants[0] | tojson }}, title, description, class: className } = Astro.props;
+const variantClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ variant_classes[variant] }}",
+{% endfor %}
+} as const;
+---
+<article class:list={["rounded-lg p-lg text-foreground", variantClasses[variant], className]}>
+  {title ? <h3 class="text-xl font-semibold tracking-tight text-foreground">{title}</h3> : null}
+  {description ? <p class="mt-xs text-sm text-muted">{description}</p> : null}
+  <div class="mt-md"><slot /></div>
+</article>

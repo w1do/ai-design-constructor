@@ -1,0 +1,11 @@
+    <div id={{ section.id | tojson }} class="mx-auto w-full max-w-[1280px] px-md py-xl tablet:px-xl">
+      <FeatureGrid
+        variant={{ section.variant | tojson }}
+        title={ {{ section.title | tojson }} }
+        features={[
+          { title: "Скорость", description: "От промта до готового UI Kit — минуты, а не недели." },
+          { title: "Консистентность", description: "Все компоненты собраны из одних токенов и состояний." },
+          { title: "Доступность", description: "Фокус, клавиатура и контраст проверяются до экспорта." },
+        ]}
+      />
+    </div>

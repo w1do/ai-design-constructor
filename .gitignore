@@ -14,3 +14,9 @@ build/
 *.sqlite3
 .DS_Store
 services/api/.env
+node_modules/
+.next/
+playwright-report/
+test-results/
+.env.*
+!.env.example

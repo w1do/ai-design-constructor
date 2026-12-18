@@ -1,0 +1,33 @@
+      <div id={{ section.id | tojson }} className="mx-auto w-full max-w-[1280px] px-md py-xl tablet:px-xl">
+        <PricingCards
+          variant={{ section.variant | tojson }}
+          title={ {{ section.title | tojson }} }
+          description="Прозрачные условия и предсказуемый результат для команды любого размера."
+          plans={[
+            {
+              name: "Free",
+              price: "0 ₽",
+              period: "навсегда",
+              description: "Для знакомства с конструктором.",
+              features: ["Один проект", "Библиотека пресетов", "Экспорт JSON-спеки"],
+            },
+            {
+              name: "Pro",
+              price: "2 900 ₽",
+              period: "в месяц",
+              description: "Для продуктовых команд.",
+              features: ["Десять проектов", "Экспорт React и Astro", "Визуальный редактор"],
+              featured: true,
+            },
+            {
+              name: "Studio",
+              price: "9 900 ₽",
+              period: "в месяц",
+              description: "Для студий и агентств.",
+              features: ["Безлимит проектов", "White Label", "Приоритетная поддержка"],
+            },
+          ]}
+          ctaLabel="Выбрать план"
+          ctaHref="#pricing"
+        />
+      </div>

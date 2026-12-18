@@ -1,0 +1,61 @@
+import type { ButtonHTMLAttributes } from "react";
+
+export type SwitchVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+{% set tracks = {"default": "h-6 w-11", "compact": "h-5 w-9"} %}
+{% set thumbs = {"default": "h-5 w-5", "compact": "h-4 w-4"} %}
+{% set shifts = {"default": "translate-x-5", "compact": "translate-x-4"} %}
+const trackClasses: Record<SwitchVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ tracks[variant] }}",
+{% endfor %}
+};
+const thumbClasses: Record<SwitchVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ thumbs[variant] }}",
+{% endfor %}
+};
+const shiftClasses: Record<SwitchVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ shifts[variant] }}",
+{% endfor %}
+};
+
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+export interface SwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onChange" | "role"> {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  variant?: SwitchVariant;
+}
+
+export function Switch({
+  label,
+  checked,
+  onCheckedChange,
+  variant = {{ variants[0] | tojson }},
+  disabled = false,
+  className = "",
+  ...props
+}: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onCheckedChange(!checked)}
+      className={["inline-flex min-h-[{{ touch_target }}] w-fit items-center gap-sm rounded-md text-left disabled:cursor-not-allowed disabled:opacity-50", focusVisible, className].filter(Boolean).join(" ")}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        className={["relative inline-flex shrink-0 items-center rounded-full border transition-colors duration-fast ease-standard motion-reduce:transition-none", trackClasses[variant], checked ? "border-primary bg-primary" : "border-border bg-surface-elevated"].join(" ")}
+      >
+        <span className={["block rounded-full bg-background shadow-sm transition-transform duration-fast ease-standard motion-reduce:transition-none", thumbClasses[variant], checked ? shiftClasses[variant] : "translate-x-0"].join(" ")} />
+      </span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
+    </button>
+  );
+}

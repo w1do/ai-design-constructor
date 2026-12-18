@@ -1,0 +1,20 @@
+      <div id={{ section.id | tojson }} className="mx-auto flex w-full max-w-[1280px] flex-col gap-lg px-md py-xl tablet:px-xl">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{ {{ section.title | tojson }} }</h2>
+        <div className="grid gap-md tablet:grid-cols-2">
+{% for variant in component_variants["Select"] %}
+          <Select
+            label={{ ("Список: " ~ variant) | tojson }}
+            variant={{ variant | tojson }}
+{% if variant == "invalid" %}
+            error="Выберите тариф"
+{% else %}
+            helperText="Тариф можно сменить в любой момент"
+{% endif %}
+          >
+            <option value="start">Старт</option>
+            <option value="pro">Про</option>
+            <option value="studio">Студия</option>
+          </Select>
+{% endfor %}
+        </div>
+      </div>

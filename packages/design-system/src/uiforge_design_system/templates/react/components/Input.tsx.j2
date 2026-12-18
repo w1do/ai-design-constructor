@@ -1,0 +1,57 @@
+"use client";
+
+import { useId } from "react";
+import type { InputHTMLAttributes } from "react";
+
+export type InputVariant = {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+
+{% set variant_classes = {
+  "default": "border-border bg-background",
+  "filled": "border-transparent bg-surface",
+  "invalid": "border-danger bg-background",
+} %}
+const variantClasses: Record<InputVariant, string> = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ variant_classes[variant] }}",
+{% endfor %}
+};
+
+const base = "w-full min-h-[{{ touch_target }}] rounded-md border px-sm py-xs text-base text-foreground placeholder:text-faint transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  helperText?: string;
+  error?: string;
+  variant?: InputVariant;
+}
+
+export function Input({
+  label,
+  helperText,
+  error,
+  variant = {{ variants[0] | tojson }},
+  className = "",
+  id,
+  ...props
+}: InputProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const describedBy = error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined;
+  return (
+    <div className="flex w-full flex-col gap-xs">
+      <label htmlFor={inputId} className="text-sm font-medium text-foreground">{label}</label>
+      <input
+        id={inputId}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={describedBy}
+        className={[base, variantClasses[variant], error ? "border-danger" : "", className].filter(Boolean).join(" ")}
+        {...props}
+      />
+      {error ? (
+        <p id={`${inputId}-error`} role="alert" className="text-sm text-danger">{error}</p>
+      ) : helperText ? (
+        <p id={`${inputId}-helper`} className="text-sm text-faint">{helperText}</p>
+      ) : null}
+    </div>
+  );
+}

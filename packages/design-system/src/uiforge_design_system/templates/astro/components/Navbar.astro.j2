@@ -1,0 +1,62 @@
+---
+{% set header_classes = {
+  "default": "border-border bg-background",
+  "centered": "border-border bg-background",
+  "transparent": "border-transparent bg-transparent",
+} %}
+interface Props {
+  brand: string;
+  items: { label: string; href: string }[];
+  ctaLabel?: string;
+  ctaHref?: string;
+  variant?: {% for variant in variants %}{{ variant | tojson }}{% if not loop.last %} | {% endif %}{% endfor %};
+  class?: string;
+}
+const { brand, items, ctaLabel, ctaHref, variant = {{ variants[0] | tojson }}, class: className } = Astro.props;
+const headerClasses = {
+{% for variant in variants %}
+  {{ variant | tojson }}: "{{ header_classes[variant] }}",
+{% endfor %}
+} as const;
+const focusVisible = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const ctaClasses = "min-h-[{{ touch_target }}] items-center justify-center rounded-lg bg-primary px-md py-sm text-sm font-semibold text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary-hover motion-reduce:transition-none";
+---
+<header class:list={["w-full border-b", headerClasses[variant], className]}>
+  <div class="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-md px-md py-sm tablet:px-xl">
+    <a href="/" class:list={["flex w-fit items-center gap-sm rounded-md text-lg font-bold tracking-tight text-foreground", focusVisible]}>
+      <span aria-hidden="true" class="inline-block h-6 w-6 rounded-md bg-primary"></span>
+      {brand}
+    </a>
+    <nav aria-label="Основная навигация" class="hidden tablet:block">
+      <ul role="list" class="flex items-center gap-lg">
+        {items.map((item) => (
+          <li>
+            <a href={item.href} class:list={["rounded-sm text-sm font-medium text-muted transition-colors duration-fast ease-standard hover:text-foreground", focusVisible]}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="flex items-center gap-sm">
+      {ctaLabel && ctaHref ? (
+        <a href={ctaHref} class:list={["hidden tablet:inline-flex", ctaClasses, focusVisible]}>{ctaLabel}</a>
+      ) : null}
+      <details class="relative tablet:hidden">
+        <summary class:list={["flex min-h-[{{ touch_target }}] cursor-pointer list-none items-center justify-center rounded-md border border-border px-md py-sm text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden", focusVisible]}>
+          Меню
+        </summary>
+        <ul role="list" class="absolute right-0 z-30 mt-sm flex w-60 flex-col gap-xs rounded-lg border border-border bg-surface-elevated p-md shadow-lg">
+          {items.map((item) => (
+            <li>
+              <a href={item.href} class:list={["flex min-h-[{{ touch_target }}] items-center rounded-md px-sm py-xs text-sm text-foreground hover:bg-surface", focusVisible]}>{item.label}</a>
+            </li>
+          ))}
+          {ctaLabel && ctaHref ? (
+            <li class="mt-xs">
+              <a href={ctaHref} class:list={["flex w-full", ctaClasses, focusVisible]}>{ctaLabel}</a>
+            </li>
+          ) : null}
+        </ul>
+      </details>
+    </div>
+  </div>
+</header>
