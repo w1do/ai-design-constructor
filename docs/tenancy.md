@@ -18,7 +18,7 @@ Workspace — корень тенанта (`workspace.id`). Пользовате
 - Репозитории тенантных сущностей создаются как `Repository(session, workspace_id)` и во всех запросах фильтруют по `workspace_id`; получить сущность по `id` без workspace нельзя. Исключения — служебные lookup-и по секрету/хешу: refresh-токен, ключ агента по хешу, приглашение по хешу токена.
 - Для чужого или несуществующего workspace ответ 404: факт существования не раскрывается.
 - Тест изоляции: `test_workspace_isolation_between_users` — 11 типов запросов от пользователя A к workspace B дают 404, включая смену роли и удаление участника. Для пайплайна `test_tenant_isolation_and_roles` проверяет проекты, референсы, генерации, спеки, экспорты и пользовательские пресеты; фоновый воркер забирает queued-прогоны системным запросом, но обработка идёт тенантными репозиториями с `workspace_id`.
-- Лимиты тарифов вызываются через `EntitlementsPort.check_limit(workspace_id, resource)`: `projects`, `generations`, `presets`; заглушка `FreeEntitlements` не ограничивает, реальные лимиты подключает модуль `billing`.
+- Лимиты тарифов вызываются через `EntitlementsPort.check_limit(workspace_id, resource)`: `projects`, `generations`, `presets`, `members`. При включённом модуле `billing` `generations` атомарно расходует месячный счётчик, остальные ресурсы считают строки workspace; превышение — 402 `limit_exceeded` с `suggested_plan`. Без модуля действует заглушка `FreeEntitlements`, которая не ограничивает.
 
 ## Приглашения
 
@@ -40,7 +40,7 @@ Workspace — корень тенанта (`workspace.id`). Пользовате
 
 - Записывается всегда, независимо от тарифа: `PATCH /api/v1/workspaces/current/branding`, `PUT .../branding/logo` (admin), MCP `branding_update` (scope `branding.manage`).
 - Тема валидируется: ключи `^[a-z][a-z0-9_-]{0,39}$`, значения `#RGB`/`#RRGGBB`, до 64 токенов.
-- Доступность White Label проверяет `EntitlementsPort.can_use_white_label(workspace_id)` из ядра. До биллинг-модуля это `FreeEntitlements`, который всегда возвращает `false`; `GET /api/v1/workspaces/current/white-label` отвечает 402 `plan_required` (`required_plan: studio`), а `white_label_available` в ответах брендирования равен `false`. Модуль billing позже заменит порт реализацией по тарифу Studio; контракт вызова не изменится.
+- Доступность White Label проверяет `EntitlementsPort.can_use_white_label(workspace_id)` из ядра. Модуль `billing` открывает её на активной подписке тарифа `studio`; на остальных тарифах (и без модуля, где работает `FreeEntitlements`) `GET /api/v1/workspaces/current/white-label` отвечает 402 `plan_required` (`required_plan: studio`), а `white_label_available` в ответах брендирования равен `false`. Брендирование при этом сохраняется всегда.
 
 Тесты: `test_update_branding_and_validation`, `test_branding_requires_white_label_plan_but_always_saves`, `test_upload_and_fetch_logo`, `test_svg_logo_is_sanitized`.
 

@@ -25,12 +25,14 @@
 | JSON-спека | pipeline | `modules/pipeline/{spec_service,ports,routes,tools}.py` | `GET/PATCH /api/v1/projects/{project_id}/spec` | `specs_show`, `specs_patch` |
 | Пресеты | presets | `modules/presets/{service,repository,routes,tools,serializers}.py` | `GET/POST /api/v1/presets`, `GET /api/v1/presets/{preset_id}`, `POST /api/v1/projects/{project_id}/preset` | `presets_list`, `presets_show`, `presets_create`, `presets_apply` |
 | Экспорт | export | `modules/export/{service,repository,routes,tools,models}.py` | `POST /api/v1/projects/{project_id}/exports`, `GET .../exports/{export_id}`, `GET .../exports/{export_id}/download` | `export_build`, `export_download_info` |
+| Тарифы, лимиты и оплата | billing | `modules/billing/{catalog,limits,repository,entitlements,service,schemas,serializers,routes,tools}.py` | `GET /api/v1/billing/plans`, `GET /api/v1/billing/subscription`, `POST /api/v1/billing/checkout`, `GET /api/v1/billing/payments`, `POST /api/v1/billing/webhooks/platega` | `billing_plans_list`, `billing_subscription_show`, `billing_checkout_create`, `billing_payments_list` |
+| Platega и мок-провайдер | billing | `modules/billing/{platega,mock_provider,providers,security}.py`, `core/contracts.py` (`PaymentProviderPort`) | вебхук Platega | `billing_checkout_create` |
 | Аудит | audit | `modules/audit/{models,repository,service,ports,module}.py` | — | — |
 | Capabilities | core | `core/mcp/{capabilities,server,tools}.py` | — | `capabilities` |
 | Идемпотентность | core | `core/idempotency.py` | — | `workspaces_create`, `members_invite` |
 | Ошибки и трассировка | core | `core/{errors,middleware,trace}.py` | все | все |
 | Безопасность | core | `core/{middleware,rate_limit,rbac,csrf,tokens,passwords,safe_http}.py` | все | все |
-| Модель и миграция | core + modules | `app/models.py`, `migrations/versions/{0001_initial,0002_pipeline}.py` | — | — |
+| Модель и миграция | core + modules | `app/models.py`, `migrations/versions/{0001_initial,0002_pipeline,0003_billing}.py` | — | — |
 | Пайплайн и порты | core + pipeline | `core/{contracts,storage,background,settings}.py`, `modules/pipeline/` | — | — |
 
 ## Слои
@@ -43,7 +45,8 @@
 ## Ядро
 
 - `core/registry.py` — контракт модуля и загрузка по `enabled_modules`.
-- `core/contracts.py` — `MembershipRole`, `ActorKind`, `AuditPort`, `UsersPort`, `MembershipsPort`, `EntitlementsPort` (`can_use_white_label`, `check_limit`), `StoragePort`, `LlmPort`, `CodeAgentPort`, `DesignSystemsPort`, `ApiKeyAuthPort` и заглушки.
+- `core/contracts.py` — `MembershipRole`, `ActorKind`, `AuditPort`, `UsersPort`, `MembershipsPort`, `EntitlementsPort` (`can_use_white_label`, `check_limit`), `PaymentProviderPort` (`create_payment`, `get_payment`, `verify_callback`), `StoragePort`, `LlmPort`, `CodeAgentPort`, `DesignSystemsPort`, `ApiKeyAuthPort` и заглушки.
+- `core/db.py` — `Base`, `UTCDateTime`, engine/session factory и contextvar `request_session`, чтобы порты без сессии работали в транзакции текущего запроса.
 - `core/container.py` — собранные зависимости запроса.
 - `core/dependencies.py` — `get_session`, `get_current_user`, `get_workspace_access`, `require_role`, `auth_rate_limit`.
 - `core/middleware.py` — `RequestContextMiddleware`, `BodyLimitMiddleware`, `ApiRateLimitMiddleware`, `McpAuthMiddleware`.
@@ -56,6 +59,7 @@
 - REST-контракт и коды ошибок — [docs/api.md](docs/api.md).
 - Настройки — [docs/env.md](docs/env.md).
 - Роли, приглашения, White Label — [docs/tenancy.md](docs/tenancy.md).
+- Тарифы, лимиты, Platega и White Label — [docs/billing.md](docs/billing.md).
 - Защита и матрица прав — [docs/security.md](docs/security.md).
 - MCP и каталог инструментов — [docs/mcp.md](docs/mcp.md) и [MCP.md](MCP.md).
 - Docker, миграции, CI — [docs/deploy.md](docs/deploy.md).

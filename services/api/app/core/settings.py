@@ -181,6 +181,10 @@ class PlategaSettings(NestedSettings):
     secret: SecretStr | None = None
     base_url: str = "https://api.platega.io"
     webhook_secret: SecretStr | None = None
+    return_url: str | None = None
+    failed_url: str | None = None
+    allowed_return_hosts: list[str] = Field(default_factory=list)
+    timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
 
     @field_validator("merchant_id", mode="before")
     @classmethod
@@ -196,6 +200,13 @@ class PlategaSettings(NestedSettings):
             return None
         return value
 
+    @field_validator("return_url", "failed_url", mode="before")
+    @classmethod
+    def empty_url_to_none(cls, value: Any) -> Any:
+        if value == "":
+            return None
+        return value
+
     @field_validator("base_url")
     @classmethod
     def validate_base_url(cls, value: str) -> str:
@@ -204,11 +215,42 @@ class PlategaSettings(NestedSettings):
             raise ValueError("Platega base_url должен быть адресом http:// или https://")
         return value.rstrip("/")
 
+    @field_validator("return_url", "failed_url")
+    @classmethod
+    def validate_return_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlparse(value)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            raise ValueError("Адрес возврата Platega должен быть http(s) без учётных данных")
+        return value
+
+    @field_validator("allowed_return_hosts")
+    @classmethod
+    def validate_allowed_hosts(cls, value: list[str]) -> list[str]:
+        hosts: list[str] = []
+        for host in value:
+            cleaned = host.strip().lower()
+            if not cleaned or cleaned == "*" or "/" in cleaned or ":" in cleaned or " " in cleaned:
+                raise ValueError(f"Некорректный хост возврата: {host!r}")
+            if cleaned not in hosts:
+                hosts.append(cleaned)
+        return hosts
+
     @model_validator(mode="after")
     def validate_credentials(self) -> "PlategaSettings":
         if self.merchant_id is not None and (self.secret is None or self.webhook_secret is None):
             raise ValueError("Для Platega задайте merchant_id, secret и webhook_secret вместе")
         return self
+
+
+class BillingSettings(NestedSettings):
+    webhook_attempts_per_minute: int = Field(default=120, ge=1)
 
 
 class Settings(BaseSettings):
@@ -229,6 +271,7 @@ class Settings(BaseSettings):
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     platega: PlategaSettings = Field(default_factory=PlategaSettings)
+    billing: BillingSettings = Field(default_factory=BillingSettings)
     storage: StorageSettings = Field(default_factory=StorageSettings)
     pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
 

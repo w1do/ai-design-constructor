@@ -38,6 +38,8 @@ ALL_SCOPES = [
     "specs.manage",
     "exports.build",
     "llm.check",
+    "billing.view",
+    "billing.manage",
 ]
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
 

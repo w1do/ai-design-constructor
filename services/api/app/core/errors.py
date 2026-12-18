@@ -22,6 +22,7 @@ class ErrorCode(StrEnum):
     WORKSPACE_REQUIRED = "workspace_required"
     PLAN_REQUIRED = "plan_required"
     LIMIT_EXCEEDED = "limit_exceeded"
+    PAYMENT_FAILED = "payment_failed"
     LLM_NOT_CONFIGURED = "llm_not_configured"
     LLM_UNAVAILABLE = "llm_unavailable"
     BUILD_FAILED = "build_failed"
@@ -50,6 +51,7 @@ ERROR_STATUS: dict[ErrorCode, int] = {
     ErrorCode.WORKSPACE_REQUIRED: 400,
     ErrorCode.PLAN_REQUIRED: 402,
     ErrorCode.LIMIT_EXCEEDED: 402,
+    ErrorCode.PAYMENT_FAILED: 502,
     ErrorCode.LLM_NOT_CONFIGURED: 503,
     ErrorCode.LLM_UNAVAILABLE: 502,
     ErrorCode.BUILD_FAILED: 422,

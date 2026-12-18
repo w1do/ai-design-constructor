@@ -17,6 +17,8 @@ class Permission(StrEnum):
     PRESET_READ = "preset.read"
     PRESET_WRITE = "preset.write"
     EXPORT_CREATE = "export.create"
+    BILLING_READ = "billing.read"
+    BILLING_MANAGE = "billing.manage"
 
 
 ALL_PERMISSIONS: frozenset[Permission] = frozenset(Permission)
@@ -33,6 +35,7 @@ ROLE_PERMISSIONS: Mapping[MembershipRole, frozenset[Permission]] = {
             Permission.PRESET_READ,
             Permission.PRESET_WRITE,
             Permission.EXPORT_CREATE,
+            Permission.BILLING_READ,
         }
     ),
     MembershipRole.VIEWER: frozenset(
@@ -42,6 +45,7 @@ ROLE_PERMISSIONS: Mapping[MembershipRole, frozenset[Permission]] = {
             Permission.BRANDING_READ,
             Permission.PROJECT_READ,
             Permission.PRESET_READ,
+            Permission.BILLING_READ,
         }
     ),
 }

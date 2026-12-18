@@ -1,6 +1,6 @@
 from app.core.idempotency import IdempotencyKey
 from app.modules.audit.models import AuditLog
-from app.modules.billing.models import Subscription
+from app.modules.billing.models import BillingPlan, Payment, Subscription, UsageCounter
 from app.modules.export.models import ExportPackage
 from app.modules.identity.models import ApiKey, RefreshToken, User
 from app.modules.pipeline.models import (
@@ -16,6 +16,7 @@ from app.modules.workspaces.models import Branding, Invitation, Membership, Work
 __all__ = [
     "ApiKey",
     "AuditLog",
+    "BillingPlan",
     "Branding",
     "DesignSystemSpec",
     "ExportPackage",
@@ -24,11 +25,13 @@ __all__ = [
     "IdempotencyKey",
     "Invitation",
     "Membership",
+    "Payment",
     "Preset",
     "Project",
     "ReferenceAsset",
     "RefreshToken",
     "Subscription",
+    "UsageCounter",
     "User",
     "Workspace",
 ]

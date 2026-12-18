@@ -100,6 +100,50 @@ class EntitlementsPort(Protocol):
     async def check_limit(self, workspace_id: UUID, resource: str) -> None: ...
 
 
+class PaymentStatus(StrEnum):
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    CANCELED = "canceled"
+    FAILED = "failed"
+
+
+@dataclass(frozen=True)
+class PaymentCheckout:
+    provider_payment_id: str
+    payment_url: str
+
+
+@dataclass(frozen=True)
+class PaymentState:
+    provider_payment_id: str
+    status: PaymentStatus
+    amount_minor: int | None = None
+
+
+class PaymentProviderError(RuntimeError):
+    pass
+
+
+class PaymentProviderPort(Protocol):
+    name: str
+
+    async def create_payment(
+        self,
+        *,
+        payment_id: UUID,
+        workspace_id: UUID,
+        plan_code: str,
+        amount_minor: int,
+        currency: str,
+        return_url: str,
+        failed_url: str,
+    ) -> PaymentCheckout: ...
+
+    async def get_payment(self, provider_payment_id: str) -> PaymentState: ...
+
+    def verify_callback(self, headers: Mapping[str, str]) -> bool: ...
+
+
 class StoragePort(Protocol):
     async def save(self, workspace_id: UUID, key: str, data: bytes) -> str: ...
 

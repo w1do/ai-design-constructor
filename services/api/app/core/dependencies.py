@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.container import Container
 from app.core.contracts import MembershipRole
+from app.core.db import request_session
 from app.core.errors import AppError, ErrorCode
 from app.core.settings import Settings
 
@@ -17,7 +18,11 @@ WORKSPACE_HEADER = "X-Workspace-Id"
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     session_factory = request.app.state.session_factory
     async with session_factory() as session, session.begin():
-        yield session
+        token = request_session.set(session)
+        try:
+            yield session
+        finally:
+            request_session.reset(token)
 
 
 def get_container(request: Request) -> Container:

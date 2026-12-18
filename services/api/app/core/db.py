@@ -1,3 +1,4 @@
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
 
@@ -58,6 +59,9 @@ class UTCDateTime(TypeDecorator[datetime]):
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+request_session: ContextVar[AsyncSession | None] = ContextVar("request_session", default=None)
 
 
 def enable_sqlite_foreign_keys(engine: AsyncEngine) -> None:

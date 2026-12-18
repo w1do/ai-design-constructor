@@ -35,6 +35,7 @@
 | `UIFORGE_API__DOCS_ENABLED` | `true` | Swagger UI на `<prefix>/docs`; OpenAPI доступен всегда |
 | `UIFORGE_API__MAX_BODY_BYTES` | `2097152` | лимит тела запроса, не меньше 4096 |
 | `UIFORGE_API__MULTIPART_MAX_BODY_BYTES` | `67108864` | лимит multipart-запроса загрузки референсов |
+| `UIFORGE_BILLING__WEBHOOK_ATTEMPTS_PER_MINUTE` | `120` | лимит вебхуков Platega на IP в минуту |
 
 ## Безопасность
 
@@ -105,8 +106,12 @@
 | `UIFORGE_PLATEGA__SECRET` | не задан | секрет API, `SecretStr` |
 | `UIFORGE_PLATEGA__BASE_URL` | `https://api.platega.io` | адрес API |
 | `UIFORGE_PLATEGA__WEBHOOK_SECRET` | не задан | секрет проверки вебхуков, `SecretStr` |
+| `UIFORGE_PLATEGA__RETURN_URL` | не задан | адрес возврата после оплаты; без него `<FRONTEND_URL>/billing/success` |
+| `UIFORGE_PLATEGA__FAILED_URL` | не задан | адрес после неуспешной оплаты; без него `<FRONTEND_URL>/billing/failed` |
+| `UIFORGE_PLATEGA__ALLOWED_RETURN_HOSTS` | `[]` | дополнительные хосты для `return_url`/`failed_url` (без схемы и порта) |
+| `UIFORGE_PLATEGA__TIMEOUT_SECONDS` | `10` | таймаут запросов к Platega, 1–60 |
 
-Если задан `MERCHANT_ID`, обязательны и `SECRET`, и `WEBHOOK_SECRET`; пустые строки из `.env` трактуются как «не задано». Интеграция — в модуле `billing`.
+Если задан `MERCHANT_ID`, обязательны и `SECRET`, и `WEBHOOK_SECRET`; пустые строки из `.env` трактуются как «не задано». `RETURN_URL`/`FAILED_URL` — только http(s) без учётных данных; разрешённые хосты возврата — хост `FRONTEND_URL`, хосты настроенных адресов возврата и `ALLOWED_RETURN_HOSTS`. Без настроек Platega в production модуль `billing` не стартует; в development/test используется `MockPaymentProvider`. Интеграция и допущения по API — в [billing.md](billing.md).
 
 ## Подстановка без `.env`
 

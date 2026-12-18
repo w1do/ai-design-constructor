@@ -30,8 +30,10 @@
 | `preset.read` | да | да | да |
 | `preset.write` | да | да | — |
 | `export.create` | да | да | — |
+| `billing.read` | да | да | да |
+| `billing.manage` | да | — | — |
 
-Ручки есть для workspace, участников, приглашений, брендирования, ключей, проектов, генераций, спек, пресетов и экспорта; `project.*`, `preset.*`, `export.create` используются модулями пайплайна. Ответы: viewer не пишет ничего (403), editor не управляет участниками, брендированием, ключами и настройками workspace. Инварианты: нельзя снять роль или удалить последнего администратора (409 `last_admin`), нельзя пригласить уже состоящего участника (409 `already_member`).
+Ручки есть для workspace, участников, приглашений, брендирования, ключей, проектов, генераций, спек, пресетов, экспорта и биллинга; `project.*`, `preset.*`, `export.create` используются модулями пайплайна, `billing.read`/`billing.manage` — модулем биллинга. Ответы: viewer не пишет ничего (403), editor не управляет участниками, брендированием, ключами, настройками workspace и биллингом (checkout/payments — только admin). Инварианты: нельзя снять роль или удалить последнего администратора (409 `last_admin`), нельзя пригласить уже состоявшего участника (409 `already_member`).
 
 ## Инъекции и валидация
 
@@ -66,6 +68,7 @@ CORS строится только из `UIFORGE_SECURITY__CORS_ORIGINS`; `*` и
 - Референсы: только PNG, JPEG, WebP; до 50 на проект/генерацию, до 10 МБ на файл; тип по magic bytes; лимит multipart-тела (`MULTIPART_MAX_BODY_BYTES`), имя файла очищается и не попадает в путь. Файлы хранятся через `StoragePort` в `workspaces/<workspace_id>/...`, ключ строится из UUID, выход из корня и чтение чужого workspace запрещены.
 - Экспорт: zip собирается из проверенных путей пакета; `..`, абсолютные пути, обратные слэши и NUL отклоняются, имя скачивания строится из UUID экспорта.
 - LLM: ключ только `SecretStr`, не логируется; `base_url` перед каждым запросом проверяется `validate_public_url` и `resolve_public_host`; редиректы не выполняются; ошибки наружу не раскрывают тело ответа провайдера; ретраи ограничены `max_attempts`, таймаут — `timeout_seconds`.
+- Биллинг и Platega: `merchant_id`/`secret`/`webhook_secret` — `SecretStr`, в логи и аудит не попадают; вебхук проверяет `X-Callback-Secret` через `hmac.compare_digest` до любых изменений, отклоняет пустой/неверный секрет 403 и ограничен rate limit по IP; сумма и тариф всегда берутся из БД, статус подтверждается повторным запросом к провайдеру; `return_url`/`failed_url` допускаются только с разрешённых хостов; `payment` и `subscription` фильтруются по `workspace_id`, чужие платежи недоступны. Тесты — `test_billing.py`.
 - Логотип: только PNG, WebP, SVG; размер до 1 МБ; тип определяется по magic bytes. SVG парсится `defusedxml` (запрет DTD и сущностей), удаляются `script`, `style`, `foreignObject`, `iframe`, `object`, `embed`, анимации, обработчики `on*`, внешние `href`/`src`, опасные `javascript:`/`data:text/html`, `style` с внешним `url(` или `expression`. Отдаётся с `Content-Security-Policy: sandbox`.
 - `app/core/safe_http.py`: `validate_public_url` пропускает только http/https без учётных данных, блокирует localhost, `*.localhost`, `*.local`, `*.internal`, `metadata.google.internal`, loopback, private, link-local, multicast, reserved и IPv4-mapped private адреса. `resolve_public_host` проверяет все адреса из `getaddrinfo` (включая числовые формы вроде `2130706433`), `safe_http_request` проверяет каждый редирект, ограничивает число редиректов и размер ответа. Остаточный риск DNS rebinding между проверкой и соединением закрывается сетевым egress-фильтром на площадке.
 

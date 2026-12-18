@@ -23,6 +23,7 @@
 │   ├── tenancy.md            workspace, роли, приглашения, брендирование
 │   ├── mcp.md                протокол и авторизация MCP
 │   ├── pipeline.md           генерация, LLM, референсы, пресеты, экспорт
+│   ├── billing.md            тарифы, лимиты, оплата Platega и White Label
 │   └── deploy.md             Docker, compose, миграции, CI
 ├── openspec/                 спецификация изменений
 ├── packages/                 общие пакеты uv workspace (design-system и др. этапы)
@@ -106,7 +107,19 @@
     │       ├── presets/
     │       │   ├── models.py, repository.py, service.py
     │       │   ├── schemas.py, serializers.py, routes.py, tools.py, module.py
-    │       ├── billing/            тарифы, лимиты и платежи (отдельный этап)
+    │       ├── billing/
+    │       │   ├── models.py       subscription, billing_plan, payment, usage_counter
+    │       │   ├── catalog.py      seed тарифов и лимитов
+    │       │   ├── limits.py       ресурсы, лимиты, подбор тарифа выше
+    │       │   ├── repository.py   тарифы, подписка, платежи, счётчики, подсчёт ресурсов
+    │       │   ├── entitlements.py BillingEntitlements за EntitlementsPort
+    │       │   ├── platega.py      PlategaPaymentProvider (httpx)
+    │       │   ├── mock_provider.py MockPaymentProvider для dev/test
+    │       │   ├── providers.py    выбор провайдера по Settings
+    │       │   ├── security.py     constant-time проверка секрета вебхука
+    │       │   ├── service.py      checkout, вебхук, подписка и платежи
+    │       │   ├── schemas.py, serializers.py
+    │       │   ├── routes.py, tools.py, module.py
     │       └── export/
     │           ├── models.py       export_package
     │           ├── repository.py, service.py
@@ -116,7 +129,8 @@
     │   ├── script.py.mako        шаблон ревизии
     │   └── versions/
     │       ├── 0001_initial.py    начальная схема
-    │       └── 0002_pipeline.py   генерации, артефакты, экспорт
+    │       ├── 0002_pipeline.py   генерации, артефакты, экспорт
+    │       └── 0003_billing.py    тарифы, платежи, usage_counter
     └── tests/
         ├── conftest.py           app, client, account_factory
         ├── support.py            тестовые настройки, аккаунты, API-ключи, сессии
@@ -132,6 +146,7 @@
         ├── test_pipeline_mcp.py  MCP пайплайна, scope-ы, аудит
         ├── test_presets.py       пресеты и применение
         ├── test_export.py        zip, манифест, неполная сборка
+        ├── test_billing.py       тарифы, лимиты, checkout, вебхук, MCP биллинга
         ├── pipeline_support.py   фейковый LLM, приложение пайплайна
         └── test_safe_http.py     SSRF-валидация
 ```

@@ -37,13 +37,17 @@
 | `presets_apply` | `presets.manage` | Применяет пресет к проекту | новая версия спеки; аудит `preset.applied` | `test_pipeline_mcp_tools_end_to_end` |
 | `export_build` | `exports.build` | Собирает zip-пакет React/Astro/README | `idempotency_key`; `incomplete` и `missing_components`; аудит `export.built` | `test_pipeline_mcp_tools_end_to_end` |
 | `export_download_info` | `projects.view` | Манифест пакета и `download_url` | чужой экспорт — `not_found` | `test_pipeline_mcp_tools_end_to_end` |
+| `billing_plans_list` | `billing.view` | Тарифы Free/Pro/Studio с ценами и лимитами | порядок по цене | `test_mcp_billing_tools` |
+| `billing_subscription_show` | `billing.view` | Тариф workspace, лимиты и расход ресурсов | — | `test_mcp_billing_tools` |
+| `billing_checkout_create` | `billing.manage` | Создаёт платёж на Pro или Studio | `confirm=true` обязателен, иначе `confirmation_required`; `idempotency_key` обязателен; аудит `billing.checkout_created` | `test_mcp_billing_tools` |
+| `billing_payments_list` | `billing.view` | Платежи workspace с суммами и статусами | курсорная пагинация; только свой workspace | `test_mcp_billing_tools` |
 | `api_keys_list` | `workspaces.manage` | Ключи workspace: префикс, scope-ы, `last_used_at` | секрет ключа не отдаётся; курсорная пагинация | `test_api_keys_list_via_mcp` |
 
 ## Контракт
 
 - Аргументы описаны Pydantic-схемами с русскими `description`; неизвестные поля и неверные типы дают `{"error": {"code": "validation_failed", "message", "details": {"errors": [...]}, "trace_id"}}` с `isError: true`.
 - Успешный ответ — JSON в `content[0].text`: `{"data": ...}` или `{"data": [...], "next_cursor": "..."}`.
-- Коды ошибок: `validation_failed`, `not_found`, `confirmation_required`, `forbidden`, `idempotency_conflict`, `last_admin`, `already_member`, `invitation_expired`, `invitation_invalid`, `plan_required`, `limit_exceeded`, `llm_not_configured`, `llm_unavailable`, `build_failed`, `internal_error`.
+- Коды ошибок: `validation_failed`, `not_found`, `confirmation_required`, `forbidden`, `idempotency_conflict`, `last_admin`, `already_member`, `invitation_expired`, `invitation_invalid`, `plan_required`, `limit_exceeded`, `payment_failed`, `llm_not_configured`, `llm_unavailable`, `build_failed`, `internal_error`.
 - Создающие инструменты требуют `idempotency_key` (8–128 символов). Повтор с теми же аргументами возвращает сохранённый ответ; тот же ключ с другими аргументами — `idempotency_conflict`. У `members_invite` повтор не содержит токен: он показывается только в первом ответе.
 - Каждое изменение пишет `audit_log` с `actor=agent`, `user_id` владельца ключа и `workspace_id` ключа.
 

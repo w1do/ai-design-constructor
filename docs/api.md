@@ -7,12 +7,12 @@
 - Формат: JSON UTF-8. Успех — `{"data": ...}`; список — `{"data": [...], "next_cursor": "..." | null}`.
 - Ошибка — всегда `{"error": {"code": "...", "message": "...", "details": {...}, "trace_id": "..."}}`. Заголовок `X-Trace-Id` совпадает с `trace_id`. Трейсбек и внутренние сообщения наружу не попадают.
 - Авторизация: `Authorization: Bearer <access_token>`.
-- Тенантный контекст: `X-Workspace-Id: <uuid>` на всех эндпоинтах `/workspaces/current/**` и `/api-keys`. Без заголовка — 400 `workspace_required`; невалидный UUID — 422 `validation_failed`; чужой или несуществующий workspace — 404 `not_found`.
+- Тенантный контекст: `X-Workspace-Id: <uuid>` на всех эндпоинтах `/workspaces/current/**`, `/api-keys`, `/billing/subscription`, `/billing/checkout` и `/billing/payments`. Без заголовка — 400 `workspace_required`; невалидный UUID — 422 `validation_failed`; чужой или несуществующий workspace — 404 `not_found`.
 - Cookie-эндпоинты (`/auth/refresh`, `/auth/logout`) требуют double-submit CSRF: значение cookie `uiforge_csrf` (читаемая, `Path=/`) должно совпадать с заголовком `X-CSRF-Token`. Иначе 403 `csrf_failed`.
 - Refresh-cookie: имя `uiforge_refresh`, `HttpOnly`, `Secure` (по `UIFORGE_SECURITY__COOKIE_SECURE`), `SameSite=lax`, `Path=/api/v1/auth`. Имена и путь настраиваются в `UIFORGE_SECURITY__*`.
 - Пагинация: `limit` (1–100, по умолчанию 30 для списков) и `cursor` — непрозрачная base64url-строка. Невалидный курсор — 422 `validation_failed`. В ответе `next_cursor` — `null` на последней странице.
 - Валидация: 422 `validation_failed`, `details.errors` — список `{"field", "message", "type"}` без исходных значений.
-- Идемпотентность: в REST пока не подключена; `idempotency_key` используется MCP-инструментами создания. Таблица `idempotency_key` и сервис готовы к подключению в REST.
+- Идемпотентность: в REST `Idempotency-Key` поддерживается у `POST /api/v1/billing/checkout` (или поле `idempotency_key` в теле); остальные MCP-инструменты создания используют `idempotency_key`.
 - Rate limit: глобальный лимит на IP (`UIFORGE_SECURITY__RATE_LIMIT__API_PER_MINUTE`) для всех `/api/v1/*`; отдельный лимит на `/auth/register`, `/auth/login`, `/auth/refresh` (`AUTH_ATTEMPTS_PER_MINUTE`). При превышении — 429 `rate_limited` и `Retry-After`.
 
 ## Коды ошибок
@@ -35,7 +35,8 @@
 | `invitation_invalid` | 400 | приглашение не найдено, отозвано или уже использовано |
 | `invitation_expired` | 410 | срок приглашения истёк |
 | `plan_required` | 402 | White Label недоступен на текущем тарифе |
-| `limit_exceeded` | 402 | исчерпан лимит тарифа (`details.resource`, `details.required_plan`) |
+| `limit_exceeded` | 402 | исчерпан лимит тарифа (`details`: `resource`, `limit`, `used`, `suggested_plan`) |
+| `payment_failed` | 502 | Platega недоступна при создании или проверке платежа |
 | `llm_not_configured` | 503 | не задан ключ LLM или `base_url` отклонён SSRF-проверкой |
 | `llm_unavailable` | 502 | LLM недоступна, 5xx/429/таймаут после ретраев |
 | `build_failed` | 422 | сборка экспорт-пакета не прошла проверку или путь небезопасен |
@@ -128,13 +129,13 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 ### `GET /api/v1/workspaces/current/white-label`
 
-Любая роль. Проверяет `EntitlementsPort.can_use_white_label(workspace_id)`. Пока заглушка Free, всегда 402 `plan_required` с `details.required_plan = "studio"`; после подключения биллинга отвечает брендированием с `white_label_available: true`.
+Любая роль. Проверяет `EntitlementsPort.can_use_white_label(workspace_id)` — при включённом модуле `billing` это доступно только на активном тарифе `studio`. На остальных тарифах — 402 `plan_required` с `details.required_plan = "studio"`; на `studio` отвечает брендированием с `white_label_available: true`.
 
 ## API-ключи агента
 
 ### `POST /api/v1/api-keys`
 
-Только admin. Запрос: `{"name", "scopes": ["workspaces.view", ...]}`; scope-ы: `workspaces.view`, `workspaces.manage`, `members.manage`, `branding.manage`, `projects.view`, `projects.manage`, `presets.view`, `presets.manage`, `generation.run`, `specs.manage`, `exports.build`, `llm.check`. Ответ 201: `{"id", "name", "prefix", "scopes", "created_at", "last_used_at": null, "revoked_at": null, "key"}`. Значение `key` (начинается с `uifk_`) показывается один раз; в БД хранятся SHA-256 и префикс.
+Только admin. Запрос: `{"name", "scopes": ["workspaces.view", ...]}`; scope-ы: `workspaces.view`, `workspaces.manage`, `members.manage`, `branding.manage`, `projects.view`, `projects.manage`, `presets.view`, `presets.manage`, `generation.run`, `specs.manage`, `exports.build`, `llm.check`, `billing.view`, `billing.manage`. Ответ 201: `{"id", "name", "prefix", "scopes", "created_at", "last_used_at": null, "revoked_at": null, "key"}`. Значение `key` (начинается с `uifk_`) показывается один раз; в БД хранятся SHA-256 и префикс.
 
 ### `GET /api/v1/api-keys`
 
@@ -226,6 +227,30 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 Любая роль. Возвращает `application/zip` с `Content-Disposition: attachment; filename="export-<id>.zip"` и `Content-Security-Policy: sandbox`. Пути в архиве проверяются на `..`, абсолютные пути и обратные слэши.
 
+## Биллинг
+
+Тарифы и лимиты — Free, Pro, Studio; деньги в минорных единицах (копейки). Подробно про лимиты, Platega, вебхук и допущения API — [billing.md](billing.md).
+
+### `GET /api/v1/billing/plans`
+
+Без авторизации. Список тарифов по цене: `{"data": [{"code", "name", "price_minor", "currency", "white_label", "limits": {"projects", "generations_per_month", "presets", "members"}}]}`.
+
+### `GET /api/v1/billing/subscription`
+
+Любая роль workspace. Ответ 200: `{"data": {"workspace_id", "plan", "plan_name", "status", "current_period_end", "white_label_available", "limits": {...}, "usage": {"period_start", "projects", "generations", "presets", "members"}}}`.
+
+### `POST /api/v1/billing/checkout`
+
+Только admin. Запрос: `{"plan_code": "pro" | "studio", "return_url"?, "failed_url"?, "idempotency_key"?}`; ключ также принимается заголовком `Idempotency-Key`. Сумма и тариф берутся из `billing_plan`, лишние поля запрещены. Адреса возврата допускаются только с разрешённых хостов (см. `UIFORGE_PLATEGA__ALLOWED_RETURN_HOSTS` и `docs/env.md`), иначе 422 `validation_failed`. Повтор с тем же ключом и тарифом возвращает существующий платёж, с другим тарифом — 409 `idempotency_conflict`. Ответ 201: `{"data": {"id", "plan_code", "amount_minor", "currency", "status", "failure_reason", "message", "created_at", "paid_at", "payment_url"}}`. Ошибка провайдера сохраняет платёж `failed` с понятной причиной, подписка не меняется.
+
+### `GET /api/v1/billing/payments`
+
+Только admin. Только платежи текущего workspace; курсор `cursor`/`limit`. Ответ 200: `{"data": [Payment], "next_cursor": "..."}`.
+
+### `POST /api/v1/billing/webhooks/platega`
+
+Без Bearer, с проверкой секрета `X-Callback-Secret` (constant-time) и rate limit на IP (`UIFORGE_BILLING__WEBHOOK_ATTEMPTS_PER_MINUTE`). Тело: идентификатор платежа провайдера (`id` / `transactionId` / `paymentId`) и статус. Сумма и тариф берутся из БД, статус подтверждается повторным запросом к провайдеру. Подтверждённый платёж переводит подписку на оплаченный тариф; отмена, ошибка или несовпадение суммы — `failed` с причиной без смены тарифа. Повторный вебхук идемпотентен. Неверный секрет — 403 `forbidden`, недоступность провайдера — 502 `payment_failed`.
+
 ## Служебные
 
 - `GET /health` — 200 `{"status": "ok"}`.
@@ -233,4 +258,4 @@ Bearer, без `X-Workspace-Id`. Запрос: `{"token"}`. Email текущег
 
 ## Чего пока нет
 
-Эндпоинтов биллинга в этом документе нет: их добавляет модуль `billing`. Права `project.*`, `preset.*`, `export.create` из матрицы `ROLE_PERMISSIONS` используются новыми роутерами через `require_role(...)`.
+Эндпоинтов тарифов сверх перечисленного (продление, отмена подписки, возвраты) в этом этапе нет.

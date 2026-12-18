@@ -55,6 +55,8 @@ async with httpx.AsyncClient(
 | `specs.manage` | `specs_patch` |
 | `exports.build` | `export_build` |
 | `llm.check` | `llm_check` |
+| `billing.view` | `billing_plans_list`, `billing_subscription_show`, `billing_payments_list` |
+| `billing.manage` | `billing_checkout_create` |
 
 `capabilities` доступен любому валидному ключу. Scope-ы не иерархичны: `workspaces.manage` без `workspaces.view` не открывает чтение. Ключ без нужного scope не видит инструмент в `tools/list`, а прямой вызов получает `forbidden` с `details.required_scope`. Ключ действует в своём workspace; чужие workspace недоступны.
 
@@ -63,7 +65,7 @@ async with httpx.AsyncClient(
 - Аргументы — Pydantic-схемы с русскими `description`; лишние поля запрещены.
 - Успех: `content[0].text` — JSON `{"data": ...}` или `{"data": [...], "next_cursor": "..."}`.
 - Ошибка: `isError: true`, `content[0].text` — `{"error": {"code", "message", "details", "trace_id"}}`.
-- Коды: `validation_failed`, `not_found`, `confirmation_required`, `forbidden`, `idempotency_conflict`, `last_admin`, `already_member`, `invitation_invalid`, `invitation_expired`, `plan_required`, `limit_exceeded`, `llm_not_configured`, `llm_unavailable`, `build_failed`, `internal_error`.
+- Коды: `validation_failed`, `not_found`, `confirmation_required`, `forbidden`, `idempotency_conflict`, `last_admin`, `already_member`, `invitation_invalid`, `invitation_expired`, `plan_required`, `limit_exceeded`, `payment_failed`, `llm_not_configured`, `llm_unavailable`, `build_failed`, `internal_error`.
 - Изменяющие инструменты пишут `audit_log` с `actor=agent`; владелец ключа попадает в `user_id`.
 - Списочные инструменты принимают `cursor` и `limit` (1–100, по умолчанию 30) и возвращают `next_cursor`.
 
@@ -77,7 +79,7 @@ async with httpx.AsyncClient(
 
 ### Подтверждение
 
-`members_change_role`, `members_remove` и `projects_delete` требуют `confirm: true`. Без него возвращается `confirmation_required`, состояние не меняется. Последнего администратора нельзя понизить или удалить — `last_admin`.
+`members_change_role`, `members_remove`, `projects_delete` и `billing_checkout_create` требуют `confirm: true`. Без него возвращается `confirmation_required`, состояние не меняется; для checkout без подтверждения платёж не создаётся. Последнего администратора нельзя понизить или удалить — `last_admin`.
 
 ### Пайплайн, пресеты и экспорт
 
@@ -87,12 +89,16 @@ async with httpx.AsyncClient(
 
 `branding_update` принимает `display_name`, `theme` и `logo_base64` (PNG/WebP/SVG до 1 МБ). `null` в `display_name` или `theme` очищает поле. Значения сохраняются всегда, даже если White Label недоступен на тарифе; доступность отражается флагом `white_label_available` в ответах `branding_show` и `branding_update`.
 
+## Биллинг
+
+`billing_plans_list`, `billing_subscription_show`, `billing_checkout_create` и `billing_payments_list` — тонкие адаптеры над `BillingService`. `billing_checkout_create` принимает `plan_code`, `idempotency_key` и `confirm`; без `confirm=true` — `confirmation_required`, повтор ключа с тем же тарифом возвращает тот же платёж, с другим — `idempotency_conflict`. Сумма и тариф берутся из БД, клиент их не передаёт. Подробности — [billing.md](billing.md).
+
 ## Реализация и тесты
 
 - Ядро: `services/api/app/core/mcp/` (`server.py`, `tools.py`, `context.py`, `scopes.py`, `capabilities.py`).
-- Инструменты модулей: `modules/identity/tools.py`, `modules/workspaces/tools.py`, `modules/pipeline/tools.py`, `modules/presets/tools.py`, `modules/export/tools.py`.
+- Инструменты модулей: `modules/identity/tools.py`, `modules/workspaces/tools.py`, `modules/pipeline/tools.py`, `modules/presets/tools.py`, `modules/export/tools.py`, `modules/billing/tools.py`.
 - Авторизация: `McpAuthMiddleware` в `services/api/app/core/middleware.py`; принципал кладётся в contextvar, `list_tools` и `call_tool` читают его.
 - Монтирование: `app/application.py` добавляет ASGI-обработчик Streamable HTTP на `mcp_path` (без редиректов), менеджер сессий запускается в lifespan.
-- Тесты: `services/api/tests/test_mcp.py` — по вызову `tools/call` на каждый инструмент, а также проверки scope-фильтрации, confirm, идемпотентности, аудита `actor=agent`, ошибок валидации и 401 без ключа; `test_pipeline_mcp.py` — инструменты пайплайна, пресетов, экспорта и LLM, скрытие по scope-ам.
+- Тесты: `services/api/tests/test_mcp.py` — по вызову `tools/call` на каждый инструмент, а также проверки scope-фильтрации, confirm, идемпотентности, аудита `actor=agent`, ошибок валидации и 401 без ключа; `test_pipeline_mcp.py` — инструменты пайплайна, пресетов, экспорта и LLM, скрытие по scope-ам; `test_billing.py` — `billing_*`, confirm, идемпотентность и аудит.
 
 Каталог инструментов — [MCP.md](../MCP.md).

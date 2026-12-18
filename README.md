@@ -64,7 +64,8 @@ MCP работает по Streamable HTTP на `/mcp` с ключом агент
 - [docs/mcp.md](docs/mcp.md) — MCP: транспорт, авторизация, scope-ы, ошибки.
 - [docs/deploy.md](docs/deploy.md) — Docker, compose, миграции, CI.
 - [docs/pipeline.md](docs/pipeline.md) — генерация, LLM, референсы, пресеты, экспорт и артефакты.
+- [docs/billing.md](docs/billing.md) — тарифы, лимиты, платежи, вебхук Platega и White Label.
 
 ## Границы этапа
 
-Модули включаются через `UIFORGE_ENABLED_MODULES`; в `.env.example` перечислены `identity`, `workspaces`, `audit`, `pipeline`, `presets`, `export`. Модули `pipeline`, `presets`, `export` работают через порты ядра и пакет `packages/design-system`: загрузка до 50 референсов, анализ, OpenSpec и JSON-спека по LLM, правка спеки JSON Patch с версиями, пресеты, сборка и скачивание экспорт-пакета. `EntitlementsPort.check_limit` пока заглушка `FreeEntitlements`; реальные лимиты тарифов подключает модуль `billing`. `EntitlementsPort` также отвечает за доступность White Label (`GET /api/v1/workspaces/current/white-label`).
+Модули включаются через `UIFORGE_ENABLED_MODULES`; в `.env.example` перечислены `identity`, `workspaces`, `audit`, `pipeline`, `presets`, `export`, `billing`. Модули `pipeline`, `presets`, `export` работают через порты ядра и пакет `packages/design-system`: загрузка до 50 референсов, анализ, OpenSpec и JSON-спека по LLM, правка спеки JSON Patch с версиями, пресеты, сборка и скачивание экспорт-пакета. Модуль `billing` даёт тарифы Free/Pro/Studio с лимитами на проекты, генерации, пресеты и участников, оплату через Platega и вебхук подтверждения; при включённом модуле он реализует `EntitlementsPort` (`check_limit` и `can_use_white_label`), поэтому лимиты и White Label на тарифе Studio доступны пайплайну и workspace без отдельной настройки.
