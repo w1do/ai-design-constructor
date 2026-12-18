@@ -56,6 +56,7 @@ def test_settings_reads_nested_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UIFORGE_SECURITY__ACCESS_TOKEN_TTL_SECONDS", "1200")
     monkeypatch.setenv("UIFORGE_LLM__MODEL", "custom-model")
     monkeypatch.setenv("UIFORGE_LLM__API_KEY", "sk-env-secret")
+    monkeypatch.setenv("UIFORGE_LLM__TRUSTED_HOSTS", '["HTTPS://API.Example.COM:443/v1"]')
     monkeypatch.setenv("UIFORGE_ENABLED_MODULES", '["identity","audit"]')
     monkeypatch.setenv("UIFORGE_SECURITY__CORS_ORIGINS", '["https://app.example.com"]')
     monkeypatch.setenv("UIFORGE_SECURITY__COOKIE_SAMESITE", "none")
@@ -65,10 +66,41 @@ def test_settings_reads_nested_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.llm.model == "custom-model"
     assert settings.llm.api_key is not None
     assert settings.llm.api_key.get_secret_value() == "sk-env-secret"
+    assert settings.llm.trusted_hosts == ["api.example.com"]
     assert settings.enabled_modules == ["identity", "audit"]
     assert settings.security.cors_origins == ["https://app.example.com"]
     assert settings.security.cookie_samesite == "none"
     assert settings.security.cookie_secure is True
+
+
+def test_llm_trusted_hosts_are_normalized() -> None:
+    settings = LlmSettings(
+        trusted_hosts=[
+            " HTTPS://OpenCode.AI:443/v1/ ",
+            "opencode.ai:8443",
+            "Example.com/path",
+            "opencode.ai",
+        ]
+    )
+    assert settings.trusted_hosts == ["opencode.ai", "example.com"]
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "",
+        "*",
+        "*.example.com",
+        "bad host",
+        "user@example.com",
+        "http://",
+        "example.com:bad",
+        "_service.example.com",
+    ],
+)
+def test_llm_trusted_hosts_reject_invalid_values(host: str) -> None:
+    with pytest.raises(ValidationError):
+        LlmSettings(trusted_hosts=[host])
 
 
 def test_settings_reject_unknown_env_and_invalid_values() -> None:

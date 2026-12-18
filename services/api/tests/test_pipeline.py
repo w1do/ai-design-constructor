@@ -10,7 +10,7 @@ from app.core.errors import AppError, ErrorCode
 from app.core.settings import LlmSettings
 from app.modules.audit.models import AuditLog
 from app.modules.pipeline.code_agent import CodeAgentError, LlmCodeAgent
-from app.modules.pipeline.llm import LlmClient, LlmUnavailableError
+from app.modules.pipeline.llm import LlmClient, LlmNotConfiguredError, LlmUnavailableError
 from pipeline_support import (
     LLM_BASE_URL,
     chat_completion,
@@ -64,6 +64,47 @@ async def test_llm_check_unavailable_and_not_configured(tmp_path: Path) -> None:
         missing = await account.client.post("/api/v1/llm/check", headers=account.headers())
     assert missing.status_code == 503
     assert error_code(missing) == "llm_not_configured"
+
+
+async def test_llm_check_uses_trusted_hosts(tmp_path: Path) -> None:
+    async with pipeline_app(
+        tmp_path,
+        llm_handler("pong"),
+        llm_base_url="http://240.0.0.8/v1",
+        llm_trusted_hosts=["240.0.0.8"],
+    ) as (app, _):
+        account = await new_account(app)
+        trusted = await account.client.post("/api/v1/llm/check", headers=account.headers())
+    assert trusted.status_code == 200
+    async with pipeline_app(
+        tmp_path,
+        llm_handler("pong"),
+        llm_base_url="http://240.0.0.8/v1",
+    ) as (app, _):
+        account = await new_account(app)
+        blocked = await account.client.post("/api/v1/llm/check", headers=account.headers())
+    assert blocked.status_code == 503
+    assert error_code(blocked) == "llm_not_configured"
+
+
+async def test_llm_client_trusted_host_accepts_private_resolution() -> None:
+    async def private_resolver(host: str, port: int | None = None) -> list[str]:
+        return ["240.0.0.8"]
+
+    def client(trusted_hosts: list[str]) -> LlmClient:
+        settings = LlmSettings(
+            api_key=SecretStr("test-key"),
+            base_url="https://opencode.ai/v1",
+            trusted_hosts=trusted_hosts,
+            max_attempts=1,
+            backoff_seconds=0.0,
+        )
+        transport = httpx.MockTransport(llm_handler("pong"))
+        return LlmClient(settings, transport=transport, resolver=private_resolver)
+
+    await client(["opencode.ai"]).check_connection()
+    with pytest.raises(LlmNotConfiguredError):
+        await client([]).check_connection()
 
 
 async def test_generation_end_to_end_then_spec_patch(tmp_path: Path) -> None:

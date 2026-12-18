@@ -41,6 +41,7 @@ def build_settings(
     cors_origins: list[str] | None = None,
     llm_api_key: str | None = None,
     llm_base_url: str | None = None,
+    llm_trusted_hosts: list[str] | None = None,
     llm_max_attempts: int = 1,
     llm_backoff_seconds: float = 0.0,
     storage_root: str | None = None,
@@ -68,6 +69,8 @@ def build_settings(
     }
     if llm_base_url is not None:
         llm_fields["base_url"] = llm_base_url
+    if llm_trusted_hosts is not None:
+        llm_fields["trusted_hosts"] = llm_trusted_hosts
     pipeline_fields: dict[str, Any] = {}
     if worker_interval_seconds is not None:
         pipeline_fields["worker_interval_seconds"] = worker_interval_seconds

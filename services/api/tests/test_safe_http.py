@@ -58,3 +58,28 @@ async def test_safe_http_request_rejects_private_target_before_network() -> None
 async def test_resolve_public_host_accepts_public_literal() -> None:
     addresses = await resolve_public_host("8.8.8.8")
     assert addresses == ["8.8.8.8"]
+
+
+def test_validate_public_url_allows_trusted_private_address() -> None:
+    url = "http://240.0.0.8:8080/v1"
+    assert validate_public_url(url, trusted_hosts=["240.0.0.8"]) == url
+
+
+async def test_resolve_public_host_allows_trusted_private_address() -> None:
+    addresses = await resolve_public_host("10.0.0.5", trusted_hosts=["10.0.0.5"])
+    assert addresses == ["10.0.0.5"]
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["127.0.0.1", "169.254.169.254", "::1"],
+)
+def test_trusted_hosts_do_not_allow_loopback_or_metadata(host: str) -> None:
+    netloc = f"[{host}]" if ":" in host else host
+    with pytest.raises(UnsafeUrlError):
+        validate_public_url(f"http://{netloc}/", trusted_hosts=[host])
+
+
+async def test_trusted_hosts_do_not_allow_loopback_resolution() -> None:
+    with pytest.raises(UnsafeUrlError):
+        await resolve_public_host("127.0.0.1", trusted_hosts=["127.0.0.1"])

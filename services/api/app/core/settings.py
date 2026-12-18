@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from typing import Any, Literal
 from urllib.parse import urlparse
@@ -6,6 +7,25 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, m
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DEV_SECRET_KEY = "dev-only-secret-key-change-me-0123456789"
+_HOST_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+_HOSTNAME_RE = re.compile(rf"^{_HOST_LABEL}(?:\.{_HOST_LABEL})*$")
+
+
+def _normalize_trusted_host(value: str) -> str:
+    cleaned = value.strip()
+    if not cleaned or "*" in cleaned:
+        raise ValueError(f"Некорректный доверенный хост: {value!r}")
+    parsed = urlparse(cleaned if "://" in cleaned else f"//{cleaned}")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(f"Учётные данные в доверенном хосте запрещены: {value!r}")
+    try:
+        _ = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"Некорректный порт доверенного хоста: {value!r}") from exc
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if len(host) > 253 or not _HOSTNAME_RE.fullmatch(host):
+        raise ValueError(f"Некорректный доверенный хост: {value!r}")
+    return host
 
 
 class NestedSettings(BaseModel):
@@ -16,9 +36,20 @@ class LlmSettings(NestedSettings):
     base_url: str = "https://opencode.ai/inference/go/openai/v1"
     api_key: SecretStr | None = None
     model: str = "deepseek-v4.1-flash"
+    trusted_hosts: list[str] = Field(default_factory=list)
     timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
     max_attempts: int = Field(default=3, ge=1, le=10)
     backoff_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
+
+    @field_validator("trusted_hosts")
+    @classmethod
+    def normalize_trusted_hosts(cls, values: list[str]) -> list[str]:
+        normalized: list[str] = []
+        for value in values:
+            host = _normalize_trusted_host(value)
+            if host not in normalized:
+                normalized.append(host)
+        return normalized
 
     @field_validator("api_key", mode="before")
     @classmethod

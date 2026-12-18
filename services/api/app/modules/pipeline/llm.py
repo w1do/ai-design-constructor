@@ -10,7 +10,12 @@ from tenacity import (
     wait_exponential,
 )
 
-from app.core.safe_http import UnsafeUrlError, resolve_public_host, validate_public_url
+from app.core.safe_http import (
+    UnsafeUrlError,
+    resolve_public_host,
+    validate_host_addresses,
+    validate_public_url,
+)
 from app.core.settings import LlmSettings
 
 HostResolver = Callable[[str, int | None], Awaitable[list[str]]]
@@ -62,12 +67,16 @@ class LlmClient:
 
     async def _validate_endpoint(self, url: str) -> None:
         try:
-            validate_public_url(url)
+            trusted_hosts = self._settings.trusted_hosts
+            validate_public_url(url, trusted_hosts=trusted_hosts)
             parsed = urlparse(url)
             if parsed.hostname is None:
                 raise UnsafeUrlError("В URL LLM не указан хост")
-            resolver = self._resolver or resolve_public_host
-            await resolver(parsed.hostname, parsed.port)
+            if self._resolver is None:
+                await resolve_public_host(parsed.hostname, parsed.port, trusted_hosts=trusted_hosts)
+            else:
+                addresses = await self._resolver(parsed.hostname, parsed.port)
+                validate_host_addresses(parsed.hostname, addresses, trusted_hosts=trusted_hosts)
         except UnsafeUrlError as exc:
             raise LlmNotConfiguredError(f"LLM base_url отклонён: {exc}") from exc
 
