@@ -46,6 +46,7 @@ class InvitationService:
                     ErrorCode.ALREADY_MEMBER,
                     "Пользователь уже состоит в этом workspace",
                 )
+        await self._container.entitlements.check_limit(workspace_id, "members")
         repository = InvitationRepository(self._session, workspace_id)
         await repository.revoke_pending(normalized_email, utc_now())
         raw_token = generate_opaque_token(32)
@@ -103,6 +104,7 @@ class InvitationService:
                 ErrorCode.ALREADY_MEMBER,
                 "Пользователь уже состоит в этом workspace",
             )
+        await self._container.entitlements.check_limit(invitation.workspace_id, "members")
         membership = await membership_repository.create(
             user_id=user_id,
             role=invitation.role,

@@ -33,6 +33,7 @@ from support import (
     running_app,
 )
 from test_mcp import call_tool, mcp_session, tool_names
+from uiforge_design_system import PresetCatalog
 
 WEBHOOK_SECRET = "platega-webhook-secret-for-tests"
 
@@ -57,6 +58,23 @@ def billing_config() -> Settings:
 @pytest.fixture
 async def billing_app(billing_config: Settings) -> AsyncIterator[FastAPI]:
     async with running_app(billing_config) as application:
+        yield application
+
+
+FULL_MODULES = ["identity", "workspaces", "audit", "pipeline", "presets", "export", "billing"]
+
+
+@contextlib.asynccontextmanager
+async def full_billing_app(tmp_path: Any) -> AsyncIterator[FastAPI]:
+    settings = build_settings(
+        enabled_modules=FULL_MODULES,
+        storage_root=str(tmp_path / "storage"),
+    )
+    platega = PlategaSettings(
+        webhook_secret=SecretStr(WEBHOOK_SECRET),
+        allowed_return_hosts=["frontend.test"],
+    )
+    async with running_app(settings.model_copy(update={"platega": platega})) as application:
         yield application
 
 
@@ -108,6 +126,13 @@ async def subscription_of(account: Account) -> dict[str, Any]:
     assert response.status_code == 200
     data: dict[str, Any] = response.json()["data"]
     return data
+
+
+async def upgrade_plan(account: Account, plan_code: str) -> None:
+    created = await checkout(account, plan_code)
+    assert created.status_code == 201, created.text
+    confirmed = await post_webhook(account, mock_provider_id(created.json()["data"]["id"]))
+    assert confirmed.status_code == 200, confirmed.text
 
 
 async def test_plans_are_public_and_free_is_default(billing_app: FastAPI) -> None:
@@ -174,6 +199,7 @@ async def test_checkout_requires_admin_and_writes_audit(billing_app: FastAPI) ->
         assert entries[0].actor == "admin"
         assert entries[0].entity == "payment"
 
+        await upgrade_plan(account, "pro")
         editor = await add_member(billing_app, account, role="editor")
         try:
             forbidden = await checkout(editor)
@@ -499,6 +525,94 @@ async def test_check_limit_interface_counts_and_blocks(billing_app: FastAPI) -> 
         assert pro_usage["plan"] == "pro"
         assert pro_usage["usage"]["generations"] == 11
         assert pro_usage["limits"]["generations_per_month"] == 100
+
+
+async def test_member_limit_blocks_invitation_with_suggested_plan(
+    billing_app: FastAPI,
+) -> None:
+    async with open_account(billing_app) as account:
+        blocked = await account.client.post(
+            "/api/v1/workspaces/current/invitations",
+            json={"email": "member@example.com", "role": "viewer"},
+            headers=account.headers(),
+        )
+        assert blocked.status_code == 402
+        assert error_code(blocked) == "limit_exceeded"
+        assert blocked.json()["error"]["details"] == {
+            "resource": "members",
+            "limit": 1,
+            "used": 1,
+            "suggested_plan": "pro",
+        }
+
+
+async def test_member_limit_blocks_acceptance_with_suggested_plan(
+    billing_app: FastAPI,
+) -> None:
+    async with open_account(billing_app) as account:
+        await upgrade_plan(account, "pro")
+        email = f"invited-{UUID(account.workspace_id or '').hex[:8]}@example.com"
+        invitation = await account.client.post(
+            "/api/v1/workspaces/current/invitations",
+            json={"email": email, "role": "editor"},
+            headers=account.headers(),
+        )
+        assert invitation.status_code == 201, invitation.text
+        token = invitation.json()["data"]["token"]
+        invited = await create_account(billing_app, email=email, create_workspace=False)
+        try:
+            async with billing_app.state.session_factory() as session, session.begin():
+                subscription = (
+                    await session.execute(
+                        select(Subscription).where(
+                            Subscription.workspace_id == UUID(account.workspace_id or "")
+                        )
+                    )
+                ).scalar_one()
+                subscription.plan = "free"
+            blocked = await invited.client.post(
+                "/api/v1/invitations/accept",
+                json={"token": token},
+                headers=invited.headers(workspace=False),
+            )
+            assert blocked.status_code == 402
+            assert error_code(blocked) == "limit_exceeded"
+            assert blocked.json()["error"]["details"] == {
+                "resource": "members",
+                "limit": 1,
+                "used": 1,
+                "suggested_plan": "pro",
+            }
+        finally:
+            await invited.client.aclose()
+
+
+async def test_preset_limit_blocks_on_free_with_suggested_plan(tmp_path: Any) -> None:
+    catalog = PresetCatalog.load_default()
+    spec = catalog.find_by_name("SaaS Light")
+    assert spec is not None
+    content = spec.model_dump(mode="json")
+    async with full_billing_app(tmp_path) as app, open_account(app) as account:
+        for index in range(3):
+            created = await account.client.post(
+                "/api/v1/presets",
+                json={"name": f"Пресет {index}", "tags": ["custom"], "content": content},
+                headers=account.headers(),
+            )
+            assert created.status_code == 201, created.text
+        blocked = await account.client.post(
+            "/api/v1/presets",
+            json={"name": "Лишний", "tags": ["custom"], "content": content},
+            headers=account.headers(),
+        )
+        assert blocked.status_code == 402
+        assert error_code(blocked) == "limit_exceeded"
+        assert blocked.json()["error"]["details"] == {
+            "resource": "presets",
+            "limit": 3,
+            "used": 3,
+            "suggested_plan": "pro",
+        }
 
 
 async def test_webhook_rate_limit_custom_settings() -> None:
