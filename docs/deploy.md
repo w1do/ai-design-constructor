@@ -14,8 +14,8 @@ docker build -f services/api/Dockerfile -t uiforge-api .
 
 `docker-compose.yml`:
 
-- `postgres` — `postgres:16-alpine`, БД `uiforge`, пользователь `uiforge`, том `postgres_data`, healthcheck `pg_isready`, порт `127.0.0.1:55432:5432` для доступа с хоста.
-- `api` — сборка из корня, зависит от здорового `postgres`, порт наружу только `127.0.0.1:8000:8000` и `expose: 8000`, healthcheck на `/health`. Команда: `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+- `postgres` — `postgres:16-alpine`, БД `uiforge`, пользователь `uiforge`, том `postgres_data`, healthcheck `pg_isready`, порт `127.0.0.1:55440:5432` для доступа с хоста (`UIFORGE_POSTGRES_PORT`).
+- `api` — сборка из корня, зависит от здорового `postgres`, порт наружу только `127.0.0.1:8000:8000` (`UIFORGE_API_PORT`) и `expose: 8000`, healthcheck на `/health`. Команда: `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 
 ```bash
 docker compose up -d --build

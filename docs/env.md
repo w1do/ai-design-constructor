@@ -22,7 +22,7 @@
 | `UIFORGE_DATABASE__POOL_TIMEOUT_SECONDS` | `30` | ожидание соединения |
 | `UIFORGE_DATABASE__POOL_RECYCLE_SECONDS` | `1800` | пересоздание соединения |
 
-В `docker-compose.yml` API ходит на `postgres:5432`; для запуска с хоста PostgreSQL проброшен на `127.0.0.1:55432`.
+В `docker-compose.yml` API ходит на `postgres:5432`; для запуска с хоста PostgreSQL проброшен на `127.0.0.1:55440` (переопределяется `UIFORGE_POSTGRES_PORT`), API — на `127.0.0.1:8000` (`UIFORGE_API_PORT`).
 
 ## API
 
@@ -91,6 +91,6 @@
 
 ```bash
 UIFORGE_SECURITY__SECRET_KEY="$(openssl rand -hex 32)" \
-UIFORGE_DATABASE__URL=postgresql+asyncpg://uiforge:uiforge@127.0.0.1:55432/uiforge \
+UIFORGE_DATABASE__URL=postgresql+asyncpg://uiforge:uiforge@127.0.0.1:55440/uiforge \
 uv run alembic -c services/api/alembic.ini upgrade head
 ```
